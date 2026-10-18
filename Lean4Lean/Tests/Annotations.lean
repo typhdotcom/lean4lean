@@ -4,8 +4,9 @@ import Lean4Lean.Environment
 A recursive field whose type normalizes to the block only through a type annotation that is not
 the identity. `isRecArg` sees the field as recursive by normalizing its declared type, while the
 inductive hypothesis is built from the type with the annotation stripped by name, which does not
-end in the block. Lean's kernel builds the hypothesis anyway, at the first type of the block, and
-accepts an ill-typed recursor; lean4lean rejects the block (see `divergences.md`).
+end in the block. Earlier Lean kernels accepted an ill-typed recursor here (Lean v4.36.0 now
+rejects it via the defensive recursor recheck); lean4lean checks each annotation it strips and
+rejects the block directly (see `divergences.md`).
 
 This needs a prelude whose `optParam` keeps its second argument rather than its first, so the
 environment is assembled from scratch.
@@ -45,12 +46,12 @@ private def prefixDecls : List Declaration :=
     kenv := kenv'
     let .ok lenv' := Lean4Lean.addDecl lenv d | throwError "lean4lean rejected the prelude"
     lenv := lenv'
-  let .ok _ := kenv.addDecl {} blockDecl | throwError "Lean's kernel now rejects the block"
+  if let .ok _ := kenv.addDecl {} blockDecl then throwError "Lean's kernel accepted the block"
   match Lean4Lean.addDecl lenv blockDecl with
   | .ok _ => throwError "lean4lean accepted the block"
   | .error e =>
     let msg ← (e.toMessageData {}).toString
-    unless (msg.splitOn "invalid recursive argument").length > 1 do
+    unless (msg.splitOn "does not return its first argument").length > 1 do
       throwError "lean4lean rejected the block for the wrong reason: {msg}"
 
 end Lean4Lean.Tests.Annotations

@@ -11,6 +11,35 @@ open private Lean.Kernel.Environment.add from Lean.Environment
 namespace AddInductive
 open TypeChecker
 
+/-- `v`, under `depth` binders already passed, is a function of `k` more arguments returning the
+first of all of them. -/
+def returnsFirstArg (depth : Nat) : Nat → Expr → Bool
+  | k + 1, .lam _ _ b _ => returnsFirstArg (depth + 1) k b
+  | 0, .bvar i => i + 1 == depth
+  | _, _ => false
+
+/-- The type annotation `n` takes `k` arguments, and the environment defines it as returning the
+first, as Lean's prelude does. -/
+def checkTypeAnnotation (env : Environment) (n : Name) (k : Nat) : Except Exception Unit := do
+  let some (.defnInfo { value, safety := .safe, .. }) := env.find? n
+    | throw <| .other s!"type annotation '{n}' is not a safe definition"
+  unless returnsFirstArg 0 k value do
+    throw <| .other s!"type annotation '{n}' does not return its first argument"
+
+/-- `e` with the type annotations at its head (`optParam`, `autoParam`, `outParam`,
+`semiOutParam`) stripped, as the block's binders are opened. Each is checked to return the type it
+annotates, so stripping keeps the binder's type up to definitional equality; Lean's kernel strips
+them by name (see `divergences.md`). -/
+def stripAnnotations (env : Environment) : Expr → Except Exception Expr
+  | .app (.app (.const ``optParam _) A) _ => do
+    checkTypeAnnotation env ``optParam 2; stripAnnotations env A
+  | .app (.app (.const ``autoParam _) A) _ => do
+    checkTypeAnnotation env ``autoParam 2; stripAnnotations env A
+  | .app (.const ``outParam _) A => do
+    checkTypeAnnotation env ``outParam 1; stripAnnotations env A
+  | .app (.const ``semiOutParam _) A => do
+    checkTypeAnnotation env ``semiOutParam 1; stripAnnotations env A
+  | e => pure e
 structure RecInfo where
   motive : Expr
   minors : Array Expr
@@ -87,6 +116,9 @@ instance : MonadLCtx M where
 def getType (fvar : Expr) : M Expr :=
   return ((← getLCtx).get! fvar.fvarId!).type
 
+/-- `stripAnnotations` in the current environment. -/
+def consumeTypeAnnotations (e : Expr) : M Expr := fun c => stripAnnotations c.env e
+
 def checkInductiveTypes
     (nparams : Nat) (indTypes : Array InductiveType)
     (k : InductiveStats → M α) : M α := do
@@ -103,7 +135,7 @@ def checkInductiveTypes
         if let .forallE name dom body bi := type then
           if i < nparams then
             if stats.indConsts.isEmpty then
-              withLocalDecl name bi dom.consumeTypeAnnotations fun param => do
+              withLocalDecl name bi (← consumeTypeAnnotations dom) fun param => do
                 let stats := { stats with params := stats.params.push param }
                 let type := body.instantiate1 param
                 loop stats (← whnf type) (i + 1) nindices fuel k
@@ -114,7 +146,7 @@ def checkInductiveTypes
               let type := body.instantiate1 param
               loop stats (← whnf type) (i + 1) nindices fuel k
           else
-            withLocalDecl name bi dom.consumeTypeAnnotations fun arg => do
+            withLocalDecl name bi (← consumeTypeAnnotations dom) fun arg => do
               let type := body.instantiate1 arg
               loop stats (← whnf type) i (nindices + 1) fuel k
         else
@@ -145,9 +177,9 @@ def checkInductiveTypes
   loopInd 0 { (default : InductiveStats) with levels := (← read).lparams.map .param }
 
 def hasIndOcc (indConsts : Array Expr) (t : Expr) : Bool :=
-  (t.find? fun
+  t.anySubterm fun
     | .const e _ => indConsts.any fun I => I.constName! == e
-    | _ => false).isSome
+    | _ => false
 
 /-- Return true if declaration is recursive -/
 def isRec (indTypes : Array InductiveType) (indConsts : Array Expr) : Bool :=
@@ -216,7 +248,7 @@ where
   | fuel+1 => do
     let t ← whnf t
     let .forallE name dom body bi := t | return (← getLCtx).mkForall fvars t
-    withLocalDecl name bi dom.consumeTypeAnnotations fun fv =>
+    withLocalDecl name bi (← consumeTypeAnnotations dom) fun fv =>
     loop (fvars.push fv) (body.instantiate1 fv) fuel
 
 /-- The recursive-argument classification of a field, read off its `deepWhnfField` normal
@@ -251,10 +283,10 @@ reduces, so it is computed once and recorded in `CtorData.type` instead of again
 walk. Consuming commutes with the instantiation those walks perform on the way down:
 substituting for the loose variables of a domain cannot change the annotations at its head.
 -/
-def consumeFieldAnnotations : Expr → Expr
-  | .forallE name dom body bi =>
-    .forallE name dom.consumeTypeAnnotations (consumeFieldAnnotations body) bi
-  | t => t
+def consumeFieldAnnotations (env : Environment) : Expr → Except Exception Expr
+  | .forallE name dom body bi => do
+    return .forallE name (← stripAnnotations env dom) (← consumeFieldAnnotations env body) bi
+  | t => pure t
 
 /-- Check the constructors, and record each one's `CtorData` in `InductiveStats.ctors`: its
 type with the block's parameters instantiated, and the `deepWhnfField` normal form of every
@@ -290,7 +322,7 @@ def checkConstructors (indTypes : Array InductiveType)
           throw <| .other
             s!"arg #{j + 1} of '{n}' does not match inductive datatype parameters"
         ctype := body
-      ctype := consumeFieldAnnotations (ctype.instantiateRev stats.params)
+      ctype ← consumeFieldAnnotations env (ctype.instantiateRev stats.params)
       -- `bvs` are the field binders introduced so far and `fields` the normalized field types
       -- abstracted over them. `ctype` is descended into without substituting, so each domain
       -- and the result type are instantiated from `bvs` as they are reached, rather than the
@@ -398,7 +430,7 @@ def loopArgs1 (stats : InductiveStats) (type : Expr) (i : Nat) (indices : Array 
       if i < stats.params.size then
         loopArgs1 stats (← whnf <| body.instantiate1 stats.params[i]!) (i + 1) indices fuel k
       else
-        withLocalDecl name bi dom.consumeTypeAnnotations fun arg => do
+        withLocalDecl name bi (← consumeTypeAnnotations dom) fun arg => do
         loopArgs1 stats (← whnf <| body.instantiate1 arg) i (indices.push arg) fuel k
     else
       k type i indices
@@ -413,11 +445,11 @@ def loopInd1 (dIdx : Nat) (recInfos : Array RecInfo) (k : Array RecInfo → M α
         some indices.size == stats.nindices[dIdx]? do
       throw <| .other "invalid inductive datatype declaration, its type changed shape"
     let tTy := mkAppN (mkAppN stats.indConsts[dIdx]! stats.params) indices
-    withLocalDecl `t .default tTy.consumeTypeAnnotations fun major => do
+    withLocalDecl `t .default (← consumeTypeAnnotations tTy) fun major => do
     let lctx ← getLCtx
     let motiveTy := lctx.mkForall indices <| lctx.mkForall #[major] <| .sort elimLevel
     let name := if indTypes.size > 1 then (`motive).appendIndexAfter (dIdx+1) else `motive
-    withLocalDecl name .default motiveTy.consumeTypeAnnotations fun motive => do
+    withLocalDecl name .default (← consumeTypeAnnotations motiveTy) fun motive => do
     loopInd1 (dIdx + 1) (recInfos.push { motive, minors := #[], indices, major }) k
   else
     k recInfos
@@ -484,7 +516,7 @@ def loopCtors (recInfos : Array RecInfo) (cIdx : Nat)
     let lctx ← getLCtx
     let minorTy := lctx.mkForall bu <| lctx.mkForall v motiveApp
     let minorName := ctor.name.replacePrefix indTypeName .anonymous
-    withLocalDecl minorName .default minorTy.consumeTypeAnnotations fun minor => do
+    withLocalDecl minorName .default (← consumeTypeAnnotations minorTy) fun minor => do
     let recInfos := recInfos.modify dIdx fun s => { s with minors := s.minors.push minor }
     loopCtors recInfos (cIdx + 1) ctors k
   | [] => k recInfos
@@ -751,7 +783,7 @@ def isNestedInductiveApp? (e : Expr) : M (Option InductiveVal) := do
     if args[i]!.hasLooseBVars then
       looseBVars := true
     let newTypes := (← get).newTypes
-    if let some _ := args[i]!.find? fun
+    if args[i]!.anySubterm fun
       | .const t _ => newTypes.any fun ty => t == ty.name
       | _ => false
     then
@@ -869,10 +901,10 @@ def mkAuxRecNameMap (env' : Environment) (types : List InductiveType) :
   return (oldRecNames.toList, recMap)
 
 def checkNoNestedAux (n : Name) (e : Expr) : Except Exception Unit := do
-  if (e.find? fun
+  if e.anySubterm fun
       | .const c _ => (`_nested).isPrefixOf c
       | .proj s _ _ => (`_nested).isPrefixOf s
-      | _ => false).isSome then
+      | _ => false then
     throw <| .other s!"invalid declaration '{n}', it uses the reserved prefix '_nested'"
 
 def Environment.addInductive (env : Environment) (lparams : List Name) (nparams : Nat)
