@@ -190,10 +190,10 @@ theorem Condition.WF.hprop0 {cnd : Condition} (w : Condition.WF c cnd) :
 theorem Condition.WF.hdec0 {cnd : Condition} (w : Condition.WF c cnd) :
     TrExprS c.venv c.lparams [] cnd.dec w.dec' := by rw [← w.vnil]; exact w.hdec
 
-theorem Condition.WF.propC {cnd : Condition} (w : Condition.WF c cnd) : w.prop'.ClosedN :=
+theorem Condition.WF.propC [VEnv.Injective] {cnd : Condition} (w : Condition.WF c cnd) : w.prop'.ClosedN :=
   w.hprop0.closedN_nil c.Ewf.ordered
 
-theorem Condition.WF.decC {cnd : Condition} (w : Condition.WF c cnd) : w.dec'.ClosedN :=
+theorem Condition.WF.decC [VEnv.Injective] {cnd : Condition} (w : Condition.WF c cnd) : w.dec'.ClosedN :=
   w.hdec0.closedN_nil c.Ewf.ordered
 
 /-- When the decision procedure is known to evaluate, which is the only hypothesis `WF_ite` and
@@ -375,7 +375,7 @@ is the condition's `asBool` at those literals, so a reflected `asBool` evaluates
 Containment comes from the translation rather than from a guard on the branch -- a constant only
 translates if it is in the environment -- which is why none of the branches using a `Condition`
 name its `asBool` in their guards. -/
-theorem ReflectNatNat.WF.apply_lit {c : VContext} {fc : Name} {f : Nat → Nat → Bool}
+theorem ReflectNatNat.WF.apply_lit [VEnv.Injective] {c : VContext} {fc : Name} {f : Nat → Nat → Bool}
     {proof} (W : ReflectNatNat.WF c (.const fc []) proof)
     (H : c.venv.ReflectsNatNatBool fc f) (a b : Nat) :
     c.IsDefEqU (W.asBool'.appN [.natLit a, .natLit b]) (.boolLit (f a b)) := by
@@ -387,13 +387,13 @@ theorem ReflectNatNat.WF.apply_lit {c : VContext} {fc : Name} {f : Nat → Nat �
 
 /-- The two conditions that decide by a reflected primitive, at literal arguments. `Condition.WF`
 is otherwise generic in the `impl`; this is where a branch commits to which one it ran. -/
-theorem Condition.WF.natLE_apply {c : VContext} (w : Condition.WF c Condition.natLE)
+theorem Condition.WF.natLE_apply [VEnv.Injective] {c : VContext} (w : Condition.WF c Condition.natLE)
     (hprim : c.venv.HasPrimitives) {be : VExpr} (a b : Nat)
     (hbe : w.himpl.apply [.natLit a, .natLit b] be) :
     c.IsDefEqU be (.boolLit (Nat.ble a b)) :=
   hbe ▸ w.himpl.apply_lit hprim.natBLE a b
 
-theorem Condition.WF.natEq_apply {c : VContext} (w : Condition.WF c Condition.natEq)
+theorem Condition.WF.natEq_apply [VEnv.Injective] {c : VContext} (w : Condition.WF c Condition.natEq)
     (hprim : c.venv.HasPrimitives) {be : VExpr} (a b : Nat)
     (hbe : w.himpl.apply [.natLit a, .natLit b] be) :
     c.IsDefEqU be (.boolLit (Nat.beq a b)) :=
@@ -401,14 +401,14 @@ theorem Condition.WF.natEq_apply {c : VContext} (w : Condition.WF c Condition.na
 
 /-- The two decisions at literal arguments, in the extension a closed-off equation is read in.
 The condition was checked before any binder, so `vnil` is what moves it to the empty context. -/
-theorem Condition.WF.natLE_apply₀ {c : VContext} (w : Condition.WF c Condition.natLE)
+theorem Condition.WF.natLE_apply₀ [VEnv.Injective] {c : VContext} (w : Condition.WF c Condition.natLE)
     (hprim : c.venv.HasPrimitives) (E : c.Ext) {be : VExpr} (a b : Nat)
     (hbe : w.himpl.apply [.natLit a, .natLit b] be) :
     E.IsDefEqU₀ be (.boolLit (Nat.ble a b)) := by
   have h := E.mono (w.natLE_apply hprim a b hbe)
   rw [w.vnil] at h; exact h
 
-theorem Condition.WF.natEq_apply₀ {c : VContext} (w : Condition.WF c Condition.natEq)
+theorem Condition.WF.natEq_apply₀ [VEnv.Injective] {c : VContext} (w : Condition.WF c Condition.natEq)
     (hprim : c.venv.HasPrimitives) (E : c.Ext) {be : VExpr} (a b : Nat)
     (hbe : w.himpl.apply [.natLit a, .natLit b] be) :
     E.IsDefEqU₀ be (.boolLit (Nat.beq a b)) := by
@@ -565,14 +565,14 @@ theorem TrExprS.app1_nil_inv {env : VEnv} {Us : List Name} {Δ : VLCtx} {hd A : 
   exact ⟨_, hA, rfl⟩
 
 /-- The predicate of a condition, at the two arguments every use of one applies it to. -/
-theorem Condition.WF.prop_app2_inv (w : Condition.WF c cnd) [hOK : cnd.OK]
+theorem Condition.WF.prop_app2_inv [VEnv.Injective] (w : Condition.WF c cnd) [hOK : cnd.OK]
     (H : TrExprS c.venv c.lparams Δ (mkAppN cnd.prop #[A, B]) P) :
     ∃ a' b', TrExprS c.venv c.lparams Δ A a' ∧ TrExprS c.venv c.lparams Δ B b' ∧
       P = (w.prop'.app a').app b' :=
   TrExprS.app2_nil_inv c.Ewf (CondOK.noProj hOK.prop) w.hprop0 H
 
 /-- The decision procedure, likewise. -/
-theorem Condition.WF.dec_app2_inv (w : Condition.WF c cnd) [hOK : cnd.OK]
+theorem Condition.WF.dec_app2_inv [VEnv.Injective] (w : Condition.WF c cnd) [hOK : cnd.OK]
     (H : TrExprS c.venv c.lparams Δ (mkAppN cnd.dec #[A, B]) D) :
     ∃ a' b', TrExprS c.venv c.lparams Δ A a' ∧ TrExprS c.venv c.lparams Δ B b' ∧
       D = (w.dec'.app a').app b' :=
@@ -801,7 +801,7 @@ fails whenever its postcondition mentions `c`. Converting the whole judgement si
 theorem M.WF.withMLC_self {α} {c : VContext} {s : VState} {x : M α} {Q : α → VState → Prop}
     (h : M.WF (c.withMLC c.mlctx) s x Q) : M.WF c s x Q := c.withMLC_self ▸ h
 
-theorem Reflects.check.WF {c : VContext} {s : VState} {fail : ∀ {α}, M α}
+theorem Reflects.check.WF [VEnv.Injective] {c : VContext} {s : VState} {fail : ∀ {α}, M α}
     (hbool : c.venv.contains ``Bool) (hnil : c.vlctx = []) (htypeOK : CondOK Reflects.type)
     (hfail : ∀ {α c s Q}, (@fail α).WF c s Q) :
     (check fail).WF c s fun _ _ => Nonempty (Reflects.WF c) := by
@@ -903,7 +903,7 @@ theorem Reflects.WF.ITE_T.toDecT {c : VContext} {w : WF c}
 they can, so the term is `ite` at the leaves' translations. Also the head's own translation, in
 every context: the model knows nothing about `ite` -- its declared type is checked nowhere -- so
 a translation of it is only ever obtained by taking apart one the checker produced. -/
-theorem Reflects.iteTr_inv {c : VContext} (hnil : c.vlctx = []) (htoDecOK : CondOK toDec)
+theorem Reflects.iteTr_inv [VEnv.Injective] {c : VContext} (hnil : c.vlctx = []) (htoDecOK : CondOK toDec)
     {toDec' : VExpr} (htoDec : c.TrExprS toDec toDec') {Δ : VLCtx} {α p b H : Expr}
     {α' p' b' H' r : VExpr} (huα : noProj α) (hup : noProj p) (hub : noProj b) (huH : noProj H)
     (hα : TrExprS c.venv c.lparams Δ α α') (hp : TrExprS c.venv c.lparams Δ p p')
@@ -934,7 +934,7 @@ theorem Reflects.iteTr_inv {c : VContext} (hnil : c.vlctx = []) (htoDecOK : Cond
 `H`, the two equation checks under `p`, `α`, `t`, `e` and `H`. Every binder's type is closed over
 the binders before it, so `genTeleT` and `genTele` carry each check to arbitrary arguments in an
 arbitrary context, where it is `ITE_T`, and `WF_ite` at the literal, as stated. -/
-theorem Reflects.checkITE.WF {fail : ∀ {α}, M α} (w : Reflects.WF c) (hnil : c.vlctx = [])
+theorem Reflects.checkITE.WF [VEnv.Injective] {fail : ∀ {α}, M α} (w : Reflects.WF c) (hnil : c.vlctx = [])
     (hbool : c.venv.contains ``Bool) {toDec' : VExpr} (htoDec : c.TrExprS toDec toDec')
     (htoDecC : toDec'.ClosedN) (htypeOK : CondOK Reflects.type) (htoDecOK : CondOK toDec)
     (hfail : ∀ {α c s Q}, (@fail α).WF c s Q) :
@@ -1192,7 +1192,7 @@ theorem Reflects.WF.DITE_T.toDecT {c : VContext} {w : WF c}
 
 /-- `iteTr_inv` for `@dite Nat p (toDec p b H)`. The head is the constant at `Nat`, so the
 constant's own translation is what it hands back, `Nat`'s being available anyway. -/
-theorem Reflects.diteTr_inv {c : VContext} (hnil : c.vlctx = []) (htoDecOK : CondOK toDec)
+theorem Reflects.diteTr_inv [VEnv.Injective] {c : VContext} (hnil : c.vlctx = []) (htoDecOK : CondOK toDec)
     {toDec' : VExpr} (htoDec : c.TrExprS toDec toDec') {Δ : VLCtx}
     {p b H : Expr} {p' b' H' r : VExpr} (hup : noProj p) (hub : noProj b) (huH : noProj H)
     (hp : TrExprS c.venv c.lparams Δ p p') (hb : TrExprS c.venv c.lparams Δ b b')
@@ -1223,7 +1223,7 @@ theorem Reflects.diteTr_inv {c : VContext} (hnil : c.vlctx = []) (htoDecOK : Con
 the typing check runs under `p`, `bb` and `H`, the equation checks under `p`, `a`, `b` and `H`,
 and `genTeleT`/`genTele` carry them to `DITE_T` and `WF_dite`. The equations' right-hand sides
 are the branches at the evidence itself, which `reflTrue`/`reflFalse` type. -/
-theorem Reflects.checkNatDITE.WF {c : VContext} {s : VState} {fail : ∀ {α}, M α} (w : Reflects.WF c)
+theorem Reflects.checkNatDITE.WF [VEnv.Injective] {c : VContext} {s : VState} {fail : ∀ {α}, M α} (w : Reflects.WF c)
     (hnil : c.vlctx = []) (hbool : c.venv.contains ``Bool) (hnat : c.venv.contains ``Nat)
     {toDec' : VExpr} (htoDec : c.TrExprS toDec toDec') (htoDecC : toDec'.ClosedN)
     (htypeOK : CondOK Reflects.type) (htoDecOK : CondOK toDec)
@@ -1492,7 +1492,7 @@ theorem Reflects.checkNatDITE.WF {c : VContext} {s : VState} {fail : ∀ {α}, M
 /-- `Condition.WF.WF_dite` for a `reflectNatNat`, from `Reflects.WF.WF_dite`. Same
 bridge as `reflect_ite`, with the branches under binders: the consumer's are lambdas, and
 `WF_dite`'s are the functions they denote. -/
-theorem Condition.WF.reflect_dite {prop dec asBool proof : Expr}
+theorem Condition.WF.reflect_dite [VEnv.Injective] {prop dec asBool proof : Expr}
     {prop' dec' asBool' proof' toDec' : VExpr} (w : Reflects.WF c)
     (w' : WF c ⟨prop, dec, .reflectNatNat asBool proof⟩)
     (hw'dec : w'.dec' = dec') (hnil : c.vlctx = []) (hnat : c.venv.contains ``Nat)
@@ -1610,7 +1610,7 @@ which is what makes the gadget the decision procedure the `e ≡ dec` check comp
 The typings are proved under the gadget's own two `Nat` binders and moved to the consumer's
 arguments by `genTeleT`; the inner beta step likewise travels by `genTele`, while the outer one
 is done at the consumer's context directly, since that is where its argument typings live. -/
-theorem Condition.check.gadget_types {c : VContext}
+theorem Condition.check.gadget_types [VEnv.Injective] {c : VContext}
     {type' toDec' prop' asBool' proof' eTy' : VExpr} (hnat : c.venv.contains ``Nat)
     (htypeC : type'.ClosedN) (htoDecC : toDec'.ClosedN)
     (hpropC : prop'.ClosedN) (habC : asBool'.ClosedN) (hpfC : proof'.ClosedN)
@@ -1736,7 +1736,7 @@ them, and nothing checks that: `toDec` is only ever used, inside `ite`/`dite`.
 Everything is exported at an arbitrary context and arbitrary arguments, since that is where a
 consumer needs it: `genTeleT` moves the typings, and the two beta steps -- one per redex -- are
 what turns the gadget applied to two naturals into `toDec` at the three pieces. -/
-theorem Condition.check.gadget_pieces {c : VContext} {prop asBool proof : Expr}
+theorem Condition.check.gadget_pieces [VEnv.Injective] {c : VContext} {prop asBool proof : Expr}
     {e' eTy' : VExpr} (w : Reflects.WF c) (hnil : c.vlctx = []) (hnat : c.venv.contains ``Nat)
     (hpropOK : CondOK prop) (hasBoolOK : CondOK asBool) (hproofOK : CondOK proof)
     (htypeOK : CondOK Reflects.type) (htoDecOK : CondOK Reflects.toDec)
@@ -1748,7 +1748,7 @@ theorem Condition.check.gadget_pieces {c : VContext} {prop asBool proof : Expr}
         (mkApp2 prop (.bvar 1) (.bvar 0)) (mkApp2 asBool (.bvar 1) (.bvar 0))
         (mkApp2 proof (.bvar 1) (.bvar 0))))) e')
     (hT : c.venv.HasType c.lparams.length [] e' eTy')
-    (hpieces : ∀ x ∈ [prop, asBool, proof, r.toDec], ∃ v A,
+    (hpieces : ∀ x ∈ [prop, asBool, proof, Reflects.toDec], ∃ v A,
       TrExprS c.venv c.lparams [] x v ∧ c.venv.HasType c.lparams.length [] v A) :
     ∃ prop' asBool' proof' toDec',
       TrExprS c.venv c.lparams [] prop prop' ∧ TrExprS c.venv c.lparams [] asBool asBool' ∧
@@ -1954,7 +1954,7 @@ theorem Condition.fvarsIn_dite {P : FVarId → Prop} {cnd : Condition} [hOK : cn
 decision at them is the literals' `Nat.beq`. The arguments are only *worth* literals -- a
 recognizer reaches them through a closing, which computes rather than substitutes a literal in --
 so both are read off their equations. -/
-theorem Condition.WF.natEq_args {c : VContext} (w : Condition.WF c Condition.natEq)
+theorem Condition.WF.natEq_args [VEnv.Injective] {c : VContext} (w : Condition.WF c Condition.natEq)
     (hprim : c.venv.HasPrimitives) (hnat : c.venv.contains ``Nat) (E : c.Ext)
     {A B : VExpr} {x y : Nat} (hA : E.IsDefEqU₀ A (.natLit x)) (hB : E.IsDefEqU₀ B (.natLit y)) :
     List.Forall₂ (E.venv.HasType c.lparams.length []) [A, B] Condition.natEq.impl.domain ∧
@@ -1970,7 +1970,7 @@ theorem Condition.WF.natEq_args {c : VContext} (w : Condition.WF c Condition.nat
     ⟨_, hhd.choose_spec⟩ (.cons hA.symm (.cons hB.symm .nil)) hwfl
 
 /-- `natEq`'s conditional at arguments that are worth literals: the branch `Nat.beq` selects. -/
-theorem Condition.WF.natEq_iteEval {c : VContext} {w : Condition.WF c Condition.natEq}
+theorem Condition.WF.natEq_iteEval [VEnv.Injective] {c : VContext} {w : Condition.WF c Condition.natEq}
     (hite : w.IteEval) (hprim : c.venv.HasPrimitives) (hnat : c.venv.contains ``Nat)
     (E : c.Ext) {A B α' t' e' : VExpr} {x y : Nat}
     (hA : E.IsDefEqU₀ A (.natLit x)) (hB : E.IsDefEqU₀ B (.natLit y))
@@ -1983,7 +1983,7 @@ theorem Condition.WF.natEq_iteEval {c : VContext} {w : Condition.WF c Condition.
   simpa [VExpr.appN] using h
 
 /-- The same for the `dite` form, whose branches take the decision's proof. -/
-theorem Condition.WF.natEq_diteEval {c : VContext} {w : Condition.WF c Condition.natEq}
+theorem Condition.WF.natEq_diteEval [VEnv.Injective] {c : VContext} {w : Condition.WF c Condition.natEq}
     (hdite : w.DiteEval) (hprim : c.venv.HasPrimitives) (hnat : c.venv.contains ``Nat)
     (E : c.Ext) {A B t' e' : VExpr} {x y : Nat}
     (hA : E.IsDefEqU₀ A (.natLit x)) (hB : E.IsDefEqU₀ B (.natLit y))
@@ -2001,7 +2001,7 @@ arguments, so this is `natEq_args` at the arguments' translations. The arguments
 asked for at any translation of them, so that this composes with `natBinLitTr` --
 `Nat.bitwise` decides on `n % 2 = 1`, whose left side is itself a reflected primitive at a probe
 variable. -/
-theorem Condition.WF.natEq_decideTr {c : VContext} {w : Condition.WF c Condition.natEq}
+theorem Condition.WF.natEq_decideTr [VEnv.Injective] {c : VContext} {w : Condition.WF c Condition.natEq}
     (hprim : c.venv.HasPrimitives) (hnat : c.venv.contains ``Nat)
     (E : c.Ext) {Δ : VLCtx} {σ : VExpr.Subst} {A B : Expr} {r : VExpr} (x y : Nat)
     (hA : ∀ {A' : VExpr}, TrExprS c.venv c.lparams Δ A A' → E.WF₀ (A'.subst σ) →
@@ -2024,7 +2024,7 @@ theorem Condition.WF.natEq_decideTr {c : VContext} {w : Condition.WF c Condition
 /-- The `dite` equation as a fact about `VExpr`s: a conditional built from the condition's own
 `prop` and `dec` collapses to the branch the decision selects. This is the content of `WF_dite`
 without the `Expr`-level packaging, and it is what `Condition.WF.DiteEval` is proved from. -/
-theorem Condition.WF.reflect_diteEval {c : VContext} (E : c.Ext)
+theorem Condition.WF.reflect_diteEval [VEnv.Injective] {c : VContext} (E : c.Ext)
     {prop' dec' asBool' proof' toDec' : VExpr} (w : Reflects.WF c)
     (hWD : w.WF_dite toDec') (hDT : w.DITE_T toDec')
     (htypeTΓ : ∀ {Γ}, E.venv.HasType c.lparams.length Γ w.type' vexpr(Bool → Prop → Prop))
@@ -2091,7 +2091,7 @@ theorem Condition.WF.reflect_diteEval {c : VContext} (E : c.Ext)
   cases hfab : b <;> simpa [hfab] using hval
 
 /-- The `ite` equation as a fact about `VExpr`s, the counterpart of `reflect_diteEval`. -/
-theorem Condition.WF.reflect_iteEval {c : VContext} (E : c.Ext)
+theorem Condition.WF.reflect_iteEval [VEnv.Injective] {c : VContext} (E : c.Ext)
     {prop' dec' asBool' proof' toDec' : VExpr} (w : Reflects.WF c)
     (hWI : w.WF_ite toDec') (hIT : w.ITE_T toDec')
     (htypeTΓ : ∀ {Γ}, E.venv.HasType c.lparams.length Γ w.type' vexpr(Bool → Prop → Prop))
@@ -2175,7 +2175,7 @@ consumer's conditional decides by `dec` applied to the arguments, `WF_ite`'s by
 `Reflects.toDec` at
 the proposition, the boolean and the evidence; `e ≡ dec` is what joins them, and the rest is
 reading the three pieces' arities off the checks. -/
-theorem Condition.WF.reflect_ite {c : VContext} {prop dec asBool proof : Expr}
+theorem Condition.WF.reflect_ite [VEnv.Injective] {c : VContext} {prop dec asBool proof : Expr}
     {prop' dec' asBool' proof' toDec' : VExpr}
     (w : Reflects.WF c)
     (w' : WF c ⟨prop, dec, .reflectNatNat asBool proof⟩)
@@ -2239,7 +2239,7 @@ hold, exactly as they select which checks run; `Condition.bool` at `dite := true
 that case is vacuous rather than excluded. `natOnly` follows the `impl` because the `.bool`
 branch only ever builds and compares `ite` at `Nat`, while a `reflectNatNat`'s `checkITE`
 covers every `α : Type`. -/
-theorem Condition.check.WF {c : VContext} {s : VState} {cond : Condition}
+theorem Condition.check.WF [VEnv.Injective] {c : VContext} {s : VState} {cond : Condition}
     {fail : ∀ {α}, M α} {ite dite : Bool}
     (hnat : c.venv.contains ``Nat) (hbool : c.venv.contains ``Bool) [hok : cond.OK]
     -- the check runs before any binder, which is what makes its results usable at the arbitrary
