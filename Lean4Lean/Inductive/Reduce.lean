@@ -94,7 +94,9 @@ def inductiveReduceRec [Monad m] (env : Environment) (e : Expr)
   | e => major ← toCtorWhenStruct env whnf inferType info.getMajorInduct e
   let some rule := getRecRuleFor info major | return none
   let majorArgs := major.getAppArgs
-  if rule.nfields > majorArgs.size then return none
+  -- a complete constructor application: its parameters and its fields
+  let some (.ctorInfo mkInfo) := env.find? rule.ctor | return none
+  if majorArgs.size != mkInfo.numParams + rule.nfields then return none
   if ls.length != info.levelParams.length then return none
   let mut rhs := rule.rhs.instantiateLevelParams info.levelParams ls
   -- get the parameters, motives and minor premises from the recursor application (recursor rules
