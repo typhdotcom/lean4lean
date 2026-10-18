@@ -81,7 +81,7 @@ theorem State.checkEquiv_snd (s : State) (u : Bool) (a b : Expr) :
 
 theorem State.cached?_some' {s : State} {ceil : Option Nat}
     {o : Option Cached} {r : Expr} {l : Nat} (h : s.cached? ceil o = some (r, l)) :
-    ∃ id, o = some (r, l, id) := by
+    ∃ id, o = some ⟨r, l, id⟩ := by
   unfold State.cached? at h
   split at h
   · split at h
@@ -191,7 +191,7 @@ theorem isDefEqCore.SWF {c : Context} {s : State} (h₁ : Dom c e₁) (h₂ : Do
 theorem isDefEq.SWF {c : Context} {s : State} (h₁ : Dom c e₁) (h₂ : Dom c e₂) :
     RecM.SWF c s (isDefEq e₁ e₂) fun _ _ => True := by
   refine (RecM.SWF.withTaint (isDefEqCore.SWF h₁ h₂)).bind fun b _ _ _ => ?_
-  simp; split
+  simp only [State.recordEquiv]; split
   · rintro _ _ wf _ _ ⟨⟩
     exact ⟨wf.setAux rfl rfl rfl rfl rfl rfl, .rfl, ⟨Nat.le_refl _, rfl, .refl _ _⟩, trivial⟩
   · exact .pure trivial
@@ -241,6 +241,29 @@ theorem inferConstant.SWF {c : Context} :
   repeat' split
   all_goals first
     | exact .pure main | exact tail | exact .throw
+
+theorem checkNatSize.SWF {c : Context} {s : State} :
+    (checkNatSize n).SWF c s fun _ _ => True := by
+  unfold checkNatSize
+  change M.SWF c s (if n > c.fuel.natMaxSize then _ else pure ()) _
+  split <;> [exact .throw; exact .pure trivial]
+
+theorem checkNatResult.SWF {c : Context} {s : State} :
+    (checkNatResult r).SWF c s fun _ _ => True := checkNatSize.SWF
+
+theorem checkNatPow.SWF {c : Context} {s : State} :
+    (checkNatPow base exp).SWF c s fun _ _ => True := by
+  unfold checkNatPow
+  refine (M.SWF.liftExcept (Q := fun _ => True) fun _ _ => trivial).bind fun _ _ _ _ => ?_
+  change M.SWF c _ (if (decide (base > 1) && decide (natSizeInBytes base * exp > c.fuel.natMaxSize)) = true then _ else pure ()) _
+  split <;> [exact .throw; exact .pure trivial]
+
+theorem checkNatShiftLeft.SWF {c : Context} {s : State} :
+    (checkNatShiftLeft v shift).SWF c s fun _ _ => True := by
+  unfold checkNatShiftLeft
+  split <;> [exact .pure trivial; skip]
+  exact (M.SWF.liftExcept (Q := fun _ => True) fun _ _ => trivial).bind fun _ _ _ _ =>
+    checkNatSize.SWF
 
 end Inner
 end TypeChecker
