@@ -322,7 +322,7 @@ def checkConstructors (indTypes : Array InductiveType)
           throw <| .other
             s!"arg #{j + 1} of '{n}' does not match inductive datatype parameters"
         ctype := body
-      ctype ← consumeFieldAnnotations env (ctype.instantiateRev stats.params)
+      let rawType := ctype.instantiateRev stats.params
       -- `bvs` are the field binders introduced so far and `fields` the normalized field types
       -- abstracted over them. `ctype` is descended into without substituting, so each domain
       -- and the result type are instantiated from `bvs` as they are reached, rather than the
@@ -333,20 +333,28 @@ def checkConstructors (indTypes : Array InductiveType)
       | fuel+1 => do
         if let .forallE name dom body bi := t then
           let dom := dom.instantiateRev bvs
-          let s ← ensureType dom
+          let s ← ensureType dom (inferOnly := false)
           unless stats.resultLevel.isAlwaysZero || stats.resultLevel.geq' s.sortLevel! do
             throw <| .other s!"universe level of type_of(arg #{i + 1}) of '{n}' \
               is too big for the corresponding inductive datatype"
           let ndom ← deepWhnfField dom
           if !isUnsafe then
             checkPositivity stats n i ndom
-          withLocalDecl name bi dom fun arg => do
+          -- The field's type without `let`s, and its view without annotations, are checked too:
+          -- each mentions only the variables its meaning does, so a projection that skips an
+          -- earlier field can rely on it being a type without that field.
+          let full := if dom.anySubterm (·.isLet) then dom.zeta else dom
+          unless full == dom do _ ← ensureType full (inferOnly := false)
+          let view ← consumeTypeAnnotations dom
+          let view := if view.anySubterm (·.isLet) then view.zeta else view
+          unless view == full do _ ← ensureType view (inferOnly := false)
+          withLocalDecl name bi view fun arg => do
             loop body (i + 1) (bvs.push arg) (fields.push (ndom.abstract bvs)) fuel
         else if (t.instantiateRev bvs).withApp (isValidIndAppIdx stats idx) then pure fields
         else throw <| .other s!"invalid return type for '{n}'"
-      ctors := ctors.push {
-        type := ctype
-        fields := ← loop ctype stats.params.size #[] #[] (← readThe Context).fuel.inductiveFuel }
+      let fields ← loop rawType stats.params.size #[] #[] (← readThe Context).fuel.inductiveFuel
+      ctype ← consumeFieldAnnotations env rawType
+      ctors := ctors.push { type := ctype, fields }
     allCtors := allCtors.push ctors
   return { stats with ctors := allCtors }
 
