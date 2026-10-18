@@ -269,31 +269,66 @@ theorem reduceRecursor.SWF {c : Context} {s : State} (he : Dom c e) :
     · exact tail
   · exact tail
 
-theorem whnfCore'.save.SWF {c : Context} {s : State} (he : Dom c e) (h1 : SuppBelow c e e₁) :
-    (whnfCore'.save e cheapProj e₁).SWF c s fun r _ => SuppBelow c e r := by
-  simp [save]; split <;> [skip; exact .pure h1]
-  rintro _ _ wf a s' ⟨⟩
-  exact ⟨{ wf with whnfCore := CondSupp.insert wf.whnfCore (CondSupp.of wf he h1) }, .rfl, h1⟩
-
-theorem whnfCore'.loop.SWF {c : Context} {s : State} {e f : Expr} {rargs : Array Expr}
+theorem whnfCoreCore.loop.SWF {c : Context} {s : State} {e f : Expr} {rargs : Array Expr}
     (he : Dom c e) (hargs : ∀ S, S.Closed c → e.SuppIn S → ∀ a ∈ rargs, a.SuppIn S)
     (hf : SuppBelow c e f) :
-    (whnfCore'.loop e cheapProj rargs m f).SWF c s fun e₁ _ => SuppBelow c e e₁ := by
+    (whnfCoreCore.loop cheapProj rargs m f).SWF c s fun p _ => SuppBelow c e p.1 := by
   have hcont {m f s} (hf : SuppBelow c e f) :
-      (whnfCore'.loop.cont e cheapProj rargs m f).SWF c s fun e₁ _ => SuppBelow c e e₁ := by
-    unfold whnfCore'.loop.cont
+      (whnfCoreCore.loop.cont cheapProj rargs m f).SWF c s fun p _ => SuppBelow c e p.1 := by
+    unfold whnfCoreCore.loop.cont
     have hr : SuppBelow c e ((f.instantiateRange (rargs.size - m) rargs.size rargs).mkAppRevRange
         0 (rargs.size - m) rargs) := fun S hS h =>
       Expr.SuppIn.mkAppRevRange hS.2.dummy (hargs S hS h)
         (Expr.SuppIn.instantiateRange (hargs S hS h) (hf S hS h))
-    refine .stateWF fun wf => (whnfCore.SWF (hr.dom wf he)).bind fun _ _ _ h => ?_
-    exact save.SWF he (hr.trans h)
-  unfold whnfCore'.loop; split
+    refine .stateWF fun wf => (whnfCore.SWF (hr.dom wf he)).bind fun _ _ _ h => .pure (hr.trans h)
+  unfold whnfCoreCore.loop; split
   · split
-    · exact whnfCore'.loop.SWF he hargs fun S hS h => (hf S hS h).2
+    · exact whnfCoreCore.loop.SWF he hargs fun S hS h => (hf S hS h).2
     · exact hcont hf
   · exact hcont hf
 termination_by rargs.size - m
+
+theorem whnfCoreCore.SWF {c : Context} {s : State}
+    (hfull : (e matches .fvar _ | .app .. | .letE .. | .proj ..) = true) (he : Dom c e) :
+    (whnfCoreCore e cheapProj).SWF c s fun p _ => SuppBelow c e p.1 := by
+  unfold whnfCoreCore
+  generalize hP : (fun (p : Expr × Bool) (_ : State) => _) = P
+  have hid {s} (b) : RecM.SWF c s (pure (e, b)) P := hP ▸ .pure .rfl
+  have hmap {x : RecM Expr} {s} (b) (h : x.SWF c s fun e₁ _ => SuppBelow c e e₁) :
+      RecM.SWF c s ((fun a => (a, b)) <$> x) P := hP ▸ h.map fun _ _ _ h => h
+  simp
+  split <;> cases hfull
+  · exact hmap _ whnfFVar.SWF
+  · rename_i _ fn arg
+    generalize fn.app arg = e at *
+    have hargs S (_ : S.Closed c) (h : e.SuppIn S) := Expr.SuppIn.getAppRevArgs h
+    have hf0 : Dom c e.getAppFn := dom_iff.2 (dom_iff.1 he).getAppFn
+    refine (whnfCore.SWF hf0).bind fun f _ _ hf => .stateWF fun wf => ?_
+    have hf' : SuppBelow c e f := fun S hS h => hf S hS h.getAppFn
+    split
+    · exact hP ▸ loop.SWF he hargs fun S hS h => (hf' S hS h : Expr.SuppIn S (.lam ..)).2
+    split
+    · refine (reduceRecursor.SWF he).bind fun _ _ _ h => ?_
+      split
+      · have h := h _ rfl
+        exact hmap _ <| (whnfCore.SWF (h.dom ‹_› he)).mono fun _ _ _ h' => h.trans h'
+      · exact hid _
+    · have hr : SuppBelow c e (f.mkAppRevRange 0 e.getAppRevArgs.size e.getAppRevArgs) :=
+        fun S hS h => Expr.SuppIn.mkAppRevRange hS.2.dummy (hargs S hS h) (hf' S hS h)
+      exact hmap _ <| (whnfCore.SWF (hr.dom wf he)).mono fun _ _ _ h => hr.trans h
+  · rename_i n ty val body nd
+    have hr : SuppBelow c (.letE n ty val body nd) (body.instantiate1' val) := fun S hS h =>
+      Expr.SuppIn.instantiate1 h.2.1 h.2.2
+    exact .stateWF fun wf => hmap _ <| (whnfCore.SWF (hr.dom wf he)).mono fun _ _ _ h =>
+      hr.trans h
+  · rename_i tn idx st
+    have hst : Dom c st := he
+    refine (reduceProj.SWF hst).bind fun _ _ _ h => ?_
+    split
+    · have h : SuppBelow c (.proj tn idx st) _ := fun S hS h' => h _ rfl S hS h'
+      exact .stateWF fun wf => hmap _ <| (whnfCore.SWF (h.dom wf he)).mono fun _ _ _ h' =>
+        h.trans h'
+    · exact hP ▸ .pure .rfl
 
 theorem whnfCore'.SWF {c : Context} {s : State} (he : Dom c e) :
     (whnfCore' e cheapProj).SWF c s fun e₁ _ => SuppBelow c e e₁ := by
@@ -307,41 +342,19 @@ theorem whnfCore'.SWF {c : Context} {s : State} (he : Dom c e) :
     any_goals exact hF rfl
     · exact hP ▸ whnfCore'.SWF (e := _) he
     · refine .getLCtx ?_; split <;> [exact hid; exact hF rfl]
-  simp [F]; refine fun hfull => .get ?_; split
-  · rename_i r eq; refine .stateWF fun wf => hP ▸ .pure ?_
+  simp [F]; refine fun hfull => .get <| .readThe ?_; split
+  · rename_i r l eq
+    obtain ⟨_, eq⟩ := State.cached?_some' eq
+    refine .stateWF fun wf => hP ▸ (RecM.SWF.taintWith).map fun _ _ _ _ => ?_
     exact fun S hS h => (wf.whnfCore _ _ eq).2 S hS he h
-  have hsave {e₁ s} (h1 : SuppBelow c e e₁) : (save e cheapProj e₁).SWF c s P :=
-    hP ▸ save.SWF he h1
-  split <;> cases hfull
-  · exact hP ▸ whnfFVar.SWF
-  · rename_i fn arg _
-    generalize fn.app arg = e at *
-    have hargs S (_ : S.Closed c) (h : e.SuppIn S) := Expr.SuppIn.getAppRevArgs h
-    have hf0 : Dom c e.getAppFn := dom_iff.2 (dom_iff.1 he).getAppFn
-    refine (whnfCore.SWF hf0).bind fun f _ _ hf => .stateWF fun wf => ?_
-    have hf' : SuppBelow c e f := fun S hS h => hf S hS h.getAppFn
-    split
-    · exact hP ▸ loop.SWF he hargs fun S hS h => (hf' S hS h : Expr.SuppIn S (.lam ..)).2
-    split
-    · refine (reduceRecursor.SWF he).bind fun _ _ _ h => ?_
-      split
-      · have h := h _ rfl
-        exact hP ▸ (whnfCore.SWF (h.dom ‹_› he)).mono fun _ _ _ h' => h.trans h'
-      · exact hid
-    · have hr : SuppBelow c e (f.mkAppRevRange 0 e.getAppRevArgs.size e.getAppRevArgs) :=
-        fun S hS h => Expr.SuppIn.mkAppRevRange hS.2.dummy (hargs S hS h) (hf' S hS h)
-      refine (whnfCore.SWF (hr.dom wf he)).bind fun _ _ _ h => hsave (hr.trans h)
-  · rename_i n ty val body nd _
-    have hr : SuppBelow c (.letE n ty val body nd) (body.instantiate1' val) := fun S hS h =>
-      Expr.SuppIn.instantiate1 h.2.1 h.2.2
-    refine .stateWF fun wf => (whnfCore.SWF (hr.dom wf he)).bind fun _ _ _ h => hsave (hr.trans h)
-  · rename_i tn idx st _
-    have hst : Dom c st := he
-    refine (reduceProj.SWF hst).bind fun _ _ _ h => ?_
-    split
-    · have h : SuppBelow c (.proj tn idx st) _ := fun S hS h' => h _ rfl S hS h'
-      exact .stateWF fun wf => (whnfCore.SWF (h.dom wf he)).bind fun _ _ _ h' => hsave (h.trans h')
-    · exact hsave .rfl
+  refine (RecM.SWF.withTaint (whnfCoreCore.SWF hfull he)).bind
+    fun ⟨⟨e₁, sv⟩, l⟩ s _ h1 => ?_
+  simp only
+  split
+  · rintro _ _ wf a s' ⟨⟩
+    exact hP ▸ ⟨{ wf with whnfCore := CondSupp.insert wf.whnfCore (CondSupp.of wf he h1) }, .rfl,
+      ⟨Nat.le_refl _, rfl, .refl _ _⟩, h1⟩
+  · exact hP ▸ .pure h1
 
 theorem isDelta_supp {S : Supp} {env : Environment} (hS : S.EnvClosed env)
     (h : isDelta env (.const n ls) = some d) (he : Expr.SuppIn S (.const n ls)) :
@@ -377,7 +390,8 @@ theorem unfoldDefinitionCore.SWF {c : Context} {s : State} :
     cases eq; exact fun S hS h => wf.unfold _ _ hr S hS.2 h
   · intro _ _ wf a s' eq
     cases eq
-    refine ⟨{ wf with unfold := fun e' r' h' S hS he' => ?_ }, .rfl, fun _ eq => by cases eq; exact H⟩
+    refine ⟨{ wf with unfold := fun e' r' h' S hS he' => ?_ }, .rfl, ⟨Nat.le_refl _, rfl, .refl _ _⟩,
+      fun _ eq => by cases eq; exact H⟩
     rw [Std.HashMap.getElem?_insert] at h'; split at h'
     · cases h'; rename_i eq
       exact isDelta_supp hS hd (Expr.SuppIn.eqv_rev eq he')
@@ -395,23 +409,17 @@ theorem unfoldDefinition.SWF {c : Context} {s : State} :
     · exact .pure nofun
   · exact unfoldDefinitionCore.SWF
 
-theorem reduceBinNatOp.SWF {c : Context} {s : State} (ha : Dom c a) (hb : Dom c b) :
-    (reduceBinNatOp f a b).SWF c s fun oe _ => ∀ e₁, oe = some e₁ → ∃ n, e₁ = .lit (.natVal n) := by
+theorem reduceBinNatOp.SWF {c : Context} {s : State} (ha : Dom c a) (hb : Dom c b)
+    (hpre : ∀ v₁ v₂ s, (pre v₁ v₂).SWF c s fun _ _ => True)
+    (hpost : ∀ r s, (post r).SWF c s fun _ _ => True) :
+    (reduceBinNatOp f a b pre post).SWF c s fun oe _ => ∀ e₁, oe = some e₁ → ∃ n, e₁ = .lit (.natVal n) := by
   unfold reduceBinNatOp
   refine (whnf.SWF ha).bind fun _ _ _ _ => ?_
   split <;> [skip; exact .pure nofun]
   refine (whnf.SWF hb).bind fun _ _ _ _ => ?_
   split <;> [skip; exact .pure nofun]
-  exact .pure fun _ eq => by cases eq; exact ⟨_, rfl⟩
-
-theorem reducePow.SWF {c : Context} {s : State} (ha : Dom c a) (hb : Dom c b) :
-    (reducePow a b).SWF c s fun oe _ => ∀ e₁, oe = some e₁ → ∃ n, e₁ = .lit (.natVal n) := by
-  unfold reducePow
-  refine (whnf.SWF ha).bind fun _ _ _ _ => ?_
-  split <;> [skip; exact .pure nofun]
-  refine (whnf.SWF hb).bind fun _ _ _ _ => ?_
-  split <;> [skip; exact .pure nofun]
-  split; · exact .pure nofun
+  refine (hpre _ _ _).lift.bind fun _ _ _ _ => ?_
+  refine (hpost _ _).lift.bind fun _ _ _ _ => ?_
   exact .pure fun _ eq => by cases eq; exact ⟨_, rfl⟩
 
 theorem reduceBinNatPred.SWF {c : Context} {s : State} (ha : Dom c a) (hb : Dom c b) :
@@ -434,39 +442,45 @@ theorem reduceNat.SWF {c : Context} {s : State} (he : Dom c e) :
     have hb : Dom c b := fun fv h => he fv (by simp [Expr.fvarsList, h])
     have hnat (hf : f ∈ natOps) n : SuppBelow c (.app (.app (.const f us) a) b) (.lit (.natVal n)) :=
       fun S hS h => hS.2.nat f hf h.1.1.1
-    have hop {g} (hf : f ∈ natOps) {s} : (reduceBinNatOp g a b).SWF c s fun oe _ =>
+    have hop {g} {pre : Nat → Nat → M Unit} {post : Nat → M Unit} (hf : f ∈ natOps)
+        (hpre : ∀ v₁ v₂ s, (pre v₁ v₂).SWF c s fun _ _ => True)
+        (hpost : ∀ r s, (post r).SWF c s fun _ _ => True) {s} :
+        (reduceBinNatOp g a b pre post).SWF c s fun oe _ =>
         ∀ e₁, oe = some e₁ → SuppBelow c (.app (.app (.const f us) a) b) e₁ :=
-      (reduceBinNatOp.SWF ha hb).mono fun _ _ _ h e₁ eq => by
+      (reduceBinNatOp.SWF ha hb hpre hpost).mono fun _ _ _ h e₁ eq => by
         obtain ⟨n, rfl⟩ := h e₁ eq; exact hnat hf n
-    have hpow (hf : f ∈ natOps) {s} : (reducePow a b).SWF c s fun oe _ =>
+    have hop₀ {g} (hf : f ∈ natOps) {s} :
+        (reduceBinNatOp g a b).SWF c s fun oe _ =>
         ∀ e₁, oe = some e₁ → SuppBelow c (.app (.app (.const f us) a) b) e₁ :=
-      (reducePow.SWF ha hb).mono fun _ _ _ h e₁ eq => by
-        obtain ⟨n, rfl⟩ := h e₁ eq; exact hnat hf n
+      hop hf (fun _ _ _ => .pure trivial) (fun _ _ => .pure trivial)
     have hpred {g} (hf : f ∈ [``Nat.beq, ``Nat.ble]) {s} : (reduceBinNatPred g a b).SWF c s
         fun oe _ => ∀ e₁, oe = some e₁ → SuppBelow c (.app (.app (.const f us) a) b) e₁ :=
       (reduceBinNatPred.SWF ha hb).mono fun _ _ _ h e₁ eq => by
         obtain ⟨b, rfl⟩ := h e₁ eq
         exact fun S hS h => Expr.SuppIn.toExprBool (hS.2.bool f hf h.1.1.1)
     by_cases hX : (f == ``Nat.add) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX
+      exact hop (by simp [natOps]) (fun _ _ _ => .pure trivial) (fun _ _ => checkNatResult.SWF)
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.sub) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.mul) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX
+      exact hop (by simp [natOps]) (fun _ _ _ => .pure trivial) (fun _ _ => checkNatResult.SWF)
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.pow) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hpow (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX
+      exact hop (by simp [natOps]) (fun _ _ _ => checkNatPow.SWF) (fun _ _ => .pure trivial)
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.gcd) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.mod) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.div) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.beq) = true
     · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hpred (by simp)
@@ -475,19 +489,20 @@ theorem reduceNat.SWF {c : Context} {s : State} (he : Dom c e) :
     · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hpred (by simp)
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.land) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.lor) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.xor) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.shiftLeft) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX
+      exact hop (by simp [natOps]) (fun _ _ _ => checkNatShiftLeft.SWF) (fun _ _ => .pure trivial)
     rw [if_neg hX]
     by_cases hX : (f == ``Nat.shiftRight) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop (by simp [natOps])
+    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
     rw [if_neg hX]
     exact .pure nofun
   · split <;> [skip; exact .pure nofun]
@@ -495,15 +510,26 @@ theorem reduceNat.SWF {c : Context} {s : State} (he : Dom c e) :
     have hd : Dom c e.appArg! := dom_iff.2 (Expr.SuppIn.appArg! trivial (dom_iff.1 he))
     refine (whnf.SWF hd).bind fun _ _ _ _ => ?_
     split <;> [skip; exact .pure nofun]
+    refine checkNatResult.SWF.lift.bind fun _ _ _ _ => ?_
     refine .pure fun _ eq => ?_; cases eq
     intro S hS h
     have : Expr.SuppIn S (.const ``Nat.succ []) :=
       Expr.SuppIn.eqv hf (Expr.SuppIn.appFn! hS.2.dummy h)
     exact hS.2.nat _ (by simp [natOps]) this.1
 
-theorem reduceNative.SWF : (reduceNative env e).WF fun oe => oe = none := by
-  unfold reduceNative; split <;> [skip; exact .pure rfl]
-  split <;> [exact .throw; skip]; split <;> [exact .throw; exact .pure rfl]
+theorem whnfLoop.SWF {c : Context} {s : State} (he' : Dom c e') :
+    (whnfLoop e' n).SWF c s fun e₁ _ => SuppBelow c e' e₁ := by
+  induction n generalizing s e' with
+  | zero => unfold whnfLoop; exact .throw
+  | succ n ih => ?_
+  unfold whnfLoop
+  refine (whnfCore'.SWF he').bind fun e₁ _ _ h1 => .stateWF fun wf => ?_
+  refine (reduceNat.SWF (h1.dom wf he')).bind fun _ _ _ h3 => ?_; split
+  · exact .pure (h1.trans (h3 _ rfl))
+  refine unfoldDefinition.SWF.bind fun _ _ _ H => ?_
+  split <;> [skip; exact .pure h1]
+  have H := h1.trans (H _ rfl)
+  exact (ih (H.dom wf he')).mono fun _ _ _ h => H.trans h
 
 theorem whnf'.SWF {c : Context} {s : State} (he : Dom c e) :
     (whnf' e).SWF c s fun e₁ _ => SuppBelow c e e₁ := by
@@ -516,23 +542,15 @@ theorem whnf'.SWF {c : Context} {s : State} (he : Dom c e) :
     any_goals exact hF
     · exact hP ▸ whnf'.SWF (e := _) he
     · refine .getLCtx ?_; split <;> [exact hid; exact hF]
-  simp [F]; refine .get ?_; split
-  · rename_i r eq; refine .stateWF fun wf => hP ▸ .pure ?_
+  simp [F]; refine .get <| .readThe ?_; split
+  · rename_i r l eq
+    obtain ⟨_, eq⟩ := State.cached?_some' eq
+    refine .stateWF fun wf => hP ▸ (RecM.SWF.taintWith).map fun _ _ _ _ => ?_
     exact fun S hS h => (wf.whnf _ _ eq).2 S hS he h
-  have loop {e' n s} (he' : Dom c e') : (loop e' n).SWF c s fun e₁ _ => SuppBelow c e' e₁ := by
-    induction n generalizing s e' with | zero => exact .throw | succ n ih => ?_
-    refine .getEnv <| (whnfCore'.SWF he').bind fun e₁ _ _ h1 => .stateWF fun wf => ?_
-    refine (M.SWF.liftExcept reduceNative.SWF).lift.bind fun _ _ _ h3 => ?_
-    split <;> [cases h3; skip]
-    refine (reduceNat.SWF (h1.dom wf he')).bind fun _ _ _ h3 => ?_; split
-    · exact .pure (h1.trans (h3 _ rfl))
-    refine unfoldDefinition.SWF.bind fun _ _ _ H => ?_
-    split <;> [skip; exact .pure h1]
-    have H := h1.trans (H _ rfl)
-    exact (ih (H.dom wf he')).mono fun _ _ _ h => H.trans h
-  refine .readThe <| (loop he).bind fun e₁ s _ h1 => ?_
+  refine .readThe <| (RecM.SWF.withTaint (whnfLoop.SWF he)).bind fun ⟨e₁, l⟩ s _ h1 => ?_
   rintro _ _ wf a s' ⟨⟩
-  exact ⟨{ wf with whnf := CondSupp.insert wf.whnf (CondSupp.of wf he h1) }, .rfl, hP ▸ h1⟩
+  exact ⟨{ wf with whnf := CondSupp.insert wf.whnf (CondSupp.of wf he h1) }, .rfl, ⟨Nat.le_refl _, rfl, .refl _ _⟩,
+    hP ▸ h1⟩
 
 end TypeChecker.Inner
 end Lean4Lean
