@@ -11,11 +11,12 @@ open private Lean.Kernel.Environment.add from Lean.Environment
 namespace AddInductive
 open TypeChecker
 
+/-- A type's motive, with its type, and its minor premises. The recursor's indices and major
+premise are the motive's type's binders. -/
 structure RecInfo where
   motive : Expr
+  motiveType : Expr
   minors : Array Expr
-  indices : Array Expr
-  major : Expr
   deriving Inhabited
 
 /-- What `checkConstructors` records about one constructor, for the recursor construction to
@@ -365,13 +366,14 @@ def getElimLevel (stats : InductiveStats) (indTypes : Array InductiveType) :
     M Level := do
   unless ← isLargeEliminator stats indTypes do return .zero
   let {lparams, ..} ← read
-  -- `u` together with `u_1 … u_n`, for `n` the number of parameters the declaration has, are
-  -- `n + 1` distinct names, so the search below always finds one that is free.
-  unless lparams.contains `u do return .param `u
-  for i in [1:lparams.length + 1] do
-    let u := (`u).appendIndexAfter i
-    unless lparams.contains u do return .param u
-  unreachable!
+  let rec loop (u : Name) (i : Nat) : Nat → Except Exception Level
+    | 0 =>
+      -- Unreachable by pigeonhole: `u`, `u_1`, ..., `u_n` are `n + 1` distinct names, and at most
+      -- `n` of them are among the `n` level parameters.
+      throw <| .other "failed to find a universe name for the recursor"
+    | fuel + 1 =>
+      if lparams.contains u then loop ((`u).appendIndexAfter i) (i + 1) fuel else pure (.param u)
+  loop `u 1 (lparams.length + 1)
 
 def isKTarget (stats : InductiveStats) (indTypes : Array InductiveType) : M Bool := do
   let #[indType] := indTypes | return false
@@ -382,15 +384,15 @@ def isKTarget (stats : InductiveStats) (indTypes : Array InductiveType) : M Bool
     | _ => true
   return loop 0 ctor.type
 
-@[inline] def getIIndices (stats : InductiveStats) (t : Expr) : Nat × Array Expr :=
-  ((isValidIndApp? stats t).get!, t.getAppArgs[stats.params.size:])
+def getIIndices (stats : InductiveStats) (t : Expr) : Nat × Array Expr :=
+  ((isValidIndApp? stats t).getD 0, t.getAppArgs[stats.params.size:])
 
 -- FIXME: The function below has been exploded into nested loops as standalone functions
 -- because I couldn't get them all to compile together as `let rec`s.
 namespace mkRecInfos
 
 def loopArgs1 (stats : InductiveStats) (type : Expr) (i : Nat) (indices : Array Expr)
-    (fuel : Nat) (k : Array Expr → M α) : M α := match fuel with
+    (fuel : Nat) (k : Expr → Nat → Array Expr → M α) : M α := match fuel with
   | 0 => throw .deepRecursion
   | fuel+1 => do
     if let .forallE name dom body bi := type then
@@ -400,20 +402,27 @@ def loopArgs1 (stats : InductiveStats) (type : Expr) (i : Nat) (indices : Array 
         withLocalDecl name bi dom.consumeTypeAnnotations fun arg => do
         loopArgs1 stats (← whnf <| body.instantiate1 arg) i (indices.push arg) fuel k
     else
-      k indices
+      k type i indices
 
 variable (stats : InductiveStats) (indTypes : Array InductiveType) (elimLevel : Level) in
 def loopInd1 (dIdx : Nat) (recInfos : Array RecInfo) (k : Array RecInfo → M α) : M α := do
   if _h : dIdx < indTypes.size then
     let ctx ← readThe Context
-    loopArgs1 stats (← whnf indTypes[dIdx].type) 0 #[] ctx.fuel.inductiveFuel fun indices =>
-    let tTy := mkAppN (mkAppN stats.indConsts[dIdx]! stats.params) indices
-    withLocalDecl `t .default tTy.consumeTypeAnnotations fun major => do
-    let lctx ← getLCtx
-    let motiveTy := lctx.mkForall indices <| lctx.mkForall #[major] <| .sort elimLevel
+    -- The indices and major premise are only in scope for the motive's type, so that the
+    -- motives follow the parameters directly in the local context, as in the recursor's type.
+    let motiveTy ← loopArgs1 stats (← whnf indTypes[dIdx].type) 0 #[] ctx.fuel.inductiveFuel
+      fun r nparams indices => do
+      unless r.isSort && nparams == stats.params.size &&
+          some indices.size == stats.nindices[dIdx]? do
+        throw <| .other "invalid inductive datatype declaration, its type changed shape"
+      let tTy := mkAppN (mkAppN stats.indConsts[dIdx]! stats.params) indices
+      withLocalDecl `t .default tTy.consumeTypeAnnotations fun major => do
+      let lctx ← getLCtx
+      return lctx.mkForall indices <| lctx.mkForall #[major] <| .sort elimLevel
+    let motiveType := motiveTy.consumeTypeAnnotations
     let name := if indTypes.size > 1 then (`motive).appendIndexAfter (dIdx+1) else `motive
-    withLocalDecl name .default motiveTy.consumeTypeAnnotations fun motive => do
-    loopInd1 (dIdx + 1) (recInfos.push { motive, minors := #[], indices, major }) k
+    withLocalDecl name .default motiveType fun motive => do
+    loopInd1 (dIdx + 1) (recInfos.push { motive, motiveType, minors := #[] }) k
   else
     k recInfos
 
@@ -464,6 +473,7 @@ def loopU (i : Nat) (v : Array Expr) (k : Array Expr → M α) : M α := do
     loopU (i + 1) (v.push vi) k
   else
     k v
+termination_by u.size - i
 
 variable (stats : InductiveStats) (indTypeName : Name) (dIdx : Nat) in
 def loopCtors (recInfos : Array RecInfo) (cIdx : Nat)
@@ -506,6 +516,19 @@ def getRecLevels (elimLevel : Level) (levels : List Level) : List Level :=
 def getRecLevelParams (elimLevel : Level) (lparams : List Name) : List Name :=
   if let .param u := elimLevel then u :: lparams else lparams
 
+/-- The level parameters `mkRecInfos` runs at: the block's, then the motives' universe, if it is
+a new one. Expressions name their level parameters, so the order is the block's own business; the
+recursor puts the motives' universe first (`getRecLevelParams`). -/
+def mkRecInfosLevelParams (elimLevel : Level) (lparams : List Name) : List Name :=
+  if let .param u := elimLevel then lparams ++ [u] else lparams
+
+/-- `Π indices, Π major, motive indices major`, from the motive's type
+`Π indices, Π major, Sort u`, with `n` binders already passed. -/
+def recTypeTail (motive : Expr) : Expr → (n : Nat := 0) → Expr
+  | .forallE name dom body bi, n => .forallE name dom (recTypeTail motive body (n + 1)) bi
+  | _, n => .app (mkAppN motive ((List.range (n - 1)).reverse.map (.bvar <| · + 1)).toArray)
+    (.bvar 0)
+
 def mkRecRules (indTypes : Array InductiveType) (elimLevel : Level) (stats : InductiveStats)
     (dIdx : Nat) (motives : Array Expr) (minors : Array Expr) :
     StateT Nat M (List RecursorRule) := do
@@ -530,6 +553,7 @@ def mkRecRules (indTypes : Array InductiveType) (elimLevel : Level) (stats : Ind
           loopU (i + 1) (v.push val) k
         else
           k v
+      termination_by u.size - i
       loopU 0 #[] fun v => do
       let lctx ← getLCtx
       let rule := {
@@ -544,7 +568,7 @@ def mkRecRules (indTypes : Array InductiveType) (elimLevel : Level) (stats : Ind
   return rules.toList
 
 /-- Add the recursors, built from the local variables `mkRecInfos` opened, to `env`. -/
-def declareRecursors (env : Environment) (stats : InductiveStats)
+def declareRecursors (env : Environment) (lparams : List Name) (stats : InductiveStats)
     (indTypes : Array InductiveType) (elimLevel : Level) (k : Bool)
     (recInfos : Array RecInfo) : M Environment := do
   let motives := recInfos.map (·.motive)
@@ -556,7 +580,7 @@ def declareRecursors (env : Environment) (stats : InductiveStats)
   let isUnsafe := (← read).safety != .safe
   StateT.run' (s := 0) do
   let mut env := env
-  let {allowPrimitive, lparams, ..} ← read
+  let allowPrimitive := (← read).allowPrimitive
   for h : dIdx in [:indTypes.size] do
     let indType := indTypes[dIdx]
     let info := recInfos[dIdx]!
@@ -564,9 +588,7 @@ def declareRecursors (env : Environment) (stats : InductiveStats)
       lctx.mkForall stats.params <|
       lctx.mkForall motives <|
       lctx.mkForall minors <|
-      lctx.mkForall info.indices <|
-      lctx.mkForall #[info.major] <|
-      .app (mkAppN info.motive info.indices) info.major
+      recTypeTail info.motive info.motiveType
     let rules ← mkRecRules indTypes elimLevel stats dIdx motives minors
     let name := mkRecName indType.name
     env.checkName name allowPrimitive
@@ -594,6 +616,16 @@ def declareTypeAxioms (indTypes : Array InductiveType) (isUnsafe : Bool) : M Env
         return ax env ctor.name ctor.type
     else return env
 
+/-- The environment the recursors are built in: the one the block was checked in, with its
+constructors as axioms too, which the recursors' minor premises mention (see `divergences.md`).
+For `Bool` and `Nat` they are axioms already. -/
+def declareCtorAxioms (indTypes : Array InductiveType) (isUnsafe : Bool) : M Environment :=
+  fun c => if c.allowPrimitive then pure c.env else
+    indTypes.foldlM (init := c.env) fun env t => t.ctors.foldlM (init := env) fun env ctor => do
+      env.checkName ctor.name c.allowPrimitive
+      return env.add <| .axiomInfo
+        { name := ctor.name, levelParams := c.lparams, type := ctor.type, isUnsafe }
+
 def run (nparams : Nat) (types : List InductiveType) (numNested : Nat) : M Environment := do
   let isUnsafe := (← read).safety != .safe
   let indTypes := types.toArray
@@ -606,7 +638,11 @@ def run (nparams : Nat) (types : List InductiveType) (numNested : Nat) : M Envir
   let envCtors ← withEnv envTypes <| declareConstructors stats indTypes isUnsafe
   let elimLevel ← getElimLevel stats indTypes
   let k ← isKTarget stats indTypes
-  mkRecInfos stats indTypes elimLevel (declareRecursors envCtors stats indTypes elimLevel k)
+  withEnv (← declareCtorAxioms indTypes isUnsafe) do
+  -- The motives may live in a universe `elimLevel` that is not one of the block's.
+  withReader (fun ctx => { ctx with lparams := mkRecInfosLevelParams elimLevel ctx.lparams }) do
+  mkRecInfos stats indTypes elimLevel
+    (declareRecursors envCtors lparams stats indTypes elimLevel k)
 
 end AddInductive
 
@@ -686,15 +722,24 @@ instance : MonadNameGenerator M where
   getNGen := return (← get).ngen
   setNGen ngen := modify fun s => { s with ngen }
 
--- TODO: remove partial
-partial def mkUniqueName (n : Name) : M Name := fun env s =>
-  let rec loop i :=
+def mkUniqueName (n : Name) : M Name := fun env s =>
+  let rec loop (i : Nat) (fuel : UInt64) : Except Exception (Name × State) :=
     let r := n.appendIndexAfter i
     if env.contains r then
-      loop (i + 1)
+      if fuel = 0 then
+        -- Unreachable: the names tried are distinct, and no environment holds 2^64 constants.
+        throw <| .other s!"failed to find a fresh name for '{n}'"
+      else loop (i + 1) (fuel - 1)
     else
       pure (r, { s with nextIdx := i + 1 })
-  loop s.nextIdx
+  termination_by fuel.toNat
+  decreasing_by
+    rename_i h
+    have : fuel.toNat ≠ 0 := fun h' => h (UInt64.toNat_inj.1 (by simpa using h'))
+    rw [UInt64.toNat_sub_of_le _ _
+      (by simpa [UInt64.le_iff_toNat_le] using Nat.one_le_iff_ne_zero.2 this)]
+    simp; omega
+  loop s.nextIdx 0xFFFFFFFFFFFFFFFF
 
 def illFormed : Exception :=
   .other "invalid nested inductive datatype, ill-formed declaration"
