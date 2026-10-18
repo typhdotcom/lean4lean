@@ -41,7 +41,7 @@ def nestedFinal (env env' : Environment) (lparams : List Name) (types : List Ind
     let some (.recInfo recInfo) := env'.find? recName | unreachable!
     let rules := recInfo.rules.map fun rule =>
       { rule with
-        ctor := if newRecName == recName then rule.ctor else res.restoreCtorName env' rule.ctor
+        ctor := res.restoreCtorName env' rule.ctor
         rhs := restore rule.rhs }
     return { recInfo with name := newRecName, type := restore recInfo.type, all := allIndNames, rules }
   let auxNames : NameSet := (res.types.drop types.length).foldl (init := .ofList recNames')
@@ -348,7 +348,7 @@ def restoreRec (env' : Environment) (lparams : List Name) (types : List Inductiv
     all := types.map (·.name)
     rules := r₀.rules.map fun rule =>
       { rule with
-        ctor := if (m.getD n n == n) = true then rule.ctor else res.restoreCtorName env' rule.ctor
+        ctor := res.restoreCtorName env' rule.ctor
         rhs := res.restoreNested env' lparams rule.rhs m } }
 
 /-- Every projection in `e` is out of a structure whose name satisfies `p`. -/
@@ -558,12 +558,27 @@ theorem finalConsts_perm : ∀ {inds : List (InductiveVal × List ConstructorVal
     have ih := finalConsts_perm (inds := inds) (recs := recs) (by simpa using h)
     simp only [finalConsts, finalZip, inductConsts, List.length_cons, List.drop_succ_cons,
       List.zipWith_cons_cons, List.flatten_cons, List.map_cons, List.flatMap_cons,
-      List.map_append] at ih ⊢
-    classical
-    rw [List.perm_iff_count] at ih ⊢
-    intro a; have := ih a
-    simp only [List.count_append, List.count_cons, List.count_nil, List.cons_append] at this ⊢
-    omega
+      List.map_append, List.cons_append] at ih ⊢
+    refine List.Perm.cons _ ?_
+    have h1 : (p.2.map ConstantInfo.ctorInfo ++ ([ConstantInfo.recInfo r] ++
+        ((List.zipWith (fun p r => ConstantInfo.inductInfo p.1 ::
+          (p.2.map ConstantInfo.ctorInfo ++ [ConstantInfo.recInfo r])) inds recs).flatten ++
+          (recs.drop inds.length).map ConstantInfo.recInfo))).Perm
+        (p.2.map ConstantInfo.ctorInfo ++ ConstantInfo.recInfo r ::
+          ((inds.map (·.1)).map ConstantInfo.inductInfo ++
+            (inds.flatMap (·.2)).map ConstantInfo.ctorInfo ++ recs.map ConstantInfo.recInfo)) := by
+      simpa only [List.singleton_append] using List.Perm.append_left _ (List.Perm.cons _ ih)
+    have h2 : (p.2.map ConstantInfo.ctorInfo ++
+        ((inds.map (·.1)).map ConstantInfo.inductInfo ++
+          (inds.flatMap (·.2)).map ConstantInfo.ctorInfo ++ recs.map ConstantInfo.recInfo)).Perm
+        (((inds.map (·.1)).map ConstantInfo.inductInfo ++
+          (p.2.map ConstantInfo.ctorInfo ++ (inds.flatMap (·.2)).map ConstantInfo.ctorInfo)) ++
+          recs.map ConstantInfo.recInfo) := by
+      simpa only [List.append_assoc] using
+        ((List.perm_append_comm (l₁ := p.2.map ConstantInfo.ctorInfo)
+          (l₂ := (inds.map (·.1)).map ConstantInfo.inductInfo)).append_right _).append_right _
+    simpa only [List.append_assoc] using
+      h1.trans (List.perm_middle.trans ((List.Perm.cons _ h2).trans List.perm_middle.symm))
 
 /-! ### The auxiliary recursors' names -/
 
