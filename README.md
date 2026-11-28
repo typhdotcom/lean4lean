@@ -43,12 +43,16 @@ explicit hypothesis `VEnv.Injective`.
 The `Verify` development is `sorry`-free, so `addDecl.WF` depends on no `sorryAx`;
 `VEnv.Injective` enters as an explicit argument. The theorem states that
 successful declaration checking preserves the formal environment invariant;
-consistency of the type theory is a separate question. To check:
+consistency of the type theory is a separate question. `Lean4Lean.addDecls.WF` folds it over a
+list of declarations, and `Lean4Lean.addDecls.venv_wf` starts the fold from an environment with
+no constants and no quotient: whatever `addDecls` returns from there is modelled by a well-formed
+abstract environment. To check:
 
 ```lean
 import Lean4Lean.Verify
 #check @Lean4Lean.addDecl.WF
 #print axioms Lean4Lean.addDecl.WF
+#check @Lean4Lean.addDecls.venv_wf
 ```
 
 The verification also trusts the runtime-model axioms in
