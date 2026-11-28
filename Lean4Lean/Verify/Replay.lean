@@ -1,7 +1,7 @@
 import Lean4Lean.Verify.Environment
 
 /-!
-Checked addition of a list of declarations (`addDecls`), and its well-formedness: the fold of
+Well-formedness of checked addition of a list of declarations (`addDecls`): the fold of
 `addDecl.WF`. An environment with no constants and no quotient is modelled by the empty abstract
 environment (`VEnvs.WF.empty`), so every environment `addDecls` returns from such a start is
 modelled by a well-formed one (`addDecls.venv_wf`).
@@ -11,11 +11,6 @@ namespace Lean4Lean
 
 open Lean hiding Environment Exception
 open Kernel
-
-/-- Add the declarations in order, checking each, with the default fuel. -/
-def addDecls (env : Environment) : List Declaration → Except Exception Environment
-  | [] => pure env
-  | d :: ds => addDecl env d >>= (addDecls · ds)
 
 theorem VEnv.HasPrimitives.empty : VEnv.empty.HasPrimitives := by
   have hc : ∀ n, ¬VEnv.empty.contains n := fun _ ⟨_, h⟩ => nomatch h

@@ -90,6 +90,8 @@ structure Context where
   verbose := false
   compare := false
   checkQuot := true
+  /-- Whether `addDecl` checks what it adds. Without it a replay only orders the declarations. -/
+  check := true
   fuel : Lean4Lean.FuelConfig := {}
 
 structure State where
@@ -99,6 +101,8 @@ structure State where
   postponedConstructors : NameSet := {}
   postponedRecursors : NameSet := {}
   numAdded : Nat := 0
+  /-- The declarations added, in order. -/
+  decls : Array Declaration := #[]
   hasStrings := false
 
 abbrev M := ReaderT Context <| StateRefT State IO
@@ -131,7 +135,7 @@ def addDecl (d : Declaration) : M Unit := do
   if (← read).verbose then
     println! "adding {d.name}"
   let t1 ← IO.monoMsNow
-  match Lean4Lean.addDecl (← get).env d true (fuel := (← read).fuel) with
+  match Lean4Lean.addDecl (← get).env d (← read).check (fuel := (← read).fuel) with
   | .ok env =>
     let t2 ← IO.monoMsNow
     if t2 - t1 > 1000 then
@@ -146,7 +150,7 @@ def addDecl (d : Declaration) : M Unit := do
           println! "{(← get).env.header.mainModule}:{d.name}: lean4lean took {t2 - t1}"
       else
         println! "{(← get).env.header.mainModule}:{d.name}: lean4lean took {t2 - t1}"
-    modify fun s => { s with env, numAdded := s.numAdded + 1 }
+    modify fun s => { s with env, numAdded := s.numAdded + 1, decls := s.decls.push d }
   | .error ex =>
     throwKernelException ex
 
@@ -259,9 +263,8 @@ def checkQuotInit : M Unit := do
   unless (← get).env.quotInit do
     throw <| IO.userError s!"initial import (Init.Prelude) didn't initialize quotient module"
 
-/-- "Replay" some constants into an `Environment`, sending them to the kernel for checking. -/
-def replay (ctx : Context) (env : Environment) (decl : Option Name := none) :
-    IO (Nat × Environment) := do
+/-- Run a replay of some constants into an `Environment` and return its final state. -/
+def replayState (ctx : Context) (env : Environment) (decl : Option Name := none) : IO State := do
   let mut remaining : NameSet := ∅
   for (n, ci) in ctx.newConstants.toList do
     -- We skip unsafe constants, and also partial constants.
@@ -278,7 +281,18 @@ def replay (ctx : Context) (env : Environment) (decl : Option Name := none) :
       checkPostponedConstructors
       checkPostponedRecursors
       if (← read).checkQuot then checkQuotInit
+  return s
+
+/-- "Replay" some constants into an `Environment`, sending them to the kernel for checking. -/
+def replay (ctx : Context) (env : Environment) (decl : Option Name := none) :
+    IO (Nat × Environment) := do
+  let s ← replayState ctx env decl
   return (s.numAdded, s.env)
+
+/-- The declarations a replay of some constants adds, in the order it adds them, without checking
+them: `Lean4Lean.addDecls` on this list is the checked replay. -/
+def declarations (ctx : Context) (env : Environment) : IO (List Declaration) := do
+  return (← replayState { ctx with check := false } env).decls.toList
 
 open private ImportedModule.mk from Lean.Environment in
 unsafe def replayFromImports (module : Name) (verbose := false) (compare := false)

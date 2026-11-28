@@ -127,3 +127,8 @@ def addDecl (env : Environment) (decl : Declaration) (check := true) (fuel : Fue
   | .inductDecl lparams nparams types isUnsafe =>
     let allowPrimitive ← Primitive.checkInductive env lparams nparams types isUnsafe
     addInductive env lparams nparams types isUnsafe allowPrimitive fuel
+
+/-- Add the declarations in order, checking each, with the default fuel. -/
+def addDecls (env : Environment) : List Declaration → Except Exception Environment
+  | [] => pure env
+  | d :: ds => addDecl env d >>= (addDecls · ds)
