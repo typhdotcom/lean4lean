@@ -129,6 +129,8 @@ theorem AddInductive.assemble_step [VEnv.Injective] {env : Environment} {ves : V
     (hInd : ∀ T ∈ d.types, T.WF venvAx d)
     (hLE : elimLevel ≠ .zero → d.LargeElimOK)
     (hIE : ∀ T ∈ d.types, c.venv.IsTele c.lparams.length d.params.reverse T.indices)
+    (hTE : ∀ T ∈ d.types, c.venv.IsDefEqU c.lparams.length [] T.type
+      (.foralls (d.params ++ T.indices) (.sort d.level)))
     {env' : Environment} {recs : List RecursorVal}
     (hRc : env'.constants = insertConsts envCtors.constants (recs.map .recInfo))
     (hRnd : ((recs.map ConstantInfo.recInfo).map (·.name)).Nodup)
@@ -157,7 +159,7 @@ theorem AddInductive.assemble_step [VEnv.Injective] {env : Environment} {ves : V
   have hcvenv : c.venv = ves.venv (inductSafety isUnsafe) := hb.venv
   have hcs : c.safety = inductSafety isUnsafe := hb.safety
   have mapWF : c.env.constants.WF := c.envAt.tr.map_wf
-  have hdecl := AddInductive.decl_WF hT hne hAx henvAx hC hc₂U hR hEl hInd hIE hLE
+  have hdecl := AddInductive.decl_WF hT hne hAx henvAx hC hc₂U hR hEl hInd hIE hTE hLE
   have hU : d.uvars = c.lparams.length := hR.uvars.trans (by rw [hc₂U])
   have hall : d.allTypes = d.types := VInductDecl.allTypes_of_aux hR.aux
   have hAxd : c.venv.addConstList d.typeConsts = some venvAx := by
@@ -338,6 +340,8 @@ theorem AddInductive.assemble [VEnv.Injective] {env : Environment} {ves : VEnvs}
       recInfos c₃ d)
     (hLE : elimLevel ≠ .zero → d.LargeElimOK)
     (hIE : ∀ T ∈ d.types, c.venv.IsTele c.lparams.length d.params.reverse T.indices)
+    (hTE : ∀ T ∈ d.types, c.venv.IsDefEqU c.lparams.length [] T.type
+      (.foralls (d.params ++ T.indices) (.sort d.level)))
     {env' : Environment} {recs : List RecursorVal}
     (hRc : env'.constants = insertConsts envCtors.constants (recs.map .recInfo))
     (hRq : env'.quotInit = env.quotInit)
@@ -359,7 +363,7 @@ theorem AddInductive.assemble [VEnv.Injective] {env : Environment} {ves : VEnvs}
         recs d.types.zipIdx) :
     FlatResult ves env lparams nparams types isUnsafe false nn env' := by
   obtain ⟨hdecl, hAxd, ⟨_, hstep⟩, hnames⟩ := AddInductive.assemble_step wf hne hT hDc hDnd hDfr
-    hleAx henvAx hAx hC hDCc hDCnd hDCfr hc₂U hR (hc₂ ▸ hc₂U ▸ hR.elaborates) (hc₂ ▸ hR.indices) hLE hIE hRc
+    hleAx henvAx hAx hC hDCc hDCnd hDCfr hc₂U hR (hc₂ ▸ hc₂U ▸ hR.elaborates) (hc₂ ▸ hR.indices) hLE hIE hTE hRc
     hRnd hRfr hRnames hRtr
   have hcp : c.allowPrimitive = false := hT.base.allowPrimitive
   have hcl : c.lparams = lparams := hT.base.lparams

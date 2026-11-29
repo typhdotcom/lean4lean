@@ -165,7 +165,8 @@ theorem AddInductive.run.WF_nonPrimitive [VEnv.Injective] {env : Environment} {v
   exact AddInductive.assemble wf hUs hne hT hDc hDnd hDfr hDp hleAx wfAx.tr.wf hAxEq (hC d) hDC.1
     hDC.2.2.1 hDC.2.2.2.1 hDC.2.2.2.2 (c₂ := c.withEnv envAx venvAx wfAx hleAx) rfl rfl hR
     (fun h => hE.1 h d hR.compat hR.elaborates)
-    (fun T hT' => by rw [hT.base.venv, hT.base.lparams]; exact hIE hB.nonPrim T hT') hRc
+    (fun T hT' => by rw [hT.base.venv, hT.base.lparams]; exact (hIE hB.nonPrim T hT').1)
+    (fun T hT' => by rw [hT.base.venv, hT.base.lparams]; exact (hIE hB.nonPrim T hT').2) hRc
     (hRq.trans (hDC.2.1.trans (hDq.trans (by rw [hT.base.env]; rfl)))) hRnd hRfr
     (fun ci h hp => hR.allowPrimitive ▸ hRp ci h hp) hRnames hRmaj (hR.safety ▸ hRtr)
 

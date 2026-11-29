@@ -887,6 +887,10 @@ structure Ind1Inv (cT : VContext) (X : Name → Prop) (pre : List Name) (Mp : Ty
   /-- The indices are a telescope in `cE`'s environment. -/
   idxE : ∀ (j : Nat) (td : TyData), tds[j]? = some td →
     cE.venv.IsTele cE.lparams.length params.reverse td.idx
+  /-- The declared type is a pi over the parameters and the indices into the block's sort in
+  `cE`'s environment. -/
+  defE : ∀ (j : Nat) (td : TyData) (T' : VExpr), tds[j]? = some td → typeTr[j]? = some T' →
+    cE.venv.IsDefEqU cE.lparams.length [] T' (.foralls (params ++ td.idx) (.sort level))
 
 theorem loopInd1.WF [VEnv.Injective] {cT : VContext} {X : Name → Prop} {pre : List Name}
     {Mp : TypeChecker.MLCtx} {hMp : Mp.WF cT.venv cT.lparams} {pfvs : List FVarId}
@@ -1077,6 +1081,24 @@ theorem loopInd1.WF [VEnv.Injective] {cT : VContext} {X : Name → Prop} {pre : 
           obtain ⟨_, h2⟩ := VEnv.IsDefEq.foralls_congr hmT (u := .succ u)
             (e₁ := .sort u) (e₂ := .sort level) (.sortDF huWF hS.levelWF hu)
           exact (hdef.trans henv trivial h1).trans henv trivial ⟨_, h2⟩
+        have hdefIE : cE.venv.IsDefEqU cE.lparams.length [] T'
+            (.foralls (params ++ idx) (.sort level)) := by
+          have hmE' : cE.venv.IsTele cE.lparams.length [] (params ++ idx) := hAE.tele.isTele hmE
+          obtain ⟨htdE, -⟩ := hAE.rel (by omega)
+          rw [List.take_of_length_le (by omega)] at htdE
+          have hU0 : cE.venv.IsType cE.lparams.length [] (.foralls (params ++ idx₀) (.sort u)) :=
+            hTTE.defeqU_l henvE trivial hdefE
+          have huWF : u.WF cE.lparams.length := by
+            obtain ⟨-, _, h⟩ := VEnv.IsType.foralls_inv henvE.ordered hU0
+            exact VEnv.IsDefEq.sort_inv' henvE.ordered h (.inl rfl)
+          have hTD : cE.venv.TeleDefEq cE.lparams.length [] (params ++ idx₀) (params ++ idx) :=
+            .append (VEnv.IsTele.teleDefEq_refl (VEnv.IsTele.append_inv hmE').1)
+              (by simpa using htdE)
+          have h1 := hTD.foralls henvE trivial hmE' (R := .sort u) ⟨_, .sort huWF⟩
+          obtain ⟨_, h2⟩ := VEnv.IsDefEq.foralls_congr hmE' (u := .succ u)
+            (e₁ := .sort u) (e₂ := .sort level)
+            (.sortDF huWF (by rw [hEl]; exact hS.levelWF) hu)
+          exact (hdefE.trans henvE trivial h1).trans henvE trivial ⟨_, h2⟩
         -- the major premise
         have hnd : (pfvs ++ fvs).Nodup := by
           have := hm.fvars_nodup; rw [hA.tele.fvars] at this; exact List.nodup_reverse.1 this
@@ -1221,7 +1243,8 @@ theorem loopInd1.WF [VEnv.Injective] {cT : VContext} {X : Name → Prop} {pre : 
           mtr := ?_
           idxFree := ?_
           subE := ⟨_, hsubPME.skip (hBM.trExprS hBTr) (hBM.isType hBIT)⟩
-          idxE := ?_ }
+          idxE := ?_
+          defE := ?_ }
         · simpa [TyData.info, td, motName] using this
         · show VLCtx.fvars (_ :: cb₂.mlctx.vlctx) = _
           have hcf : cb₂.mlctx.vlctx.fvars = ⟨cb'.ngen.curr⟩ :: cb'.mlctx.vlctx.fvars := by
@@ -1266,6 +1289,16 @@ theorem loopInd1.WF [VEnv.Injective] {cT : VContext} {X : Name → Prop} {pre : 
             obtain ⟨hj0, rfl⟩ : j - tds.length = 0 ∧ td = td' := by
               cases h : j - tds.length <;> simp_all
             exact hidxE
+        · intro j td' T'' hj' hT''
+          rcases Nat.lt_or_ge j tds.length with hlt' | hge'
+          · rw [List.getElem?_append_left hlt'] at hj'
+            exact hI.defE j td' T'' hj' hT''
+          · rw [List.getElem?_append_right hge'] at hj'
+            obtain ⟨hj0, rfl⟩ : j - tds.length = 0 ∧ td = td' := by
+              cases h : j - tds.length <;> simp_all
+            obtain rfl : j = tds.length := by omega
+            obtain rfl := Option.some.inj (hT''.symm.trans hT')
+            exact hdefIE
       · exact WF.bind (Q := fun _ => False) .throw fun _ h => h.elim
     · have := hS.MpT.toCtx
       simp only [List.length_nil, List.drop_zero, List.reverse_nil, List.nil_append,

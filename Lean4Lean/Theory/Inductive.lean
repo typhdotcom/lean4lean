@@ -540,6 +540,10 @@ structure VInductDecl.WF (env : VEnv) (d : VInductDecl) : Prop where
   /-- Each type's indices are a telescope over the parameters before the block exists: they do
   not depend on its types. -/
   indices : ∀ T ∈ d.allTypes, env.IsTele d.uvars d.params.reverse T.indices
+  /-- Each type's declared type is a pi over the parameters and its indices into the block's sort
+  before the block exists, as `checkInductiveTypes` checks it. -/
+  typeDefEq : ∀ T ∈ d.types,
+    env.IsDefEqU d.uvars [] T.type (.foralls (d.params ++ T.indices) (.sort d.level))
   aux : ∀ T ∈ d.aux, ∃ n, T.nested = some n ∧ ∀ env', env.addConstList d.typeConsts = some env' →
     T.AuxWF env' d n
   ctors : ∀ env', env.addConstList d.typeConsts = some env' →

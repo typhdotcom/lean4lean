@@ -736,11 +736,12 @@ theorem blockNames_contains (types : List InductiveType) : ∀ t ∈ types,
   rw [← Array.foldl_toList]
   exact ns_foldl_types_contains_mem (s := ({} : NS)) types ⟨t, ht, .inl rfl⟩
 
-/-- A block's indices are a telescope in the environment before the block, unless the block is
-primitive. -/
+/-- A block's indices are a telescope, and each type is a pi over the parameters and its indices
+into the block's sort, in the environment before the block, unless the block is primitive. -/
 def IndicesE (c₀ : VContext) (types : List InductiveType) (d : VInductDecl) : Prop :=
   (∀ t ∈ types, Environment.primitives.contains t.name = false) →
-    ∀ T ∈ d.types, c₀.venv.IsTele c₀.lparams.length d.params.reverse T.indices
+    ∀ T ∈ d.types, c₀.venv.IsTele c₀.lparams.length d.params.reverse T.indices ∧
+      c₀.venv.IsDefEqU c₀.lparams.length [] T.type (.foralls (d.params ++ T.indices) (.sort d.level))
 
 /-- `mkRecInfos` in an environment `envCA` that has the block's constructors as axioms, beside the
 checking environment of `c`: they are new there, the names `X`, unless the block is primitive and
@@ -956,7 +957,8 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
     (blockNames_contains types) hNM (cE := cE) (XE := XE) (hMpE := hMpE) hEv hEl hdeclE
     ?cont types.length
     [] cb (by simp) ⟨⟨ρp, hsub⟩, ⟨ρp, hsub.ext⟩, hcbenv, hcbvenv, hcbap, by simp, by simp, by simp,
-      fun _ _ h => by simp at h, ⟨ρE, hsubE⟩, fun _ _ h => by simp at h⟩
+      fun _ _ h => by simp at h, ⟨ρE, hsubE⟩, fun _ _ h => by simp at h,
+      fun _ _ _ h => by simp at h⟩
   case cont =>
   intro tds cb₁ htds hI1
   obtain ⟨ρp₁, hsub₁⟩ := hI1.sub
@@ -1801,11 +1803,12 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
     rules := fun q j cv hq => by rw [hrl, hrecL.1, hrecL.2]; exact hrules q j cv hq }
   refine H recInfos cb₂ d hR fun hSE T hT => ?_
   obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT
-  obtain ⟨t, T', td, nidx, cs, -, -, h3, -, -, rfl, -⟩ := hdty j T hj
+  obtain ⟨t, T', td, nidx, cs, -, h2, h3, -, -, rfl, -⟩ := hdty j T hj
   obtain ⟨e1, e2⟩ := hcE hSE
-  have := hI1.idxE j td h3
-  rw [e1, e2] at this
-  exact this
+  have h1 := hI1.idxE j td h3
+  have h2 := hI1.defE j td T' h3 h2
+  rw [e1, e2] at h1 h2
+  exact ⟨h1, h2⟩
 
 
 /-- `mkRecInfos`, in the checking environment with the constructors added as axioms. Its

@@ -805,6 +805,16 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
     refine ⟨by rw [hdi T hT', hdp]; exact .nil, ?_⟩
     rw [hty, hdi T hT', hdp, hR.level, hdu]
     exact ⟨_, .sortDF (by simp [VLevel.WF]) hlevwf (show VLevel.succ .zero ≈ level from hlev.symm)⟩
+  have hTE : ∀ T ∈ d.types, c.venv.IsDefEqU c.lparams.length [] T.type
+      (.foralls (d.params ++ T.indices) (.sort d.level)) := by
+    intro T hT'
+    obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT'
+    obtain ⟨T'', hT'', hty⟩ := List.Forall₂.getElem?_l hR.typeTr hj
+    have hj0 : j = 0 := by have := (List.getElem?_eq_some_iff.1 hT'').1; simp at this; omega
+    subst hj0
+    obtain rfl : T'' = .sort (.succ .zero) := (Option.some.inj hT'').symm
+    rw [hty, hdi T hT', hdp, hR.level, hcl]
+    exact ⟨_, .sortDF (by simp [VLevel.WF]) hlevwf (show VLevel.succ .zero ≈ level from hlev.symm)⟩
   -- each constructor's constant, as the declaration has it
   have hctorC : ∀ ct ∈ type.ctors, ∃ cv, (0, cv) ∈ d.ctors ∧ cv.name = ct.name ∧
       cv.type = AddInductive.primCtorTr type.name ct.type := by
@@ -842,7 +852,7 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
     hDc hDnd hDfr hleT (VEnv.WF.addConstList c.envAt.tr.wf (fun p hp => by
       simp only [List.mem_singleton] at hp; subst hp; exact ⟨_, .sort (by simp [VLevel.WF])⟩) hT₁)
     (by rw [hcl]; exact hT₁) (hchk venvT hIT d) hDC'.1 hDC'.2.2.1 hDC'.2.2.2 hcAxl hR (hcl ▸ hEl) hInd
-    (fun h => hE.1 h d hR.compat hR.elaborates) (fun T hT' => by rw [hdi T hT', hdp]; exact .nil)
+    (fun h => hE.1 h d hR.compat hR.elaborates) (fun T hT' => by rw [hdi T hT', hdp]; exact .nil) hTE
     hRc hRnd hRfr hRnames hRtr'
   -- the constants the step adds are the recognizer's, plus the recursor
   obtain ⟨T, hTd⟩ : ∃ T, d.types = [T] :=

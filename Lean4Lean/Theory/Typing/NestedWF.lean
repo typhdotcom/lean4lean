@@ -679,6 +679,7 @@ theorem RestoreSpec.wf [VEnv.Injective] (henv : venv.WF) (H : d.RestoreSpec R re
     params := by rw [hparams]; exact hd.params
     types := ?_
     indices := ?_
+    typeDefEq := ?_
     aux := hAux
     ctors := ?_
     isRec := ?_
@@ -710,6 +711,18 @@ theorem RestoreSpec.wf [VEnv.Injective] (henv : venv.WF) (H : d.RestoreSpec R re
     show venv.IsTele d.uvars (d.restoreNested R ren n ns cname).params.reverse
       (T.indices.map (·.restore R ren))
     rw [hparams, hidx]; exact hI
+  · intro T' hT'
+    obtain ⟨j, T, -, hT, rfl⟩ := mem_restoreNested_types.1 hT'
+    have hTm := List.mem_of_getElem? hT
+    have hIC := VEnv.IsTele.constsSat hO (hd.indices T (by rw [allTypes_of_aux H.flat]; exact hTm))
+      (by simpa using hd.params.onCtx trivial)
+    have hidx : T.indices.map (·.restore R ren) = T.indices :=
+      (List.map_congr_left fun x hx => restore_of_constsSat (hfr (hIC x hx))).trans
+        (List.map_id' _)
+    show venv.IsDefEqU d.uvars [] (T.type.restore R ren)
+      (.foralls ((d.restoreNested R ren n ns cname).params ++ T.indices.map (·.restore R ren))
+        (.sort d.level))
+    rw [hTrestore hTm, hparams, hidx]; exact hd.typeDefEq T hTm
   · intro E₀ hE₀ T' hT'
     rw [restoreNested_allTypes] at hT'
     obtain ⟨⟨T, j⟩, hm, rfl⟩ := List.mem_map.1 hT'

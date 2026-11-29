@@ -1709,6 +1709,8 @@ theorem decl_WF [VEnv.Injective] {c₀ c : VContext} {nparams : Nat} {types : Li
     (hEl : Elaborates venvAx c.lparams nparams level types d)
     (hInd : ∀ T ∈ d.types, T.WF venvAx d)
     (hIE : ∀ T ∈ d.types, c.venv.IsTele c.lparams.length d.params.reverse T.indices)
+    (hTE : ∀ T ∈ d.types, c.venv.IsDefEqU c.lparams.length [] T.type
+      (.foralls (d.params ++ T.indices) (.sort d.level)))
     (hLE : elimLevel ≠ .zero → d.LargeElimOK) :
     d.WF c.venv := by
   have hU : d.uvars = c.lparams.length := hR.uvars.trans (by rw [hc₂U])
@@ -1729,7 +1731,8 @@ theorem decl_WF [VEnv.Injective] {c₀ c : VContext} {nparams : Nat} {types : Li
     exact ⟨j, t, hj, ht, e ▸ hT'⟩
   have hall : d.allTypes = d.types := VInductDecl.allTypes_of_aux hR.aux
   refine ⟨fun h => hne ?_, ?_, ?_, fun T hTm => ⟨?_, hR.nested T hTm⟩,
-    fun T hT => by rw [hU]; exact hIE T (hall ▸ hT), fun T hT => ?_,
+    fun T hT => by rw [hU]; exact hIE T (hall ▸ hT), fun T hT => by rw [hU]; exact hTE T hT,
+    fun T hT => ?_,
     fun env' h T hTm => ?_, fun h T hT => hR.isRecArgs h T (hall ▸ hT),
     fun h => hLE (hR.largeElim.1 h)⟩
   · exact List.eq_nil_of_length_eq_zero ((Lean4Lean.List.Forall₂.length_eq hEl.types).trans (by rw [h]; rfl))
