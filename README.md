@@ -42,7 +42,9 @@ with injectivity of inductive type formers, which inductives add, is the class
 | Church–Rosser and experimental developments | Unfinished. `NormalEq.parRed` has two `sorry` cases; `Experimental` contains further incomplete proofs. |
 
 The `Verify` development is `sorry`-free, so `addDecl.WF` depends on no `sorryAx`;
-`VEnv.Injective` enters as an explicit argument. The theorem states that
+`VEnv.Injective` enters as an explicit argument, which
+[`Verify/Unconditional.lean`](Lean4Lean/Verify/Unconditional.lean) discharges by instance
+(`addDecl.WF_unconditional`, `addDecls.venv_wf_unconditional`). The theorem states that
 successful declaration checking preserves the formal environment invariant;
 consistency of the type theory is a separate question. `Lean4Lean.addDecls.WF` folds it over a
 list of declarations, and `Lean4Lean.addDecls.venv_wf` starts the fold from an environment with
