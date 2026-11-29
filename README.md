@@ -17,8 +17,8 @@ Upstream's `addDecl.WF` leaves inductive declarations as `sorry`, and its
 `Injectivity.lean` states `sort_inv`, `sort_forallE_inv` and
 `forallE_inv_stratified` with `sorry` proofs. Here the inductive case is proved
 for flat and nested blocks, and a shape model proves the first two. The third,
-with injectivity of inductive type formers, which inductives add, is the
-explicit hypothesis `VEnv.Injective`.
+with injectivity of inductive type formers, which inductives add, is the class
+`VEnv.Injective`, which the labelled model proves (`VEnv.injective`).
 
 - [Verification status and trust assumptions](#verification-status-and-trust-assumptions)
 - [Build and test](#build-and-test)
@@ -27,16 +27,17 @@ explicit hypothesis `VEnv.Injective`.
 - [Findings and regression tests](#findings-and-regression-tests)
 - [Design and proof guide](#design-and-proof-guide)
 - [Open metatheory](#open-metatheory)
+- [Labelled model](#labelled-model)
 - [Source map and contributing](#source-map-and-contributing)
 
 ## Verification status and trust assumptions
 
 | Area | Status |
 | --- | --- |
-| Declaration checking, including flat and nested inductives and quotient initialization | `Lean4Lean.addDecl.WF` is proved **assuming `VEnv.Injective`**, as are the supporting results that need injectivity. |
+| Declaration checking, including flat and nested inductives and quotient initialization | `Lean4Lean.addDecl.WF` is proved **assuming `VEnv.Injective`**, as are the supporting results that need injectivity; `VEnv.injective` proves the class. |
 | Primitive projections, structure eta, recursor and quotient reduction | Specified and connected to the implementation; the verification uses the same injectivity hypothesis where needed. |
 | Shape model | Sound for well-formed environments. Proves that a sort cannot equal a pi type, and that equal sorts have equivalent universe levels, without the injectivity hypothesis. |
-| Injectivity of pi types and inductive type formers | **Open.** These are the two fields of [`VEnv.Injective`](Lean4Lean/Theory/Typing/Injectivity.lean). |
+| Injectivity of pi types and inductive type formers | Proved: `VEnv.injective : VEnv.Injective` ([Labelled/Injective.lean](Lean4Lean/Theory/Typing/Labelled/Injective.lean)), at `[propext, Classical.choice, Quot.sound]`; choice comes from upstream definitions and lemmas, not the model. |
 | Logical relation intended to establish injectivity | Incomplete at a recursor's full application (`IndRecSat`), especially K-like reduction and indexed iota reduction. |
 | Church–Rosser and experimental developments | Unfinished. `NormalEq.parRed` has two `sorry` cases; `Experimental` contains further incomplete proofs. |
 
@@ -281,7 +282,8 @@ instead of relying on an axiom for native subterm search.
 ## Open metatheory
 
 The shape model is sound and distinguishes sorts and pi types, but does not
-establish injectivity of pi domains/codomains or inductive parameters/indices.
+establish injectivity of pi domains/codomains or inductive parameters/indices;
+the labelled model does (`VEnv.injective`).
 The logical relation's remaining `IndRecSat` case must relate a recursor's
 reduct at the type of its full application. K-like and indexed iota reduction
 require a judgmental equality between the spine's indices and the constructor's
@@ -455,6 +457,293 @@ injectivity serves; it has to come from the relation.
 
 </details>
 
+## Labelled model
+
+[`Theory/Typing/Labelled`](Lean4Lean/Theory/Typing/Labelled) is a second model, beside
+`LogRel`, after the labelled model of `domain-semantics-lean`: shapes carry syntactic labels,
+the interpretation `Interp Δ Γ t σ ρ m` is relative to a stage `σ` into an ambient context `Δ`,
+application is a graph lookup at the argument's label, and inversion is read off soundness by
+projecting a label. It imports neither `LogRel` nor `Injectivity`.
+
+An inductive type former is interpreted as a **curried graph** (`CurriedI`): one λ-binder per
+parameter and index, each entry labelled by an argument and carrying its approximant as an input,
+typed as a constructor's inputs are. A full path ends below the inductive shape `ind s ls args fc`
+at those arguments, whose component `fc` approximates the field telescope of the type's single
+constructor, weakened past the indices (`indFields`, `Type` for other types), at the path's
+arguments and inputs, and is a
+type. Partial and full applications are then ordinary graph lookups, and η holds because the
+constant itself has λ-shaped approximants. The model reads the telescope off the block the
+environment records (`IndSpec`); `LModel` is unchanged, and the unfolding table is not read at a
+type former.
+
+A constructor is a curried graph too (`CurriedI`), along its parameters and fields, whose entries
+carry their arguments' approximants as inputs and end in a constructor shape
+`ctor c ls ps fl fv`: the parameter and field labels, compared along the telescope
+(`CtorLabelEq`), and the field approximants below the inputs. Each input is hereditarily typed at
+an approximant of its argument's type, indexed by its position in the shape (`Interp.ctorConst`),
+and each full path's leaf is hereditarily typed at an approximant of the constructor's result type
+at the path's labels and inputs; that is what the constant's semantic typing is built from
+(`curriedCode`). A constructor shape is typed at its type former's application when that is not a
+proposition. At a type with one constructor it is moreover hereditarily typed field by field
+(`Named.ind`): each field's approximant at the domain of a code reached from the inductive shape's
+field code `fc` by lookups along the earlier fields' labels and approximants (`Reach`); and, named
+by a term, its field labels are that term's projections (`ProjNamed`). A constructor application
+builds that field code from its arguments' codes (`fieldCodeE`), at any application of the type
+former whose parameters are the constructor's (`indApp_interpX`, `ctorCodeX`): at its result, and
+at a recursor's major entry, whose indices are the constructor's.
+
+A projection is read off its subject's constructor shape, of a type with one constructor, whose
+projections up to it are allowed (`ProjAllowed`): below the field at its index (`Interp.proj`).
+It is typed at its type (`soundTy_proj`):
+the subject's shape is below one named by the subject at an inductive code, whose field code
+reaches a code typing the field (`Reach.interp`); the labels being the subject's projections, that
+code's domain approximates the projection's type, read through the substitution by the type's own
+typing and `Pinned` conditions (`Interp.of_substTerm'`). Moving a constructor between equivalent levels moves those witnesses,
+which is `Interp.relevel`: the interpretation of a typed term is blind to equivalent levels, given
+`body_levels`.
+
+The soundness induction on a sub-environment's derivations also carries, for each side that is a
+constructor applied to arguments, its spine (`CtorSF`): the arguments typed along the
+constructor's telescope, each semantically typed at its entry with codes that are types
+(`SoundTyT`), and the derived type's approximants among those of the rest of the telescope
+(`TyIncl`). It starts at the constant from `ctor_type`, and an application moves it on: a Π-type
+included in another has the domain included, and, at an argument, the codomain
+(`TyIncl.forallE_dom`, `TyIncl.forallE_cod`, by a Π-shape with one entry at the argument's slot).
+From it `projIota` is sound (`projIota_soundEq`): below the projection
+is a field of a constructor shape of the application, below the argument (`spine_invI`), and
+conversely the application has a constructor shape whose field is above the argument's
+approximant (`ctorApp_teleN`, allowed at a structure with η when that field is informative). So
+is `projEta` (`projEta_soundEq`): an informative saturated approximant of the term is the
+constructor shape at the type's parameters and the term's projections, whose fields approximate
+them (`saturated_ctor`), so the expansion has a shape above it; and a constructor shape of the
+expansion is below the saturated join of the term's approximants its fields are read off. Both
+read the constructor's telescope as pinned, which a chain's step gives from `SoundOn` its `envT`
+(`DeclFacts.ctor_pin`).
+
+A recursor that eliminates into every sort, of one of its block's own types (`RecSpec`) or of
+an auxiliary type of a nested block (`RecSpecA`, `RecSpecG`), is a curried graph along its parameters, motives, minor premises, indices and major premise whose
+entries carry inputs (`Interp.recConst`). A full path's leaf is below the iota rule's right side
+for the constructor the major premise's input is a shape of (`RecWitness`), read at the path's
+labels and that constructor shape's field labels, under the inputs and the shape's field
+approximants; at a constructor of a structure with η, whatever the major premise's input, at the
+major premise label's projections up to definitional equality, under the input's fields if it is
+a constructor shape and `⊥` otherwise (`RecWitnessE`); or, at an instance that is a proposition of a block whose one constructor's fields
+are proofs or indices, for that constructor at any major premise, at field labels equal to the
+index labels where the fields are indices (`RecWitnessP`); each input and each leaf is hereditarily typed at an approximant of its type. Its
+semantic typing is built as the constructor's (`recCode`), and its declared type is literally the
+telescope. An auxiliary type's constructors are the earlier type's, so its major premise's
+constructor shape is the earlier constructor's at the levels and parameters the occurrence
+gives (`headLvls`, `headPs`), whose labels are related exactly when they are along the auxiliary
+constructor's telescope (`RecSpecA0.lab`). Other recursors have only `⊥`.
+
+Directedness (`Interp.dirAt`) is an induction on the first of the two derivations, not on
+typing: a recursor's leaves interpret its iota rules' right sides, which mention the recursor, so
+they are subderivations of its interpretation but not of its typing. Two recursor shapes are
+compatible when their leaves are wherever their paths' labels are related and inputs compatible
+(`CurriedI.compat_paths'`); there the major premises' constructor shapes are compatible, so the
+constructor and its field labels agree, the iota stages are related (`iotaStage_substEq`), and
+the first leaf's directedness bounds both. At a structure with η the constructor is the type's
+only one (`RecSpecG.eta_unique`), and the projections of related major premises are related
+(`RecSpecG.etaProj_congr`, by `projDF` along the field telescope).
+
+Below a recursor applied to an iota rule's left side, every approximant is one of its right side
+(`iota_to`): a recursor shape is a curried graph whose saturated applications are approximants of
+the right side (`recOut`), so a spine of lookups lands below one at the arguments' labels and
+approximants (`spine_invI`), and the major premise's constructor shape fixes the field labels.
+Conversely, below the minor premise's application is the recursor at the constructor
+(`iota_from`): the right side's approximant is saturated, and a one-path recursor shape at the
+binders' slots, with the constructor shape at the fields' slots as the major premise's input,
+has it as its leaf. An index entry's input is lowered through the motive's slot to inputs named
+at the motive's domain codes (`lookup_lower`, `spine_lower`), which move to the recursor's
+telescope (`Interp.relift`). At an instance that is a proposition, a block whose only constructor's
+fields are proofs or indices (`FieldKind`: an index field's type is the index's at the result's
+earlier arguments, up to definitional equality) reduces at any major premise whose index labels
+are the constructor's indices at the field labels (`RecWitnessP`): proof fields' labels are
+related by proof irrelevance and a proof variable's slot is `⊥` (`Adm.slot_bot_of_prop`), and an
+index field's label is the path's index label, at a type the index equations convert
+(`fieldTy_idx`). Its iota rule is sound by the same construction with a `⊥` major input
+(`iota_fromP`), the index inputs saturated along the recursor's telescope by the left side's
+arguments' semantic typings (`PropSem`, `tele_inputs`), so a field's input is its slot. The saturation is decoded from the closed
+rule's semantic typing under its binders (`SoundTy.lams_inv`), and both directions lift back
+over the binders (`sound_lams_eq`), so those iota rules are sound outright
+(`IsC1Iota.soundEq`). A constructor applied to arbitrary arguments, not only to the binders'
+variables, has its constructor shape above given approximants of the field arguments, given each
+argument's semantic typing at its instantiated telescope entry and the entries' `Pinned`
+(`ctorApp_tele`): each argument's approximant is saturated by its typing, and the code is moved
+back along the substitution by the earlier arguments (`Interp.to_substTerm`), whose saturation is
+the same construction one entry shorter (`tele_inputs`). The shape comes with the code the
+constructor's result gives it at those inputs (`ctorLeaf_codeE`, the inputs indexed by position):
+when an auxiliary type's earlier type is a structure, its recursor's major premise input is typed
+there, moved along the head's arguments into the iota rule's context (`Interp.of_substTerm`) and
+on to the recursor's telescope (`iota_major_domA`).
+
+The iota rule of a structure with η at an informative instance, of a block's own type or headed
+by one in an auxiliary type, is sound the same way (`IsEtaIota.soundEq`). From left to right the
+field labels are the projections of the constructor's application, which are its fields by the
+projection iota rule (`IndSpec.projs_mk`), and the fields' inputs are below their slots. From
+right to left the major premise's input is the constructor shape at the fields' slots when one of
+them is informative (`ctorApp_interp`, `ctorApp_tele`), and `⊥` otherwise, below which every
+approximant of the constructor's application lies (`ctorApp_le_bot_eta`) (`iota_fromG`,
+`iota_fromAG`). The projections must be allowed (`HeadProjAllowed`): a block that eliminates into
+every sort at a sort that may be zero has one constructor whose fields are proofs, and one with
+auxiliary types has a sort never zero, which is its auxiliary head's (`headProjAllowed_own`,
+`headProjAllowed_aux`).
+
+The quotient's constants have clauses of their own, read off the environment's `addQuot`
+declarations (`QuotSpec`). `Quot` is a curried graph without inputs (`Curried`) ending in the
+label-only shape `quot ls [α, r]`; `Quot.mk` one ending in `qmk ls [α, r, a] y` with `y` below `a`'s input, as a
+constructor is, and only `⊥` at a proposition; `Quot.lift` one along its six arguments whose full
+path's leaf is below `f a`, read at the element label `a` of the major premise's `qmk` input and
+under its element approximant, or, at a proposition, at any `a : α` (`LiftWitness`). `Quot.ind`
+has only `⊥`. The declared types are literally the telescopes, so the constants are semantically
+typed outright (`soundTy_quotConst_of`, `soundTy_mkConst_of`, `soundTy_liftConst_of`). Below
+`Quot.lift` applied to the rule's arguments every approximant is one of `f a` (`quot_to`): a
+`Quot.lift` shape is a curried graph whose saturated applications are approximants of `f a`
+(`liftOut`), and the major premise's `qmk` input is below `Quot.mk r a`'s, so its label is `a`'s,
+or, at a proposition, any `a : α`, related to `a` by proof irrelevance. Conversely, below `f a` is
+the one-path `Quot.lift` shape at the binders' slots, with the `qmk` shape of `a`'s slot as the
+major premise's input (`quot_from`). So the rule is sound (`quot_soundEq`). A chain whose
+environment has the rule ran `addQuot`, which only it adds, and its names are read by no other
+clause (`VEnv.WF'.quotEnv`, `QuotSpec`), so `QuotSound` holds at every chain's model
+(`VEnv.quotSound`).
+
+Two applications of constructors with the same approximants, the first informative (its instance
+not a proposition, and not a structure's with η), are of the same constructor with parameters and
+fields related along its telescope (`ctorLabel_of_defeq`): its constructor shape at `⊥` fields is
+the probe.
+
+It covers the core rules (variables, sorts, Π, λ, application, β, η, conversion, proof
+irrelevance, `constDF`, at type formers too) and takes the rest as the explicit interface
+[`LabelledSound`](Lean4Lean/Theory/Typing/Labelled/Soundness.lean): the semantic typing and
+level invariance of the bodies the unfolding table `LModel.δ` reads constants as, that a type former's and a constructor's declared
+types are semantically their telescopes (`ind_type`, `ctor_type`), and `SoundEq` of the two sides
+of every `extra` instance other than those iota rules (`IsC1Iota`) and rules whose type is a
+proposition (`IsPropRule`, both sides having only `⊥`), and of every
+`projIota` and `projEta` instance at an informative field or structure (at a proposition both
+sides have only `⊥`, `sound_of_proofs`). `projDF` is proved (`sound_projDF`). A constant in the table is read below approximants of its body that are typed at an
+approximant of its type and name it, as `popl27`'s fixed point carries its slot, so the constant
+is semantically typed by its clause alone (`soundTy_delta`). Definitional unfolding
+(`c.{params} ≡ body` with `δ c = some body`) is discharged given the body's and the type's
+semantic typing (`sound_unfold`), and `ind_type` at a declared type that is literally the
+telescope outright (`ind_type_of_eq`, both in `LabelledSound.of_families`).
+
+| File | Content |
+| --- | --- |
+| `Basic` | the model's data `LModel`, universes up to `≈`, labels (`TyEq`, `PiLabelEq`, `IndLabelEq`, `Stable`), `IndSpec` |
+| `QuotLabel` | the quotient's telescopes, `QuotSpec`, its labels (`QuotLabelEq`, `MkLabelEq`) |
+| `Shape`, `HasType` | shapes, their order, compatibility and join; typing of shapes |
+| `Curried` | curried graphs for constants with arguments: `CurriedI` with inputs (type formers, constructors, recursors), `Curried` without (`Quot`) |
+| `QuotCurried` | the quotient's curried families (`quotOut`, `mkOut`) and `Quot.lift`'s leaf (`LiftWitness`) |
+| `RecSpec` | what the model reads off the environment about a recursor and its iota rules |
+| `Interp` | the interpretation, admissible stages, the clause conditions `Pinned` |
+| `RecJoin` | compatibility of curried shapes from their leaves, the iota stage, the recursor clause's premises (`RecData`) |
+| `RecEta` | the recursor at a structure with η: its one constructor (`RecSpecG.eta_unique`), projections of related major premises (`RecSpecG.etaProj_congr`), a constructor application's projections (`IndSpec.projs_mk`) |
+| `QuotJoin` | joins of `Quot.mk` and `Quot.lift` shapes (`LiftData`), related leaf stages (`LiftWitness.pair`) |
+| `Directed`, `Sound` | directedness of interpretations of typed terms; the per-rule soundness lemmas |
+| `IndConst` | the code a curried shape is hereditarily typed at (`curriedCode`); the type former's probe and saturated family (`indOutF`) |
+| `Relevel` | the interpretation of a typed term at equivalent levels |
+| `CtorConst`, `RecConst` | the code a curried constructor or recursor shape is hereditarily typed at |
+| `QuotConst` | the codes the quotient's curried shapes are hereditarily typed at |
+| `QuotIota` | the quotient's rule: `quot_to`, `quot_from`, `quot_soundEq` |
+| `Soundness` | the interface and `IsDefEqStrong.sound` / `IsDefEq.sound` |
+| `Inversion` | Π- and sort injectivity up to chains, sort/Π no-confusion, the stratified form given sort uniqueness |
+| `Uniqueness` | unique typing, sort uniqueness and chain collapse, given `ProjUnique` |
+| `IndInversion` | injectivity of type formers and no-confusion, `ProjUnique` from `IndFacts` |
+| `RecIota` | recursor applications are below the iota rule's right side (`recOut`, `spine_invI`, `iota_to`) |
+| `LamInv` | semantic typing under binders (`SoundTy.lams_inv`), open equivalences lifted over them (`sound_lams_eq`) |
+| `RecIotaFrom` | one-path curried shapes; constructor shapes at informative inputs and their codes (`fieldCode`, `ctorLeaf_code`); slots read in sub-telescopes |
+| `RecIotaSound` | the right side is below the recursor's application (`iota_fromG`, `iota_from`), lowering index inputs through the motive's slot (`lookup_lower`, `spine_lower`); `iota_soundEq` |
+| `ProjSound` | a projection's semantic typing (`soundTy_proj`, `sound_projDF`) |
+| `ProjSpine` | constructor spines along a derivation (`CtorSF`); `projIota` and `projEta` (`projIota_soundEq`, `projEta_soundEq`) |
+| `CtorInversion` | no-confusion and injectivity of informative constructors (`ctorLabel_of_defeq`) |
+| `TeleInputs` | inputs typed along a telescope for arguments with semantic typings (`tele_inputs`) |
+| `TeleDom` | a constructor's shape at arguments with semantic typings (`ctorApp_tele`) |
+| `RecIotaAux` | an auxiliary type's iota rule, from left to right (`iota_toA`); its recursor's telescope, major premise and iota rule at a stage |
+| `RecIotaAuxFrom` | an auxiliary type's iota rule, from right to left (`iota_fromAG`, `iota_fromA`), given the head constructor's semantic typings (`HeadSem`); the η-structures' iota rules (`IsEtaIota.soundEq`) |
+| [`Labelled.lean`](Lean4Lean/Theory/Typing/Labelled.lean) | the statements, and `VEnv.InjectiveAt`, both fields of `VEnv.Injective` at one environment |
+| `EnvTable` | the unfolding table of a declaration chain; every defining equation is an entry's, the quotient's rule or an iota rule |
+| `Specs` | `CtorSpec0` for a constructor of a well-formed block, given unique typing and Π-injectivity in its `envT` |
+| `EnvInd` | the induction along the environment: `Obligations`, `Good`, `StepObligations` |
+| `RecSpecs` | `RecSpec0` for a recursor of a well-formed block, given unique typing and Π-injectivity in its `envT` and `envR` |
+| `EnvIota` | the iota rules `IsC1Iota` and `IsPropRule` cover, at every well-formed environment given the remaining families |
+| `IotaProp` | the iota rules of a block that eliminates only into `Prop` are `IsPropRule` |
+| `AuxSpecs` | `RecSpecA0` from any environment with the block, unique typing and unique sorts (`RecSpecA0.of_env`): label transport through the earlier constructor (`auxLab_iff`), the head's sort (`aux_level_equiv`), recursor names unique across blocks (`WF.recName_inj`) |
+| `BlockSpecs` | a block's iota rules at its step are sound (`blockIota`); the projections of an η-structure's iota rule are allowed (`headProjAllowed_own`, `headProjAllowed_aux`); the semantic facts from `SoundOn` an environment (`HeadSem.of_env`, `teleSem_of_env`); index fields' types (`fieldKind_of_block`) |
+| `RecSpecsAux` | `RecSpecA` at every auxiliary recursor of a well-formed environment, given `QuotSound` (`WF.recSpecA_of_rules`) |
+| `IotaCover` | given `QuotSound`, every iota rule is `IotaCovered` (`WF'.iota_classify`; `WF'.isAuxIota`) |
+| `RelevelFree` | `Interp.relevel` without a table hypothesis; every table's bodies are level-invariant (`body_levels_of`) |
+| `SoundOn` | soundness of a sub-environment's derivations, from `LabelledSound`'s fields at its constants (`IsDefEqStrong.soundOn`) |
+| `EnvSound` | a model is sound at a chain's declarations one after another (`GoodChain.facts`), given the quotient's rule (`Families`) |
+| `EnvRules` | every chain's model is sound given the remaining families; `CtorSpec` and `RecSpec` at every well-formed environment |
+| `EnvQuot` | a chain with the quotient's rule ran `addQuot` (`WF'.quotEnv`); `QuotSound` (`VEnv.quotSound`) |
+| `Injective` | `VEnv.Injective` (`VEnv.injective`), and from `StepObligations` |
+
+`TyEq` is the transitive closure of `∃ u, Γ ⊢ A ≡ A' : .sort u`: the raw judgment has no
+transitivity across sorts, so inversion read off soundness is up to such chains
+(`IsDefEq.forallE_inv_labelled`). A chain is sound, `SoundEq` being type-agnostic and
+transitive, so chains invert at sorts and Π-types as single equations do. Two typings of a term
+then have chain-related types, by induction on the syntax-directed `HasTypeStrong`; hence sorts
+are unique and chains collapse (`IsDefEq.uniq_labelled`, `HasType.sort_uniq_labelled`,
+`IsDefEqU.forallE_inv_labelled`), and `VEnv.Injective.forallE_inv_stratified`'s statement holds
+at the model's environment (`IsDefEqU.forallE_inv_stratified_labelled`).
+
+Injectivity of a type former is the same projection as Π-injectivity: the probe is the
+label-only shape of one application, and below a curried graph every approximant of a saturated
+application is below the label-only shape at its own arguments (`IsDefEqU.indApp_inv_labelled`,
+with no-confusion against sorts, Π-types and other type formers). Building the probe types the
+arguments along the telescope, by unique typing of the head spine only, which meets no
+projection. The projection case of unique typing then follows from `projType_congr`
+(`ProjUnique.of_facts`). Both take `IndFacts`, what the model uses of a well-formed environment
+about its inductive types, which `VEnv.WF` implies (`IndFacts.of_wf`); `VEnv.WF` is defined with
+classical choice, so only `injectiveAt_labelled_of_wf` depends on it.
+
+Along a well-formed chain `ds` the model reads constants by the chain's table `VDecl.table ds`,
+which is valid outright (`VEnv.WF'.table_spec`), and `LabelledSound` reduces to `Obligations`:
+its fields without the unfolding family of `extra`, the quotient's rule and the iota rules
+remaining (`VEnv.WF'.defeqs_cases`). `VEnv.injective_of_steps` proves `VEnv.Injective` from
+`StepObligations`: each step's `Obligations`, given `Good` of the earlier environment (unique
+typing, Π-injectivity, both fields of `VEnv.Injective`, `CtorSpec0` of its constructors) and the
+new environment's constructor specs. Those are read off `VInductDecl.WF` in the block's `envT`
+(`CtorSpec0.of_block`), indexed families included: `envT` is the earlier environment with the
+type formers as axioms, `Good` by the same steps. The obligations are stated at each step's whole
+environment, since `Interp` there reads stages that mention the new constants. `Injective` imports
+`Injectivity` for the statement of the class only.
+
+`VEnv.injective` proves `VEnv.Injective`: every chain's model is `LabelledSound`, the quotient's
+rule being sound there (`VEnv.quotSound`), and `projIota` and `projEta` are sound at every chain's
+model (`VEnv.projRules`). A rule typed at a sort
+`≈ zero` is exactly an `IsPropRule` one (`VEnv.WF.isPropRule_iff`, by sort uniqueness); the
+iota rules of a block that eliminates only into `Prop` are `IsPropRule`, its motive's
+application being a proposition (`VEnv.WF.isPropRule_of_not_large`); and the iota rules of a
+block's own types, when it eliminates into every sort, are `IsC1Iota` at a constructor of an informative instance that is not a structure's with η, and at the one
+constructor of a proposition instance whose fields are proofs or indices (`VEnv.WF'.isC1Iota`):
+`RecSpec`, the recursor's and the constructor's absence from the table and the type formers
+(`VEnv.WF'.block_names`) and the proofs' sorts in the rule's context (`iotaCtx_field_sort`) are
+theorems. Every iota rule is `IotaCovered` (`VEnv.WF'.iota_classify`): an auxiliary type's is
+`IsAuxIota`, or `IsEtaIota` when its head constructor is an η-structure's (`VEnv.WF'.isAuxIota`),
+an own η-structure's at an informative instance is `IsEtaIota`, a proposition instance's is
+`IsC1Iota` at `FieldKind`. The rest is proved
+by induction along the chain for the final model (`GoodChain.facts`): a body added at step `k` is
+typed in the prefix before it, whose derivations are sound in the final model given `SoundOn`
+that prefix (`IsDefEqStrong.soundOn`), which the earlier steps give; `body_levels` holds of every
+table (`body_levels_of`). A `mutualDef` block's bodies are typed with the block's constants,
+which their clause types, so they are sound given `SoundOn` the environment before the block
+(`mutual_bodies`). A type former's declared type is its telescope already before its block
+(`VInductDecl.WF.typeDefEq`, as `checkInductiveTypes` checks it). A block's iota rules are
+proved sound at its step, without the hypotheses (`blockIota`, the chain's `DeclFacts.iota`): its
+specs are read in its `envT` and `envR`, where `GoodChain` gives unique typing, Π-injectivity
+and unique sorts (`RecSpec0.of_block`, `RecSpecA0.of_env`, `CtorSpec0.of_block`), and its
+semantic facts from `SoundOn envR` (`soundOn_block`, `HeadSem.of_env`, `teleSem_of_env`); so
+no iota rule is asked of `Families`. The recursor of each of a block's own types, when it eliminates into every sort, satisfies
+`RecSpec` (`VEnv.WF.recSpec_of_rules`), each field read off the block (`RecSpec0.of_block`): the
+iota rule's right side at its type under its binders by λ-inversion in `envR`, and each field at
+its declared sort from the constructor's check.
+
+`LabelledSound` is not satisfiable for an environment with an `extra` rule whose right side has
+an approximant its left side lacks: in particular an iota rule into a sort above `Prop` at a
+proposition instance whose constructor has a field that is neither a proof nor an index at its
+own type, since a proposition's constructor shape is `⊥`.
+
 ## Source map and contributing
 
 | Path | Starting point |
@@ -466,6 +755,7 @@ injectivity serves; it has to come from the relation.
 | [Verify/Environment.lean](Lean4Lean/Verify/Environment.lean) | Top-level declaration verification |
 | [Theory/Typing/Injectivity.lean](Lean4Lean/Theory/Typing/Injectivity.lean) | Explicit open hypotheses and proved sort properties |
 | [Theory/Typing/LogRel](Lean4Lean/Theory/Typing/LogRel) | Shape model and logical relation |
+| [Theory/Typing/Labelled](Lean4Lean/Theory/Typing/Labelled) | Labelled model of the core rules and inductive types |
 | [Verify/Axioms.lean](Lean4Lean/Verify/Axioms.lean) | Trusted runtime models |
 | [Tests](Lean4Lean/Tests), [Experimental](Lean4Lean/Experimental) | Regressions and unfinished experiments |
 
