@@ -294,8 +294,9 @@ theorem iotaRule_adeq (henvW : env.WF) (hM : ModelEnv env) {E E₂ : VEnv} (hEE 
           [d.ctorAppAt j c (d.recLevels.map (·.inst ls)) (VExpr.bvars d.params.length
             (d.allTypes.length + d.allCtors.length + c.fields.length))
             (VExpr.bvars c.fields.length 0)]) := by
-        rw [hAf, iotaCT, VExpr.appN_append_singleton, hBf, hBl]
-        congr 3; omega
+        have hidx' : c.fields.length + d.allCtors.length + (d.allTypes.length - 1 - j) =
+            Bs.length - 1 - (d.params.length + j) := by rw [hBf, hBl]; omega
+        rw [hAf, iotaCT, VExpr.appN_append_singleton]; dsimp only; rw [hidx']
       have hle' := spine_sort_le hM hX hEenv hEo onBs _ _ _ Ps _ hK (by simp [hPs, hidx])
         (fun T hT' => by
           obtain ⟨A', hA', hS'⟩ := bvar_type_sound hM hX hEenv hEo onBs hT'

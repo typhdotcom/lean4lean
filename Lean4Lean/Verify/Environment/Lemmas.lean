@@ -44,7 +44,7 @@ theorem Aligned.map_wf (H : Aligned safety C venv) : C.WF := by
 theorem Aligned.find?_iff (H : Aligned safety C venv) :
     (∃ ci, C.find? name = some ci ∧ safety ≤ ci.safety) ↔ ∃ ci, venv.constants name = some ci := by
   induction H with
-  | empty => simp [SMap.find?, VEnv.empty]
+  | empty => simp [ConstMap.find?_empty, VEnv.empty]
   | ignoreConst H _ h2 _ ih =>
     simp [H.map_wf.find?_insert]; split <;> [skip; assumption]
     rename_i eq1 eq2; subst eq2; simp [← ih, *]
@@ -60,7 +60,7 @@ theorem Aligned.find?_iff (H : Aligned safety C venv) :
 theorem Aligned.find?_name (H : Aligned safety C venv) {n ci} (h : C.find? n = some ci) :
     ci.name = n := by
   induction H generalizing n with
-  | empty => simp [SMap.find?] at h
+  | empty => simp [ConstMap.find?_empty] at h
   | ignoreConst H _ _ eq ih | const H _ _ _ eq ih =>
     rw [H.map_wf.find?_insert] at h; split at h
     · rename_i e; cases h; simpa using eq.trans (by simpa using e)
@@ -251,7 +251,7 @@ theorem Aligned.insertDefs : ∀ {cis : List DefinitionVal} {cis' : List VDefVal
     simp only [List.map_cons, List.nodup_cons, List.mem_map] at hnd
     have h1' : venv.addConst ci.name ci'.toVConstant = some venv₁ := by rw [hname]; exact h1
     show Aligned safety
-      (_root_.Lean4Lean.insertDefs (SMap.insert C ci.name (.defnInfo ci)) cis) _
+      (_root_.Lean4Lean.insertDefs (C.insert ci.name (.defnInfo ci)) cis) _
     refine Aligned.insertDefs (H.const (hfr _ (.head _)) htr.1 h1' rfl) hnd.2
       (fun c hc => ?_) (Lean4Lean.List.Forall₂.imp
         (fun _ _ h => h.mono (VEnv.addConst_le h1')) hblk) h2
@@ -286,7 +286,7 @@ theorem Aligned.find? (H : Aligned safety C venv)
       (∃ ci', env₂.constants name = some ci' ∧ TrConstant safety env₂ ci ci')
     | ⟨_, h1, h2⟩ => ⟨_, H.constants h1, h2.mono H⟩
   induction H with
-  | empty => simp [SMap.find?] at h
+  | empty => simp [ConstMap.find?_empty] at h
   | ignoreConst h1 _ _ _ ih =>
     rw [h1.map_wf.find?_insert] at h; split at h
     · cases h; contradiction
@@ -307,7 +307,7 @@ theorem Aligned.find?_uniq (H : Aligned safety C venv)
     (h : C.find? name = some ci) (hs : venv.constants name = some ci') :
     ci.name = name ∧ TrConstant safety venv ci ci' := by
   induction H with
-  | empty => simp [SMap.find?] at h
+  | empty => simp [ConstMap.find?_empty] at h
   | ignoreConst H h2 h3 _ ih =>
     simp [H.map_wf.find?_insert] at h; split at h
     · rename_i n ci _ h'; subst n h'
@@ -326,24 +326,23 @@ theorem Aligned.find?_uniq (H : Aligned safety C venv)
   | perm _ _ h' ih => exact ih (h' _ ▸ h) hs
 
 theorem TrEnv.find?_iff (H : TrEnv safety env venv) :
-    (∃ ci, env.find? name = some ci ∧ safety ≤ ci.safety) ↔ ∃ ci, venv.constants name = some ci := by
-  conv => enter [1,1,_,1,1]; apply H.map_wf.find?'_eq_find?
-  exact H.aligned.find?_iff
+    (∃ ci, env.find? name = some ci ∧ safety ≤ ci.safety) ↔ ∃ ci, venv.constants name = some ci :=
+  H.aligned.find?_iff
 
 -- theorem TrEnv.contains_iff (H : TrEnv safety env venv) :
 --     env.contains name ↔ ∃ oci, venv.constants name = some oci := by
---   simp [← H.find?_iff, Kernel.Environment.find?, H.map_wf.find?'_eq_find?,
---     ← Option.isSome_iff_exists, ← SMap.find?_isSome, Kernel.Environment.contains]
+--   simp [← H.find?_iff, Kernel.Environment.find?,
+--     ← Option.isSome_iff_exists, ← ConstMap.find?_isSome, Kernel.Environment.contains]
 
 theorem TrEnv.find? (H : TrEnv safety env venv)
     (h : env.find? name = some ci) (hs : safety ≤ ci.safety) :
     ∃ ci', venv.constants name = some ci' ∧ TrConstant safety venv ci ci' :=
-  H.aligned.find? (H.map_wf.find?'_eq_find? _ ▸ h) hs
+  H.aligned.find? h hs
 
 theorem TrEnv.find?_uniq (H : TrEnv safety env venv)
     (h : env.find? name = some ci) (hs : venv.constants name = some ci') :
     ci.name = name ∧ TrConstant safety venv ci ci' :=
-  H.aligned.find?_uniq (H.map_wf.find?'_eq_find? _ ▸ h) hs
+  H.aligned.find?_uniq h hs
 
 theorem VEnv.addDefEqs_self : ∀ {cis' : List VDefVal} {venv : VEnv} {ci'}, ci' ∈ cis' →
     (venv.addDefEqs cis').defeqs ci'.toDefEq
@@ -360,13 +359,13 @@ theorem insertDefs_find? : ∀ {cis : List DefinitionVal} {C : ConstMap} {name c
   | [], _, _, _, _, _, _, h => .inl h
   | d :: ds, C, name, ci, hC, hfr, hnd, h => by
     simp only [List.map_cons, List.nodup_cons, List.mem_map] at hnd
-    have hfr' : ∀ e ∈ ds, (SMap.insert C d.name (.defnInfo d)).find? e.name = none := by
+    have hfr' : ∀ e ∈ ds, (C.insert d.name (.defnInfo d)).find? e.name = none := by
       intro e he
       rw [hC.find?_insert]
       have : ¬ (d.name == e.name) = true := by
         simp only [beq_iff_eq]; intro hh; exact hnd.1 ⟨e, he, hh.symm⟩
       simp [this]; exact hfr e (.tail _ he)
-    have h : (insertDefs (SMap.insert C d.name (.defnInfo d)) ds).find? name = some ci := h
+    have h : (insertDefs (C.insert d.name (.defnInfo d)) ds).find? name = some ci := h
     rcases insertDefs_find? (hC.insert _ _ (hfr _ (.head _))) hfr' hnd.2 h with h | ⟨e, he, h1, h2⟩
     · rw [hC.find?_insert] at h; split at h
       · rename_i hb; cases h
@@ -377,12 +376,12 @@ theorem insertDefs_find? : ∀ {cis : List DefinitionVal} {C : ConstMap} {name c
 theorem TrEnv'.of_value [VEnv.Injective] (H : TrEnv' safety C Q venv) (h : C.find? name = some ci)
     (hs : safety ≤ ci.safety) (hv : ci.deltaValue? = some v) :
     TrExpr venv ci.levelParams [] v (.const ci.name (VLevel.params ci.levelParams.length)) := by
-  have {C n ci'} (hC : C.WF) :
-      (SMap.insert C n ci').find? name = some ci →
+  have {C : ConstMap} {n ci'} (hC : C.WF) :
+      (C.insert n ci').find? name = some ci →
       C.find? name = some ci ∨ n = name ∧ ci' = ci := by
     rw [hC.find?_insert]; simp; split <;> simp +contextual [*]
   induction H with
-  | empty => simp [SMap.find?] at h
+  | empty => simp [ConstMap.find?_empty] at h
   | ignore h1 h2 H ih =>
     obtain h | ⟨rfl, rfl⟩ := this H.map_wf h
     · exact ih h
@@ -452,12 +451,12 @@ theorem TrEnv'.defn_rule (H : TrEnv' safety C Q venv) {v : DefinitionVal}
     ∃ (df : VDefEq) (venv₀ : VEnv), venv.defeqs df ∧
       df.lhs = .const name (VLevel.params df.uvars) ∧ df.uvars = v.levelParams.length ∧
       TrExprS venv₀ v.levelParams [] v.value df.rhs := by
-  have {C n ci'} (hC : C.WF) :
-      (SMap.insert C n ci').find? name = some (ConstantInfo.defnInfo v) →
+  have {C : ConstMap} {n ci'} (hC : C.WF) :
+      (C.insert n ci').find? name = some (ConstantInfo.defnInfo v) →
       C.find? name = some (ConstantInfo.defnInfo v) ∨ n = name ∧ ci' = ConstantInfo.defnInfo v := by
     rw [hC.find?_insert]; simp; split <;> simp +contextual [*]
   induction H with
-  | empty => simp [SMap.find?] at h
+  | empty => simp [ConstMap.find?_empty] at h
   | ignore h1 h2 H ih =>
     obtain h | ⟨rfl, rfl⟩ := this H.map_wf h
     · exact ih h
@@ -517,4 +516,4 @@ theorem TrEnv'.defn_rule (H : TrEnv' safety C Q venv) {v : DefinitionVal}
 nonrec theorem TrEnv.of_value [VEnv.Injective] (H : TrEnv safety env venv) (h : env.find? name = some ci)
     (hs : safety ≤ ci.safety) (hv : ci.deltaValue? = some v) :
     TrExpr venv ci.levelParams [] v (.const ci.name (VLevel.params ci.levelParams.length)) :=
-  H.of_value (by rwa [← H.map_wf.find?'_eq_find?]) hs hv
+  H.of_value h hs hv

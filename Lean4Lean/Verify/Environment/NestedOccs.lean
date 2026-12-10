@@ -259,7 +259,7 @@ theorem nested_envT [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ves
     · obtain ⟨ci, hci, e⟩ := List.mem_map.1 (hnames.mem_iff.2 (hmem (c := p.1) (ci := p.2) hp))
       rw [← e]
       exact henvAt.tr.constants_eq_none
-        (by rw [Kernel.Environment.find?, hCwf.find?'_eq_find?]; exact hfr ci hci)
+        (by rw [Kernel.Environment.find?]; exact hfr ci hci)
     · have h1 : ((d.typeConsts ++ d.ctorConsts ++ d.recConsts).map (·.1)).Nodup :=
         hnames.nodup_iff.1 hnd
       have h2 : (d.typeConsts.map (·.1)).Nodup := by

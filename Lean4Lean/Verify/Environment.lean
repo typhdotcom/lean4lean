@@ -23,7 +23,7 @@ theorem addAxiom.WF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ves
   · exact .pure ⟨ves', hwf, ci', hstep⟩
   · intro safety _
     cases v.isUnsafe <;> cases safety <;> trivial
-  · exact .axiom htr (by rwa [← old.map_wf.find?'_eq_find?]) hci hadd old
+  · exact .axiom htr (by assumption) hci hadd old
 
 theorem addDefinition.WF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ves.WF env)
     (v : DefinitionVal) :
@@ -38,7 +38,7 @@ theorem addDefinition.WF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf 
     have ⟨vesA, wfA, hstepA⟩ := addConst.WF wf (.axiomInfo { v with isUnsafe := true }) ci0
       .unsafe (fun _ => id) ⟨⟨DefinitionSafety.unsafe_le, htr.1.2.1, htr.1.2.2⟩, htr.2⟩
       hwfc hn hnonprim fun _ _ htr' hci' hadd' old =>
-        .axiom htr' (by rwa [← old.map_wf.find?'_eq_find?]) hci' hadd' old
+        .axiom htr' (by assumption) hci' hadd' old
     have hadd := (hstepA .unsafe).2.2
     refine checkBodyCore.WF (wfA.toVEnvAt .unsafe) (.defnDecl v)
       v.levelParams v.type v.value ci0.type (htr.1.2.2.mono (VEnv.addConst_le hadd)) h
@@ -85,7 +85,7 @@ theorem addTheorem.WF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : v
   have hle := wf.mono hheader.1
   have htr' : TrDefVal safety (ves.venv safety) (.thmInfo v) ci' :=
     ⟨⟨hheader, htr.1.2⟩, htr.2.mono hle⟩
-  exact .thm htr' (by rwa [← old.map_wf.find?'_eq_find?]) (hbody.mono hle)
+  exact .thm htr' (by assumption) (hbody.mono hle)
     (hprop.mono hle) hadd old
 
 theorem addOpaque.WF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ves.WF env) (v : OpaqueVal) :
@@ -109,7 +109,7 @@ theorem addOpaque.WF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ve
   · have hvis : safety ≤ checkSafety := hsafety ▸ htr.1
     have hto := hmono.trans (wf.mono hvis)
     exact .opaque (ci' := ci') ⟨⟨htr, hname⟩, hvalue.mono hto⟩
-      (by rwa [← old.map_wf.find?'_eq_find?]) (hci.mono hto) hadd old
+      (by assumption) (hci.mono hto) hadd old
 
 theorem addQuot.WF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ves.WF env) :
     (Environment.addQuot env).WF fun env' =>

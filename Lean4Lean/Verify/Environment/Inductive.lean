@@ -174,8 +174,7 @@ theorem addInductBlock.WF [VEnv.Injective] {env env' : Environment} {ves : VEnvs
       ci.safety = .safe ∧ ci.levelParams = []) :
     ∃ ves' : VEnvs, ves'.WF env' ∧ ∀ safety, ves.venv safety ≤ ves'.venv safety := by
   have hfr' (s) (n) (hn : env.constants.find? n = none) : (ves.venv s).constants n = none :=
-    (wf.tr (safety := s)).constants_eq_none
-      (by rwa [Kernel.Environment.find?, (wf.tr (safety := s)).map_wf.find?'_eq_find?])
+    (wf.tr (safety := s)).constants_eq_none hn
   have hstep (s) : ∃ x, (s ≤ inductSafety decl.isUnsafe →
       AddInduct s env.constants (ves.venv s) decl env'.constants x) ∧
       (¬s ≤ inductSafety decl.isUnsafe → x = ves.venv s) := by

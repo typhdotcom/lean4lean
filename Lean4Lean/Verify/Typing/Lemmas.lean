@@ -15,7 +15,7 @@ theorem fvarsIn_iff : FVarsIn P e ↔ (∀ fv ∈ e.fvarsList, P fv) ∧ FVarsIn
   induction e <;> simp [FVarsIn, Expr.fvarsList, *] <;> grind
 
 theorem fvarsIn_iff_hasMVar : FVarsIn (fun _ => True) e ↔ e.hasMVar = false := by
-  rw [Expr.hasMVar, ← Expr.hasExprMVar, ← Expr.hasLevelMVar]; simp
+  dsimp only [Expr.hasMVar]; rw [← Expr.hasExprMVar, ← Expr.hasLevelMVar]; simp
   induction e <;> simp [FVarsIn, Expr.hasExprMVar', Expr.hasLevelMVar', and_assoc, and_left_comm, *]
 
 theorem fvarsList_eq_nil {e : Expr} : e.fvarsList = [] ↔ e.hasFVar = false := by

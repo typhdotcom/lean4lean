@@ -1172,7 +1172,7 @@ theorem AddInductN.flatFind {nn : Nat} {safety : DefinitionSafety} {C : ConstMap
     have hwf : env'.constants.WF := by
       rw [he]; exact insertConsts_wf hC (fun c hc => hfr c (hp.mem_iff.1 hc))
         ((hp.map _).nodup_iff.2 hnd)
-    rw [Kernel.Environment.find?, hwf.find?'_eq_find?, he, insertConsts_perm_find? hC hfr hnd hp]
+    rw [Kernel.Environment.find?, he, insertConsts_perm_find? hC hfr hnd hp]
     exact insertConsts_find?_of_mem hC hfr hnd hci
   refine ⟨lps, envT, envC, envR, hl, hT, hC', hR,
     VEnv.addDefEqList_le.trans (VEnv.addBlock_le hB), fun i T hi => ?_, fun i T hi c hc => ?_,
@@ -1454,7 +1454,7 @@ theorem nestedAddInduct [VEnv.Injective] {env envTk envF : Kernel.Environment} {
     obtain ⟨T, hT, rfl⟩ := List.mem_map.1 hp
     exact (hd.types T hT).1) hT'
   have hfresh (nm : Name) (h : env.constants.find? nm = none) : venv.constants nm = none :=
-    wf.tr.constants_eq_none (by rwa [Kernel.Environment.find?, hCwf.find?'_eq_find?])
+    wf.tr.constants_eq_none (by rwa [Kernel.Environment.find?])
   have hlen := H.len
   have hdl : n ≤ d.types.length := by omega
   -- the input types are the translated block's first, by name

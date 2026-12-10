@@ -251,83 +251,83 @@ theorem labelled_unfold_sound {env : VEnv} {U : Nat} (henv : env.Ordered)
 
 end Lean4Lean.VEnv
 
-/-- info: 'Lean4Lean.VEnv.IsDefEq.forallE_inv_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.IsDefEq.forallE_inv_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEq.forallE_inv_labelled
-/-- info: 'Lean4Lean.VEnv.IsDefEq.sort_inv_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.IsDefEq.sort_inv_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEq.sort_inv_labelled
-/-- info: 'Lean4Lean.VEnv.IsDefEq.sort_forallE_inv_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.IsDefEq.sort_forallE_inv_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEq.sort_forallE_inv_labelled
 /--
-info: 'Lean4Lean.VEnv.IsDefEqU.forallE_inv_stratified_labelled' depends on axioms: [propext, Quot.sound]
+info: 'Lean4Lean.VEnv.IsDefEqU.forallE_inv_stratified_labelled' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEqU.forallE_inv_stratified_labelled
-/-- info: 'Lean4Lean.VEnv.labelled_unfold_sound' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.labelled_unfold_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.labelled_unfold_sound
-/-- info: 'Lean4Lean.VEnv.IsDefEq.uniq_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.IsDefEq.uniq_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEq.uniq_labelled
-/-- info: 'Lean4Lean.VEnv.HasType.sort_uniq_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.HasType.sort_uniq_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.HasType.sort_uniq_labelled
-/-- info: 'Lean4Lean.VEnv.IsDefEqU.forallE_inv_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.IsDefEqU.forallE_inv_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEqU.forallE_inv_labelled
-/-- info: 'Lean4Lean.VEnv.IsDefEqU.indApp_inv_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.IsDefEqU.indApp_inv_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEqU.indApp_inv_labelled
-/-- info: 'Lean4Lean.VEnv.IsDefEqU.indApp_sort_inv_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.IsDefEqU.indApp_sort_inv_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEqU.indApp_sort_inv_labelled
-/-- info: 'Lean4Lean.VEnv.IsDefEqU.indApp_forallE_inv_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.IsDefEqU.indApp_forallE_inv_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEqU.indApp_forallE_inv_labelled
-/-- info: 'Lean4Lean.VEnv.IsDefEqU.indApp_indApp_inv_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.IsDefEqU.indApp_indApp_inv_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.IsDefEqU.indApp_indApp_inv_labelled
-/-- info: 'Lean4Lean.VEnv.injectiveAt_labelled' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.VEnv.injectiveAt_labelled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.VEnv.injectiveAt_labelled
-/-- info: 'Lean4Lean.Labelled.ctorLabel_of_defeq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.ctorLabel_of_defeq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.ctorLabel_of_defeq
-/-- info: 'Lean4Lean.Labelled.iota_from' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.iota_from' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.iota_from
-/-- info: 'Lean4Lean.Labelled.IsC1Iota.soundEq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.IsC1Iota.soundEq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.IsC1Iota.soundEq
-/-- info: 'Lean4Lean.Labelled.IsPropRule.soundEq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.IsPropRule.soundEq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.IsPropRule.soundEq
-/-- info: 'Lean4Lean.Labelled.iota_fromP' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.iota_fromP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.iota_fromP
-/-- info: 'Lean4Lean.Labelled.tele_inputs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.tele_inputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.tele_inputs
-/-- info: 'Lean4Lean.Labelled.ctorApp_tele' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.ctorApp_tele' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.ctorApp_tele
-/-- info: 'Lean4Lean.Labelled.iota_toA' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.iota_toA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.iota_toA
-/-- info: 'Lean4Lean.Labelled.iota_fromA' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.iota_fromA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.iota_fromA
-/-- info: 'Lean4Lean.Labelled.IsAuxIota.soundEq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.IsAuxIota.soundEq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.IsAuxIota.soundEq
-/-- info: 'Lean4Lean.Labelled.RecSpecG.etaProj_congr' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.RecSpecG.etaProj_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.RecSpecG.etaProj_congr
-/-- info: 'Lean4Lean.Labelled.iota_to' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.iota_to' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.iota_to
-/-- info: 'Lean4Lean.Labelled.iota_fromG' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.iota_fromG' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.iota_fromG
-/-- info: 'Lean4Lean.Labelled.iota_fromAG' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.iota_fromAG' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.iota_fromAG
-/-- info: 'Lean4Lean.Labelled.IsEtaIota.soundEq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.IsEtaIota.soundEq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.IsEtaIota.soundEq
-/-- info: 'Lean4Lean.Labelled.quot_to' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.quot_to' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.quot_to
-/-- info: 'Lean4Lean.Labelled.quot_from' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.quot_from' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.quot_from
-/-- info: 'Lean4Lean.Labelled.quot_soundEq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.quot_soundEq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.quot_soundEq
-/-- info: 'Lean4Lean.Labelled.CtorSF.app' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.CtorSF.app' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.CtorSF.app
-/-- info: 'Lean4Lean.Labelled.projIota_soundEq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.projIota_soundEq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.projIota_soundEq
-/-- info: 'Lean4Lean.Labelled.projEta_soundEq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.projEta_soundEq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.projEta_soundEq
-/-- info: 'Lean4Lean.Labelled.soundTy_proj' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.soundTy_proj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.soundTy_proj
-/-- info: 'Lean4Lean.Labelled.indApp_interpX' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.indApp_interpX' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.indApp_interpX
-/-- info: 'Lean4Lean.Labelled.ctorCodeX' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.ctorCodeX' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.ctorCodeX
-/-- info: 'Lean4Lean.Labelled.iota_major_dom'' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.iota_major_dom'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.iota_major_dom'
-/-- info: 'Lean4Lean.Labelled.iota_major_domA' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Lean4Lean.Labelled.iota_major_domA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Lean4Lean.Labelled.iota_major_domA

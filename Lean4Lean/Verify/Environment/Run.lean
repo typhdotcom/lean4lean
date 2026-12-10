@@ -1080,7 +1080,7 @@ theorem _root_.Lean4Lean.VEnvAt.addAxiomList {env : Environment} {venv : VEnv}
     have hax : (ConstantInfo.axiomInfo ax).name = ax.name := rfl
     have wf₁ : VEnvAt (env.add (.axiomInfo ax)) safety venv₁ :=
       { tr := TrEnv'.axiom (ci := ax) htr
-          (by rw [← wf.tr.map_wf.find?'_eq_find?]; exact hfr _ (.head _)) hwf h₁' wf.tr
+          (hfr _ (.head _)) hwf h₁' wf.tr
         hasPrimitives := wf.hasPrimitives.addConst (hnp _ (.head _)) h₁'
         safePrimitives := wf.safePrimitives_add _ (hax ▸ hfr _ (.head _))
           (by rw [hax, hnp _ (.head _)]; nofun)
@@ -1169,7 +1169,7 @@ theorem declareTypeAxioms.WF {c₀ c : VContext} {nparams : Nat}
   unfold TypeAxiomsAdded; rw [hax]; refine ⟨henv, ?_⟩
   have hlen : types.length = typeTr.length := hT.typeTr_length.symm
   have hfind (n) (hn : c.env.constants.find? n = none) : c.env.find? n = none := by
-    rwa [Kernel.Environment.find?, c.envAt.tr.map_wf.find?'_eq_find?]
+    rwa [Kernel.Environment.find?]
   have hfr' : ∀ p ∈ typeConstsOf c.lparams.length types typeTr, c.venv.constants p.1 = none := by
     intro p hp
     have : p.1 ∈ types.map (·.name) := typeConstsOf_names hlen ▸ List.mem_map_of_mem hp

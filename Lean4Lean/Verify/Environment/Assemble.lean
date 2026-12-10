@@ -70,8 +70,8 @@ theorem AddInductive.majorAt_of_recs {envC env' : Environment} {d : VInductDecl}
   rw [VInductDecl.recName_of_types hT] at h
   have mapWF' : (insertConsts envC.constants (recs.map ConstantInfo.recInfo)).WF :=
     insertConsts_wf mapWF hRfr hRnd
-  change env'.constants.find?' _ = _ at h
-  rw [hRc, mapWF'.find?'_eq_find?] at h
+  change env'.constants.find? _ = _ at h
+  rw [hRc] at h
   have hz : d.types.zipIdx[i]? = some (T, i) := by simp [List.getElem?_zipIdx, hT]
   rcases insertConsts_find? mapWF hRfr hRnd h with h' | ⟨hci, hn⟩
   · obtain ⟨r, hr, hrn⟩ := List.Forall₂.getElem?_r hRnames hz
@@ -199,7 +199,7 @@ theorem AddInductive.assemble_step [VEnv.Injective] {env : Environment} {ves : V
     have h2 := insertConsts_find?_none mapWF hDfr hDnd (hDc ▸ h1.1)
     exact ⟨h2.1, htvn ▸ h2.2, hcvn ▸ h1.2⟩
   have hvfr (n) (hn : c.env.constants.find? n = none) : c.venv.constants n = none :=
-    c.envAt.tr.constants_eq_none (by rwa [Kernel.Environment.find?, mapWF.find?'_eq_find?])
+    c.envAt.tr.constants_eq_none (by rwa [Kernel.Environment.find?])
   have hndC : (d.ctorConsts.map (·.1)).Nodup := hcvn ▸ hDCnd
   have hndR : (d.recConsts.map (·.1)).Nodup := hrn ▸ hRnd
   have hmemC (p) (hp : p ∈ d.ctorConsts) : ∃ ci ∈ cv.map ConstantInfo.ctorInfo, ci.name = p.1 :=
@@ -384,11 +384,11 @@ theorem AddInductive.assemble [VEnv.Injective] {env : Environment} {ves : VEnvs}
     have hC₀ := c.envAt.tr.map_wf
     have hC' : env'.constants.WF := by
       rw [hRc]; exact insertConsts_wf mapWFC hRfr hRnd
-    rw [Kernel.Environment.find?, hC'.find?'_eq_find?, hRc, hDCc, hDc] at hx
+    rw [Kernel.Environment.find?, hRc, hDCc, hDc] at hx
     rcases AddInductive.find_inductInfo_of_inserts hC₀ hDfr hDnd (hDc ▸ hDCfr) hDCnd
       (hDc ▸ hDCc ▸ hRfr) hRnd hx with h | h
     · left
-      rw [Kernel.Environment.find?, (wf.tr (safety := .safe)).map_wf.find?'_eq_find?]
+      rw [Kernel.Environment.find?]
       have he : c.env = env := hT.base.env
       rwa [he] at h
     · exact .inr (hcl ▸ AddInductive.inductVals_levelParams h)
@@ -404,7 +404,7 @@ theorem AddInductive.assemble [VEnv.Injective] {env : Environment} {ves : VEnvs}
   · intro t ht ct hct v hv
     have hC' : env'.constants.WF := by
       rw [hRc]; exact insertConsts_wf mapWFC hRfr hRnd
-    rw [Kernel.Environment.find?, hC'.find?'_eq_find?, hRc] at hv
+    rw [Kernel.Environment.find?, hRc] at hv
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hct
     have hm : ConstantInfo.ctorInfo (AddInductive.ctorVal c.lparams stats.params.size isUnsafe t ct i)
         ∈ (AddInductive.ctorVals c.lparams stats.params.size types isUnsafe).map .ctorInfo :=

@@ -221,7 +221,7 @@ theorem toCtorWhenK.WF [VEnv.Injective] {c : VContext} {s : VState} {rval : Recu
   obtain ⟨lp, -, hTs, -⟩ := c.trenv.blockConsts hs
   obtain ⟨v, hv, hTv⟩ := hTs t T ht
   have hfind : c.env.find? T.name = some (.inductInfo v) := by
-    rw [Kernel.Environment.find?, c.trenv.map_wf.find?'_eq_find?]; exact hv
+    rw [Kernel.Environment.find?]; exact hv
   have hvc : v.ctors = [c0.name] := by rw [hTv.2.2.2.2.2.1, hctors]; rfl
   extract_lets jp
   have hjp : ∀ s, RecM.WF c s (jp ()) fun e₁ _ => c.FVarsBelow e e₁ ∧ c.TrExpr e₁ e' := by
@@ -291,7 +291,7 @@ theorem toCtorWhenStruct.WF [VEnv.Injective] {c : VContext} {s : VState} {I : Na
     exact ⟨_, h, rfl, rfl, _, rfl⟩
   have hvfind := hv
   obtain ⟨hname, hsafe, -, -⟩ := c.trenv.find?_uniq hv hcE
-  rw [Kernel.Environment.find?, c.trenv.map_wf.find?'_eq_find?] at hv
+  rw [Kernel.Environment.find?] at hv
   obtain ⟨d, t, T, hs, ht, hTv, -⟩ := c.trenv.inductInfo hv hsafe
   obtain ⟨hTn, -, -, hnidx, -, hctors, -, hrecd, -⟩ := hTv
   have hIT : I = T.name := hname.symm.trans hTn
@@ -335,7 +335,7 @@ theorem toCtorWhenStruct.WF [VEnv.Injective] {c : VContext} {s : VState} {I : Na
   obtain ⟨lp, -, -, hCs⟩ := c.trenv.blockConsts hs
   obtain ⟨w, hw, hwc⟩ := hCs t c' hjc
   have hwfind : c.env.find? c'.name = some (.ctorInfo w) := by
-    rw [Kernel.Environment.find?, c.trenv.map_wf.find?'_eq_find?]; exact hw
+    rw [Kernel.Environment.find?]; exact hw
   obtain ⟨-, -, -, -, -, -, hwnp, hwnf, -⟩ := hwc
   have hlenL : eType.getAppArgsList.length = d.params.length := by
     rw [Lean4Lean.List.Forall₂.length_eq hargsE, hA]
@@ -399,7 +399,7 @@ theorem ruleCtorInfo [VEnv.Injective] {c : VContext} {s : Name} {d : VInductDecl
     obtain ⟨w, hw, hwc⟩ := hCs t c' (VInductDecl.mem_ctors_iff.2 ⟨T, ht, hcm⟩)
     obtain ⟨-, -, -, -, -, -, hwnp, -⟩ := hwc
     refine ⟨w, ?_, by simp [hno, hwnp]⟩
-    rw [Kernel.Environment.find?, c.trenv.map_wf.find?'_eq_find?]; exact hw
+    rw [Kernel.Environment.find?]; exact hw
   · obtain ⟨o, hno, hAux⟩ := hd.aux T hTa
     obtain ⟨⟨dI, tI, TI, hind, hTI, -, -, hargslen, -, -, hctors⟩⟩ := hAux envT hT
     obtain ⟨cI, hcI, hname, -⟩ := Lean4Lean.List.Forall₂.forall_exists_r hctors c' hcm
@@ -407,7 +407,7 @@ theorem ruleCtorInfo [VEnv.Injective] {c : VContext} {s : Name} {d : VInductDecl
     obtain ⟨w, hw, hwc⟩ := hCs tI cI (VInductDecl.mem_ctors_iff.2 ⟨TI, hTI, hcI⟩)
     obtain ⟨-, -, -, -, -, -, hwnp, -⟩ := hwc
     refine ⟨w, ?_, by simp [hno, hwnp, hargslen]⟩
-    rw [Kernel.Environment.find?, c.trenv.map_wf.find?'_eq_find?, hname]; exact hw
+    rw [Kernel.Environment.find?, hname]; exact hw
 
 theorem inductiveReduceRec.WF [VEnv.Injective] {c : VContext} {s : VState} (he : c.TrExprS e e') :
     RecM.WF c s (inductiveReduceRec c.env e whnf inferType isDefEq) fun oe _ =>
@@ -424,7 +424,7 @@ theorem inductiveReduceRec.WF [VEnv.Injective] {c : VContext} {s : VState} (he :
   cases hf' with | @const _ _ lsR' _ _ hcR hlsR hlenR => ?_
   obtain ⟨hname, hsafe, -, -⟩ := c.trenv.find?_uniq hfind hcR
   have hfind' := hfind
-  rw [Kernel.Environment.find?, c.trenv.map_wf.find?'_eq_find?] at hfind'
+  rw [Kernel.Environment.find?] at hfind'
   obtain ⟨d, T₀, t, T, envR, hs, -, ht, hleR, hTR, -⟩ := c.trenv.recInfo hfind' hsafe
   obtain ⟨hRn, hmi, -, -, hnp, hni, hnmot, hnmin, -, hkK, -, hrules⟩ := hTR
   have hrecFn : recFn = d.recName t := (hname : info.name = recFn).symm.trans hRn

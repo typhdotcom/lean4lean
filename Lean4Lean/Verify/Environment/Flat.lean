@@ -63,7 +63,7 @@ theorem AddInductive.run.WF_nonPrimitive [VEnv.Injective] {env : Environment} {v
     · obtain ⟨ci, h1, h2⟩ := hmem ht
       have := hDfr ci h1; rw [h2, hT.base.env] at this
       exact c₀.envAt.tr.constants_eq_none
-        (by rwa [Kernel.Environment.find?, c₀.envAt.tr.map_wf.find?'_eq_find?])
+        (by rwa [Kernel.Environment.find?])
     · obtain ⟨ci, h1, h2⟩ := hmem ht
       refine Bool.eq_false_iff.2 fun hp => ?_
       have := hDp ci h1 (h2 ▸ hp); rw [hT.base.allowPrimitive] at this; cases this
@@ -92,12 +92,12 @@ theorem AddInductive.run.WF_nonPrimitive [VEnv.Injective] {env : Environment} {v
       AddInductive.typeAxiom] using (hnames' ▸ hDnd : (types.map (·.name)).Nodup)
   have hnotDefn : ∀ t ∈ types, ∀ v, envAx.find? t.name ≠ some (.defnInfo v) := by
     intro t ht v hv
-    rw [Kernel.Environment.find?, wfAx.tr.map_wf.find?'_eq_find?, hDax] at hv
+    rw [Kernel.Environment.find?, hDax] at hv
     rcases insertConsts_find? c.envAt.tr.map_wf hfrA hndA hv with h | ⟨h, -⟩
     · rw [hfrT t ht] at h; cases h
     · obtain ⟨_, -, h⟩ := List.mem_map.1 h; cases h
   have hfrT' : ∀ t ∈ types, c.env.find? t.name = none := fun t ht => by
-    rw [Kernel.Environment.find?, c.envAt.tr.map_wf.find?'_eq_find?]; exact hfrT t ht
+    rw [Kernel.Environment.find?]; exact hfrT t ht
   have hclosed₀ : ConstMap.Closed c.env.constants := by
     rw [hcenv₀]
     exact TrEnv'.closed (wf.tr (safety := .unsafe)) wf.hasPrimitives
@@ -137,7 +137,7 @@ theorem AddInductive.run.WF_nonPrimitive [VEnv.Injective] {env : Environment} {v
   have henvB : ∀ n ci, envAx.find? n = some ci → n ∉ types.map (·.name) →
       ci.SuppIn fun m => m ∉ types.map (·.name) := by
     intro n ci h hn
-    rw [Kernel.Environment.find?, wfAx.tr.map_wf.find?'_eq_find?, hDax,
+    rw [Kernel.Environment.find?, hDax,
       insertConsts_find?_of_not_mem c.envAt.tr.map_wf hfrA hndA (by
         simpa [List.map_map, Function.comp_def, ConstantInfo.name, ConstantInfo.toConstantVal,
           AddInductive.typeAxiom] using hn)] at h
@@ -151,11 +151,10 @@ theorem AddInductive.run.WF_nonPrimitive [VEnv.Injective] {env : Environment} {v
     (fun t ht => let ⟨ci, h1, h2⟩ := hmem ht; h2 ▸ hDd ci h1) henvB
     hE.2 (fun _ => ⟨fun n hn => ?_, hfrT', hclosed₀, ?_, rfl, rfl⟩) fun recInfos c₃ d hR hIE => ?_
   · show envAx.find? n = c.env.find? n
-    rw [Kernel.Environment.find?, wfAx.tr.map_wf.find?'_eq_find?, hDax,
+    rw [Kernel.Environment.find?, hDax,
       insertConsts_find?_of_not_mem c.envAt.tr.map_wf hfrA hndA (by
         simpa [List.map_map, Function.comp_def, ConstantInfo.name, ConstantInfo.toConstantVal,
-          AddInductive.typeAxiom] using hn), Kernel.Environment.find?,
-      c.envAt.tr.map_wf.find?'_eq_find?]
+          AddInductive.typeAxiom] using hn), Kernel.Environment.find?]
   · show envAx.quotInit = c.env.quotInit
     have := AddInductive.foldl_addAxiom_quotInit
       (types.map (AddInductive.typeAxiom c.lparams isUnsafe)) c.env
@@ -232,9 +231,9 @@ theorem FlatResult.ves [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : 
       fun {n ci} h hn => ?_
     obtain ⟨cis, hC', hnd, hfr, -, hnames⟩ := H.names
     have hC₁ := (wf.tr (safety := .safe)).map_wf
-    rw [Kernel.Environment.find?, hC', (insertConsts_wf hC₁ hfr hnd).find?'_eq_find?] at h
+    rw [Kernel.Environment.find?, hC'] at h
     rcases insertConsts_find? hC₁ hfr hnd h with h | h
-    · exact wf.safePrimitives (by rwa [Kernel.Environment.find?, hC₁.find?'_eq_find?]) hn
+    · exact wf.safePrimitives (by rwa [Kernel.Environment.find?]) hn
     · have := hnp n (hnames.mem_iff.1 (h.2 ▸ List.mem_map_of_mem h.1))
       simp_all
   | true =>

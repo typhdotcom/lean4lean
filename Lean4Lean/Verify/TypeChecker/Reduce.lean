@@ -193,7 +193,7 @@ theorem reduceProjCore.WF [VEnv.Injective] (he : c.TrExprS (.proj n i e) e') :
       let .const hcs hls' hlen' := hf'
       have mapWF := c.trenv.map_wf
       obtain ⟨hname, hsafe, -, -⟩ := c.trenv.find?_uniq hci hcs
-      rw [Kernel.Environment.find?, mapWF.find?'_eq_find?] at hci
+      rw [Kernel.Environment.find?] at hci
       obtain ⟨d, t, c', hs, hcv, -⟩ := c.trenv.ctorInfo hci hsafe
       obtain ⟨T, ht, hcidx, hcn, -, -, hnp, hnf, -⟩ := hcv
       rw [hind] at hs

@@ -175,23 +175,23 @@ theorem CheckedAdds.spec {ap : Bool} :
   | env, env', ci :: cis, hwf, .cons h1 h2 => by
     obtain ⟨hfr, hp⟩ := checkName.WF hwf ci.name ap _ h1
     have hfr' : env.constants.find? ci.name = none := by
-      rwa [Kernel.Environment.find?, hwf.find?'_eq_find?] at hfr
+      rwa [Kernel.Environment.find?] at hfr
     have hwf' : (env.add ci).constants.WF := hwf.insert ci.name ci hfr'
     obtain ⟨e1, e2, e3, e4, e5⟩ := h2.spec hwf'
     refine ⟨e1, e2, List.nodup_cons.2 ⟨fun hm => ?_, e3⟩, fun c hc => ?_, fun c hc => ?_⟩
     · obtain ⟨c, hc, he⟩ := List.mem_map.1 hm
       have := e4 c hc
-      rw [he, Kernel.Environment.find?, hwf'.find?'_eq_find?] at this
+      rw [he, Kernel.Environment.find?] at this
       change (env.constants.insert ci.name ci).find? ci.name = none at this
       rw [hwf.find?_insert] at this; simp at this
     · rcases List.mem_cons.1 hc with rfl | hc
       · exact hfr
       · have := e4 c hc
-        rw [Kernel.Environment.find?, hwf'.find?'_eq_find?] at this
+        rw [Kernel.Environment.find?] at this
         change (env.constants.insert ci.name ci).find? c.name = none at this
         rw [hwf.find?_insert] at this
         split at this; · cases this
-        rwa [Kernel.Environment.find?, hwf.find?'_eq_find?]
+        rwa [Kernel.Environment.find?]
     · rcases List.mem_cons.1 hc with rfl | hc
       · exact hp
       · exact e5 c hc
@@ -770,7 +770,7 @@ theorem NestedFinalOK.addConsts {env env' envT envF : Environment} {lparams : Li
   refine ⟨_, hp, e1, (hp.map _).nodup_iff.1 e3, fun ci hci => ?_, fun ci hci => e5 ci (hp.mem_iff.2 hci),
     e2⟩
   have := e4 ci (hp.mem_iff.2 hci)
-  rwa [Kernel.Environment.find?, hwf.find?'_eq_find?] at this
+  rwa [Kernel.Environment.find?] at this
 
 /-- The occurrence check, as a loop over a list, which `checkType.forM_lit` reads. -/
 theorem occCheck_eq (m : Std.TreeMap Name Expr Name.quickCmp) :

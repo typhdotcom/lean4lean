@@ -158,7 +158,7 @@ theorem trEnv_addAxiomList {env : Environment} {venv : VEnv} {safety : Definitio
     have hax : (ConstantInfo.axiomInfo ax).name = ax.name := rfl
     have wf₁ : TrEnv safety (env.add (.axiomInfo ax)) venv₁ :=
       TrEnv'.axiom (ci := ax) htr
-        (by rw [← wf.map_wf.find?'_eq_find?]; exact hfr _ (.head _)) hwf h₁' wf
+        (hfr _ (.head _)) hwf h₁' wf
     refine trEnv_addAxiomList axs cs wf₁ ?_ hnd.2 (fun a ha => ?_) h₂
     · exact Lean4Lean.List.Forall₂.imp (fun _ _ h =>
         ⟨h.1, h.2.1.mono hle, h.2.2.mono hle⟩) tl
@@ -180,7 +180,7 @@ theorem safePrimitives_addAxiomList {env : Environment} (mapWF : env.constants.W
   | ax :: axs, hnd, hfr, hok => by
     rw [List.map_cons, List.nodup_cons] at hnd
     have hnone : env.constants.find? ax.name = none := by
-      rw [← mapWF.find?'_eq_find?]; exact hfr _ (.head _)
+      exact hfr _ (.head _)
     refine safePrimitives_addAxiomList (mapWF.insert _ _ hnone)
       (fun h hp => safePrimitives_add' mapWF old (.axiomInfo ax) (hfr _ (.head _))
         (fun hp' => ?_) h hp) axs hnd.2 (fun a ha => ?_) (fun a ha => hok a (.tail _ ha))
@@ -230,29 +230,27 @@ theorem declareTypeAxioms.WF_prim {c : VContext} {type : InductiveType}
     exact h
   have mapWF := c.envAt.tr.map_wf
   have hnone : c.env.constants.find? type.name = none := by
-    rw [← mapWF.find?'_eq_find?]; exact hfresh
+    exact hfresh
   have mapWF₁ : env₁.constants.WF := mapWF.insert _ _ hnone
   obtain ⟨-, -, hnd, hfr, -⟩ := addChecked.WF mapWF₁ true f type.ctors _ h'
   have henv := addChecked.eq_foldl true type.ctors h'
   have hnd' : (type.ctors.map (·.name)).Nodup := by
     simpa [List.map_map, Function.comp_def, f, ConstantInfo.name, ConstantInfo.toConstantVal]
       using hnd
-  have hfr₁ (ct) (hct : ct ∈ type.ctors) : env₁.find? ct.name = none := by
-    have := hfr (f ct) (List.mem_map_of_mem hct)
-    rwa [Kernel.Environment.find?, mapWF₁.find?'_eq_find?]
+  have hfr₁ (ct) (hct : ct ∈ type.ctors) : env₁.find? ct.name = none :=
+    hfr (f ct) (List.mem_map_of_mem hct)
   have hne (ct) (hct : ct ∈ type.ctors) : ct.name ≠ type.name := by
     intro he
     have := hfr₁ ct hct
     rw [he] at this
-    change SMap.find?' (c.env.constants.insert type.name (.axiomInfo typeAx)) type.name = none at this
-    rw [(mapWF.insert _ _ hnone).find?'_eq_find?, mapWF.find?_insert, if_pos (by simp)] at this
+    change (c.env.constants.insert type.name (.axiomInfo typeAx)).find? type.name = none at this
+    rw [mapWF.find?_insert, if_pos (by simp)] at this
     cases this
   have hfr₀ (ct) (hct : ct ∈ type.ctors) : c.env.find? ct.name = none := by
     have := hfr₁ ct hct
-    change SMap.find?' (c.env.constants.insert type.name (.axiomInfo typeAx)) ct.name = none at this
-    rw [(mapWF.insert _ _ hnone).find?'_eq_find?, mapWF.find?_insert,
-      if_neg (by simpa using (hne ct hct).symm)] at this
-    rwa [Kernel.Environment.find?, mapWF.find?'_eq_find?]
+    change (c.env.constants.insert type.name (.axiomInfo typeAx)).find? ct.name = none at this
+    rw [mapWF.find?_insert, if_neg (by simpa using (hne ct hct).symm)] at this
+    exact this
   -- the models
   have hvT : c.venv.constants type.name = none := c.envAt.tr.constants_eq_none hfresh
   obtain ⟨venvT, hT⟩ : ∃ venvT, c.venv.addConstList [(type.name, ⟨0, .sort (.succ .zero)⟩)] =
@@ -546,7 +544,7 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
       obtain ⟨ci, h1, h2⟩ := List.mem_map.1 this
       exact ⟨ci, h1, h2⟩
     have := hDfr ci h1
-    rwa [h2, ← c.envAt.tr.map_wf.find?'_eq_find?] at this
+    rwa [h2] at this
   refine AddInductive.WF.bind (AddInductive.declareTypeAxioms.WF_prim (cs := cs) hcp hcl hcs₀
     htype' hct hcs hfrI hpres) fun envAx hAx => ?_
   obtain ⟨venvT, venvAx, hT₁, hAx₁, wfAx₀, hAxe, hpnd, hpfr⟩ := hAx
@@ -567,10 +565,10 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
       ((AddInductive.primAxioms type).map .axiomInfo) := by
     rw [hAxe, AddInductive.foldl_addAxiom_constants]
   have hpfr' : ∀ ax ∈ AddInductive.primAxioms type, c.env.constants.find? ax.name = none := by
-    intro ax hax; rw [← mapWF.find?'_eq_find?]; exact hpfr ax hax
+    intro ax hax; exact hpfr ax hax
   have hclosed : ConstMap.Closed envAx.constants := by
     have hnone : c.env.constants.find? type.name = none := by
-      rw [← mapWF.find?'_eq_find?]; exact hfrI
+      exact hfrI
     simp only [AddInductive.primAxioms, List.map_cons] at hAxc hpnd hpfr'
     rw [hAxc]
     rw [List.nodup_cons] at hpnd
@@ -702,14 +700,14 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
     intro t ht v hv
     simp only [List.mem_singleton] at ht; subst ht
     rw [hcAxenv] at hv
-    change envAx.constants.find?' _ = _ at hv
-    rw [wfAx.tr.map_wf.find?'_eq_find?, hAxc] at hv
+    change envAx.constants.find? _ = _ at hv
+    rw [hAxc] at hv
     rcases insertConsts_find? mapWF (fun ci hci => by
         obtain ⟨ax, hax, rfl⟩ := List.mem_map.1 hci; exact hpfr' ax hax)
       (by simpa [List.map_map, Function.comp_def, ConstantInfo.name,
         ConstantInfo.toConstantVal] using hpnd) hv with h | ⟨h, -⟩
     · have h' : c.env.find? t.name = some (.defnInfo v) := by
-        rw [Kernel.Environment.find?, mapWF.find?'_eq_find?]; exact h
+        rw [Kernel.Environment.find?]; exact h
       rw [h'] at hfrI; cases hfrI
     · obtain ⟨ax, -, hax⟩ := List.mem_map.1 h; cases hax
   have hCtorC : ∀ (j : Nat) (t : InductiveType) ct C', [type][j]? = some t → ct ∈ t.ctors →
@@ -794,14 +792,14 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
   have hax : ∃ ax, envAx.find? type.name = some (.axiomInfo ax) := by
     obtain ⟨ci, hci, -⟩ := wfAx.tr.find?_iff.2 ⟨_, hIAx⟩
     have hci' := hci
-    change envAx.constants.find?' _ = _ at hci'
-    rw [wfAx.tr.map_wf.find?'_eq_find?, hAxc] at hci'
+    change envAx.constants.find? _ = _ at hci'
+    rw [hAxc] at hci'
     rcases insertConsts_find? mapWF (fun ci hci => by
         obtain ⟨ax, hax, rfl⟩ := List.mem_map.1 hci; exact hpfr' ax hax)
       (by simpa [List.map_map, Function.comp_def, ConstantInfo.name,
         ConstantInfo.toConstantVal] using hpnd) hci' with h | ⟨h, -⟩
     · have h' : c.env.find? type.name = some ci := by
-        rw [Kernel.Environment.find?, mapWF.find?'_eq_find?]; exact h
+        rw [Kernel.Environment.find?]; exact h
       rw [h'] at hfrI; cases hfrI
     · obtain ⟨ax, -, rfl⟩ := List.mem_map.1 h; exact ⟨ax, hci⟩
   have hEl₂ := hR.elaborates
@@ -897,8 +895,8 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
   have hsafe : ∀ {n ci}, env'.find? n = some ci → Environment.primitives.contains n →
       ci.safety = .safe ∧ ci.levelParams = [] := by
     intro n ci hf hp
-    change env'.constants.find?' n = some ci at hf
-    rw [mapWF'.find?'_eq_find?, hRc] at hf
+    change env'.constants.find? n = some ci at hf
+    rw [hRc] at hf
     rcases insertConsts_find? mapWFC hRfr hRnd hf with hf | ⟨hci, rfl⟩
     rotate_left
     · obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hci
@@ -930,7 +928,7 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
         simp [ConstantInfo.safety, ConstantInfo.isUnsafe, ConstantInfo.isPartial,
           ConstantInfo.levelParams, ConstantInfo.toConstantVal, hcl]
     refine wf.safePrimitives ?_ hp
-    rw [Kernel.Environment.find?, ← hcenv, c.envAt.tr.map_wf.find?'_eq_find?]; exact hf
+    rw [Kernel.Environment.find?, ← hcenv]; exact hf
   refine ⟨d, env₂, hR.isUnsafe, hdecl, hR.aux, hstep, by rw [hRq, hDC'.2.1, hDq, hcenv], nofun,
     fun _ => ⟨fun safety venv₁ venv₂ H hp =>
       hpres hp (Primitive.AddsConsts.of_addInduct H hcs' hrecs'), hsafe⟩,

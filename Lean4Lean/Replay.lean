@@ -330,7 +330,8 @@ unsafe def replayFromFresh (module : Name)
     (verbose := false) (compare := false) (decl : Option Name := none)
     (fuel : Lean4Lean.FuelConfig := {}) : IO Nat := do
   Lean.withImportModules #[module] {} (trustLevel := 0) fun env => do
-    let ctx := { newConstants := env.constants.map₁, verbose, compare, checkQuot := false, fuel }
+    let newConstants := env.constants.map₁.foldl (init := {}) fun m n c => m.insert n c
+    let ctx := { newConstants, verbose, compare, checkQuot := false, fuel }
     -- `stage₁ := false` is very important here: while a declaration is being added
     -- the environment is also held by the replay state, so the map is shared and `stage₁ := true`
     -- would lead to quadratic performance.

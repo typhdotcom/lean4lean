@@ -170,7 +170,7 @@ theorem AddInductive.checkTypeAnnotation.WF [VEnv.Injective] {env : Environment}
   split <;> [skip; exact .throw]
   rename_i hr
   refine .pure fun ci hci => ?_
-  have hC : env.constants.find? n = _ := (H.map_wf.find?'_eq_find? _).symm.trans hv
+  have hC : env.constants.find? n = _ := hv
   obtain ⟨hname, hTr⟩ := H.find?_uniq hv hci
   have := TrEnv'.of_value H hC DefinitionSafety.le_safe rfl
   obtain ⟨e₂, he₂, hdf⟩ := this
@@ -255,7 +255,7 @@ theorem AddInductive.checkTypeAnnotation.rule {env : Environment} {venv : VEnv}
   split <;> [skip; exact .throw]
   rename_i hr
   refine .pure ?_
-  have hC : env.constants.find? n = _ := (H.map_wf.find?'_eq_find? _).symm.trans hv
+  have hC : env.constants.find? n = _ := hv
   obtain ⟨df, venv₀, h1, h2, -, h4⟩ := TrEnv'.defn_rule H hC DefinitionSafety.le_safe
   obtain ⟨As, hAs, e⟩ := TrExprS.returnsFirstArg (Δ := []) (fun _ h => nomatch h) rfl hr h4
   exact ⟨df, As, h1, h2, hAs, by simpa using e⟩
@@ -294,7 +294,7 @@ theorem addChecked.WF {env : Environment} (mapWF : env.constants.WF) (allow : Bo
     simp only [List.foldlM_cons, bind_assoc, pure_bind]
     refine (checkName.WF mapWF (f x).name allow).bind fun _ ⟨hn, hp⟩ => ?_
     have hn' : env.constants.find? (f x).name = none := by
-      rwa [Kernel.Environment.find?, mapWF.find?'_eq_find?] at hn
+      rwa [Kernel.Environment.find?] at hn
     have mapWF' := mapWF.insert (f x).name (f x) hn'
     refine (addChecked.WF (env := env.add (f x)) mapWF' allow f xs).mono
       fun env' ⟨h1, h2, h3, h4, h5⟩ => ⟨h1, h2, ?_, ?_, ?_⟩

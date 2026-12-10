@@ -125,6 +125,11 @@ open private mkMaxAux skipExplicit isExplicitSubsumedAux from Lean.Level in
   Expr.mkAppData f.data a.data == Expr.mkAppData' f.data a.data
 #guard [(0, 0, 0), (7, 3, 255), (99, Nat.pow 2 20 - 1, 1000)].all fun (h, r, d) =>
   [false, true].all fun b => Expr.mkData h r d b (!b) b (!b) == Expr.mkData' h r d b (!b) b (!b)
+#guard exprs.all fun e =>
+  same (e.instantiateLevelParams [`u, `v] [.zero, .succ .zero])
+    (e.instantiateLevelParamsNoCache [`u, `v] [.zero, .succ .zero])
+#guard [`a, `b, `Nat, Name.anonymous].all fun n =>
+  (ImportedConsts.empty : ImportedConsts ConstantInfo).findConstCached? n |>.isNone
 
 /-! ### Containers -/
 

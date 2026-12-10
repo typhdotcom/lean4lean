@@ -3,6 +3,55 @@ import Lean4Lean.Verify.Typing.Drop
 import Lean4Lean.Theory.Typing.EnvLemmas
 import Lean4Lean.Theory.Typing.InductiveRules
 
+namespace Lean.ConstMap
+
+structure WF (s : ConstMap) : Prop where
+  map₂ : s.map₂.WF
+  disjoint : ∀ a, s.map₂.contains a → s.map₁.findConstCached? a = none
+
+theorem WF.empty : WF ({} : ConstMap) :=
+  ⟨.empty, fun a h => by
+    rw [show ({} : ConstMap).map₂ = PersistentHashMap.empty from rfl,
+      PersistentHashMap.find?_isSome] at h
+    simp [PersistentHashMap.WF.empty.find?_eq] at h⟩
+
+@[simp] theorem find?_empty (a : Name) : ({} : ConstMap).find? a = none := by
+  show ((PersistentHashMap.empty : PHashMap Name ConstantInfo).find? a <|>
+    ImportedConsts.empty.findConstCached? a) = none
+  simp [PersistentHashMap.WF.empty.find?_eq]
+
+protected nonrec theorem WF.insert {s : ConstMap}
+    (h : s.WF) (k : Name) (v : ConstantInfo) (hn : s.find? k = none) : (s.insert k v).WF := by
+  refine ⟨h.map₂.insert .., fun a h1 => ?_⟩
+  simp only [ConstMap.insert] at h1
+  rw [PersistentHashMap.find?_isSome, h.map₂.find?_insert] at h1
+  split at h1
+  · rename_i heq
+    rw [beq_iff_eq] at heq; subst heq
+    simp only [ConstMap.find?] at hn
+    cases h2 : s.map₂.find? k <;> simp [h2] at hn
+    exact hn
+  · exact h.disjoint a (by rwa [PersistentHashMap.find?_isSome])
+
+theorem WF.find?_insert {s : ConstMap} (h : s.WF) :
+    (s.insert k v).find? x = if k == x then some v else s.find? x := by
+  simp only [ConstMap.insert, ConstMap.find?, h.map₂.find?_insert]
+  split <;> rfl
+
+theorem WF.find?'_eq_find? {s : ConstMap} (h : s.WF) (a : Name) : s.find?' a = s.find? a := by
+  simp only [ConstMap.find?, ConstMap.find?']
+  cases e2 : s.map₂.find? a with
+  | none => cases s.map₁.findConstCached? a <;> rfl
+  | some v =>
+    have hd := h.disjoint a (by simp [PersistentHashMap.find?_isSome, e2])
+    simp [hd]
+
+theorem find?_isSome (m : ConstMap) (a : Name) : m.contains a = (m.find? a).isSome := by
+  simp only [ConstMap.contains, ConstMap.find?, PersistentHashMap.find?_isSome]
+  cases m.map₂.find? a <;> simp
+
+end Lean.ConstMap
+
 namespace Lean4Lean
 open Lean hiding Environment Exception
 open Kernel

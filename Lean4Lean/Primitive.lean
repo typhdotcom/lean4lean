@@ -416,7 +416,6 @@ which is all that separates `Nat.beq` from `Nat.ble`. -/
 
 @[inline] def checkNatBLE (v : DefinitionVal) : M Unit := checkNatBoolCases v tru
 
-open private Nat.bitwise._unary._proof_1 in Nat.bitwise._unary in
 @[inline] def checkNatBitwise (v : DefinitionVal) : M Unit := do
   let env ← getEnv
   unless env.contains ``Nat && env.contains ``Bool && ok v do fail v
@@ -436,7 +435,7 @@ open private Nat.bitwise._unary._proof_1 in Nat.bitwise._unary in
     let b₁ := c.decide #[mod n two, one]
     let b₂ := c.decide #[mod m two, one]
     let r := mkApp2 ih (mkApp2 P.pack n' m')
-      (mkApp3 q(Nat.bitwise._unary._proof_1) n m (.bvar 0))
+      (mkApp2 q(@Nat.bitwise_rec_lemma) n (.bvar 0))
     bc.ite q(Nat) #[mkApp2 f b₁ b₂] (add (add r r) one) (add r r)
 
 @[inline] def checkNatLAnd (v : DefinitionVal) : M Unit := do

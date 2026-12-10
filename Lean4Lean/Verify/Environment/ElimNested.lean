@@ -115,6 +115,7 @@ theorem mkUniqueName.loop_state {n : Name} {env : Environment} {s : State}
     (i : Nat) (fuel : UInt64) {a s'} (h : mkUniqueName.loop n env s i fuel = .ok (a, s')) :
     s'.nestedAux = s.nestedAux ∧ s'.newTypes = s.newTypes := by
   rw [mkUniqueName.loop] at h
+  dsimp only at h
   split at h
   · split at h
     · cases h

@@ -163,7 +163,7 @@ theorem declareCtorAxioms.WF {c : VContext} {types : List InductiveType} {isUnsa
       using hnd
   have hfind (ct) (hct : ct ∈ cts) : c.env.find? ct.name = none := by
     have := hfr (f ct) (List.mem_map_of_mem hct)
-    rwa [Kernel.Environment.find?, mapWF.find?'_eq_find?]
+    rwa [Kernel.Environment.find?]
   have hnp (ct) (hct : ct ∈ cts) : Environment.primitives.contains ct.name = false :=
     Bool.eq_false_iff.2 fun h => by simpa using hprim (f ct) (List.mem_map_of_mem hct) h
   refine ⟨by rw [hC]; simp [ctorAxioms, cts, f, List.map_map, Function.comp_def], hq, hnd',

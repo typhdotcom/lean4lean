@@ -35,14 +35,12 @@ theorem safePrimitives_add' {env : Environment} (mapWF : env.constants.WF)
     (hok : Environment.primitives.contains ci.name → ci.safety = .safe ∧ ci.levelParams = [])
     (hfind : (env.add ci).find? (n : Name) = some ci')
     (hp : Environment.primitives.contains n) : ci'.safety = .safe ∧ ci'.levelParams = [] := by
-  have hnone : env.constants.find? ci.name = none := by
-    rw [← mapWF.find?'_eq_find?]; exact hfresh
-  have mapWF' := mapWF.insert ci.name ci hnone
-  change SMap.find?' (env.constants.insert ci.name ci) n = some ci' at hfind
-  rw [mapWF'.find?'_eq_find?, mapWF.find?_insert] at hfind
+  have hnone : env.constants.find? ci.name = none := hfresh
+  change (env.constants.insert ci.name ci).find? n = some ci' at hfind
+  rw [mapWF.find?_insert] at hfind
   split at hfind
   · cases hfind; cases LawfulBEq.eq_of_beq ‹_›; exact hok hp
-  · refine old ?_ hp; rwa [Kernel.Environment.find?, mapWF.find?'_eq_find?]
+  · exact old hfind hp
 
 theorem VEnvs.WF.safePrimitives_add {ves : VEnvs} {env : Environment}
     (wf : ves.WF env) (ci : ConstantInfo)
@@ -65,11 +63,9 @@ theorem VEnvAt.safePrimitives_add {env : Environment} {venv : VEnv}
 theorem Environment.find?_add_of_ne {env : Environment} (mapWF : env.constants.WF)
     (ci : ConstantInfo) (hfresh : env.find? ci.name = none) {n : Name}
     (hne : ci.name ≠ n) (h : env.find? n = none) : (env.add ci).find? n = none := by
-  have hnone : env.constants.find? ci.name = none := by rwa [← mapWF.find?'_eq_find?]
-  have mapWF' := mapWF.insert ci.name ci hnone
-  change SMap.find?' (env.constants.insert ci.name ci) n = none
-  rw [mapWF'.find?'_eq_find?, mapWF.find?_insert, if_neg (by simpa using hne)]
-  rwa [Kernel.Environment.find?, mapWF.find?'_eq_find?] at h
+  change (env.constants.insert ci.name ci).find? n = none
+  rw [mapWF.find?_insert, if_neg (by simpa using hne)]
+  exact h
 
 /-- Adding a declaration that mentions no free variables keeps the environment's declarations
 so. -/
@@ -78,13 +74,11 @@ theorem Environment.envClosed_add {env : Environment} (mapWF : env.constants.WF)
     (ci : ConstantInfo) (hfresh : env.find? ci.name = none) (hci : ci.SuppIn fun _ => True) :
     ∀ n ci', (env.add ci).find? n = some ci' → ci'.SuppIn fun _ => True := by
   intro n ci' h
-  have hnone : env.constants.find? ci.name = none := by rwa [← mapWF.find?'_eq_find?]
-  have mapWF' := mapWF.insert ci.name ci hnone
-  change SMap.find?' (env.constants.insert ci.name ci) n = some ci' at h
-  rw [mapWF'.find?'_eq_find?, mapWF.find?_insert] at h
+  change (env.constants.insert ci.name ci).find? n = some ci' at h
+  rw [mapWF.find?_insert] at h
   split at h
   · cases h; exact hci
-  · exact hcl n ci' (by rwa [Kernel.Environment.find?, mapWF.find?'_eq_find?])
+  · exact hcl n ci' h
 
 theorem VEnvAt.envClosed_add {env : Environment} {venv : VEnv}
     (wf : VEnvAt env safety venv) (ci : ConstantInfo) (hfresh : env.find? ci.name = none)
@@ -105,7 +99,7 @@ theorem Environment.envClosed_addAxiomList : ∀ {env : Environment} (axs : List
     rw [List.map_cons, List.nodup_cons] at hnd
     have hfr₀ : env.find? (ConstantInfo.axiomInfo ax).name = none := hfr _ (.head _)
     have hnone : env.constants.find? ax.name = none := by
-      rw [← mapWF.find?'_eq_find?]; exact hfr₀
+      exact hfr₀
     refine Environment.envClosed_addAxiomList (env := env.add (.axiomInfo ax)) axs
       (mapWF.insert ax.name _ hnone)
       (Environment.envClosed_add mapWF hcl _ hfr₀ (hax _ (.head _))) hnd.2 (fun a ha => ?_)
@@ -163,11 +157,10 @@ theorem VEnvs.WF.safePrimitives_addDefs {ves : VEnvs} {env : Environment}
     (hp : Environment.primitives.contains n) : ci.safety = .safe ∧ ci.levelParams = [] := by
   have mapWF := (wf.tr (safety := .safe)).map_wf
   have hfr : ∀ d ∈ vs, env.constants.find? d.name = none := fun d hd => by
-    rw [← mapWF.find?'_eq_find?]; exact hfresh d hd
-  rw [Kernel.Environment.find?, Environment.constants_addDefs,
-    (insertDefs_wf mapWF hfr hnd).find?'_eq_find?] at hfind
+    exact hfresh d hd
+  rw [Kernel.Environment.find?, Environment.constants_addDefs] at hfind
   rcases insertDefs_find? mapWF hfr hnd hfind with h | ⟨d, hd, rfl, rfl⟩
-  · exact wf.safePrimitives (by rwa [Kernel.Environment.find?, mapWF.find?'_eq_find?]) hp
+  · exact wf.safePrimitives (by rwa [Kernel.Environment.find?]) hp
   · exact absurd hp (by simp [hnonprim d hd])
 
 theorem Environment.quotInit_addDefs : ∀ {vs : List DefinitionVal} {env : Environment},
@@ -186,7 +179,7 @@ theorem TrEnv'.ignoreDefs : ∀ {vs : List DefinitionVal} {C : ConstMap},
   | d :: ds, C, hvis, hfr, hnd, H => by
     rw [List.map_cons, List.nodup_cons] at hnd
     have H' := TrEnv'.ignore (ci := .defnInfo d) (hfr _ (.head _)) (hvis _ (.head _)) H
-    show TrEnv' safety (insertDefs (SMap.insert C d.name (.defnInfo d)) ds) Q _
+    show TrEnv' safety (insertDefs (C.insert d.name (.defnInfo d)) ds) Q _
     refine TrEnv'.ignoreDefs (fun e he => hvis e (.tail _ he)) (fun e he => ?_) hnd.2 H'
     rw [H.map_wf.find?_insert, ite_eq_right]; · exact hfr e (.tail _ he)
     simp only [beq_iff_eq]; intro hh
@@ -223,7 +216,7 @@ theorem VEnvAt.addAxioms {env : Environment} {venv : VEnv} {bs : DefinitionSafet
     have wf₁ : VEnvAt (env.add (.axiomInfo { v with isUnsafe := bs == .unsafe })) bs venv₁ :=
       { tr := TrEnv'.axiom (ci := { v with isUnsafe := bs == .unsafe }) (ci' := ci.toVConstant)
           ⟨hsf, hd.1.1.2.1, hd.1.1.2.2⟩
-          (by rw [← wf.tr.map_wf.find?'_eq_find?]; exact hd.2.2.1) hd.2.1 h₁' wf.tr
+          hd.2.2.1 hd.2.1 h₁' wf.tr
         hasPrimitives := wf.hasPrimitives.addConst hd.2.2.2 h₁'
         safePrimitives := wf.safePrimitives_add _ (hax ▸ hd.2.2.1)
           (by rw [hax]; simp [hd.2.2.2])
@@ -267,7 +260,7 @@ theorem addMutualBlock.WF {env : Environment} {ves : VEnvs} (wf : ves.WF env)
   have hfreshCis := hpull (P := fun n => env.find? n = none) hfresh
   have hnonprimCis := hpull (P := fun n => Environment.primitives.contains n = false) hnonprim
   have hfreshMap : ∀ v ∈ vs, env.constants.find? v.name = none := fun v hv => by
-    rw [← (wf.tr (safety := .safe)).map_wf.find?'_eq_find?]; exact hfresh v hv
+    exact hfresh v hv
   have hvis_iff (sf) (hv : sf ≤ bs) (v) (hmem : v ∈ vs) :
       sf ≤ (ConstantInfo.defnInfo v).safety := by
     rw [ConstantInfo.defnInfo_safety, hbs v hmem]; exact hv
@@ -346,7 +339,6 @@ theorem addConstCore.WF {env : Environment} {ves : VEnvs} (wf : ves.WF env)
     ∃ ves' : VEnvs, ves'.WF (env.add ci) ∧
       ∀ safety, (ves.venv safety).AddConst safety ci ci'.toVConstant (ves'.venv safety) := by
   have hnMap : env.constants.find? ci.name = none := by
-    rw [← (wf.tr (safety := .safe)).map_wf.find?'_eq_find?]
     exact hn
   have visible_tr (safety) (hvisible : safety ≤ ci.safety) :
       TrConstant safety (ves.venv safety) ci ci'.toVConstant :=
@@ -419,7 +411,7 @@ theorem addDef.WF {env : Environment} {ves : VEnvs} (wf : ves.WF env)
     ∃ ves' : VEnvs, ves'.WF (env.add (.defnInfo v)) ∧
       ∀ safety, (ves.venv safety).AddDef safety (.defnInfo v) ci' (ves'.venv safety) := by
   have hnMap : env.constants.find? v.name = none := by
-    rwa [← (wf.tr (safety := .safe)).map_wf.find?'_eq_find?]
+    assumption
   have visible_tr (safety) (hvisible : safety ≤ (ConstantInfo.defnInfo v).safety) :
       TrDefVal safety (ves.venv safety) (.defnInfo v) ci' :=
     .mono (wf.mono (visible_le safety hvisible)) <|
@@ -446,7 +438,7 @@ theorem addDef.WF {env : Environment} {ves : VEnvs} (wf : ves.WF env)
       by_cases hvisible : safety ≤ (ConstantInfo.defnInfo v).safety
       · obtain ⟨base, hadd, heq⟩ := hbase safety hvisible
         exact heq ▸ TrEnv'.defn (visible_tr safety hvisible)
-          (by rwa [← (wf.tr (safety := safety)).map_wf.find?'_eq_find?])
+          (by assumption)
           (visible_wf safety hvisible) hadd (wf.tr (safety := safety))
       · rw [hsame safety hvisible]
         simpa [ConstantInfo.name, ConstantInfo.toConstantVal] using
@@ -490,7 +482,7 @@ theorem addUnsafeDef.WF {env : Environment} {ves : VEnvs} (wf : ves.WF env)
     ∃ ves' : VEnvs, ves'.WF (env.add (.defnInfo v)) ∧
       ∀ safety, ves.venv safety ≤ ves'.venv safety := by
   have hnMap : env.constants.find? v.name = none := by
-    rwa [← (wf.tr (safety := .safe)).map_wf.find?'_eq_find?]
+    assumption
   have hle : ves.venv .unsafe ≤ base.addDefEq ci'.toDefEq :=
     (VEnv.addConst_le hadd).trans VEnv.addDefEq_le
   have hname : (ConstantInfo.defnInfo v).name = ci'.name := htr.2

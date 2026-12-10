@@ -159,10 +159,10 @@ run_meta do
   unless (kenvA.addDecl {} anonUseDecl) matches .ok _ do throwError "Lean's kernel rejected `AnonUse`"
   if let .ok _ := Lean4Lean.addDecl lenvA anonUseDecl then throwError "`AnonUse` was accepted"
 
-  -- A type with loose bound variables is rejected, flat or nested, where Lean's kernel captures
-  -- them.
+  -- A type with loose bound variables is rejected, flat or nested (earlier Lean kernels captured
+  -- them; Lean v4.37.0-rc1 also rejects them).
   for (n, d) in [(`LooseFlat, looseFlatDecl), (`LooseTree, looseDecl)] do
-    unless (kenv.addDecl {} d) matches .ok _ do throwError "Lean's kernel rejected `{n}`"
+    if let .ok _ := kenv.addDecl {} d then throwError "Lean's kernel accepted `{n}`"
     if let .ok _ := Lean4Lean.addDecl kenv d then throwError "`{n}` was accepted"
 
   -- The restored recursors are Lean's, levels included.

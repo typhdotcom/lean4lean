@@ -1,5 +1,11 @@
-import Lean.Environment
-import Batteries.Tactic.OpenPrivate
+module
+
+public import Lean.Environment
+import all Lean.Environment
+public import Batteries.Tactic.OpenPrivate
+
+
+public section
 
 namespace Lean.Kernel.Environment
 
@@ -66,11 +72,12 @@ open private subsumesInfo Kernel.Environment.mk EnvironmentHeader.mk moduleNames
   moduleNameMap parts toEffectiveImport getData? from Lean.Environment
 
 def empty (mainModule : Name) (stage₁ := false) (trustLevel : UInt32 := 0) : Environment :=
+  let _ := stage₁
   Kernel.Environment.mk
-    (constants := { stage₁ })
+    (constants := {})
     (quotInit := false)
     (diagnostics := {})
-    (const2ModIdx := {})
+    (importedExtraConsts := .empty)
     (extensions := #[])
     (irBaseExts := #[])
     (extGens := #[])
@@ -103,8 +110,8 @@ def finalizeImport (s : ImportState) (imports : Array Import) (mainModule : Name
     return data
   let numConsts := moduleData.foldl (init := 0) fun numConsts data => Id.run do
     numConsts + data.constants.size
-  let mut const2ModIdx := .emptyWithCapacity (capacity := numConsts)
-  let mut constantMap := .emptyWithCapacity (capacity := numConsts)
+  let mut const2ModIdx : Std.HashMap Name ModuleIdx := .emptyWithCapacity (capacity := numConsts)
+  let mut constantMap : Std.HashMap Name ConstantInfo := .emptyWithCapacity (capacity := numConsts)
   for h : modIdx in *...moduleData.size do
     let data := moduleData[modIdx]
     for cname in data.constNames, cinfo in data.constants do
@@ -113,9 +120,9 @@ def finalizeImport (s : ImportState) (imports : Array Import) (mainModule : Name
         constantMap := constantMap'
         if let some cinfoPrev := cinfoPrev? then
           -- Recall that the map has not been modified when `cinfoPrev? = some _`.
-          if subsumesInfo constantMap cinfo cinfoPrev then
+          if subsumesInfo (constantMap[·]?) cinfo cinfoPrev then
             constantMap := constantMap.insert cname cinfo
-          else if !subsumesInfo constantMap cinfoPrev cinfo then
+          else if !subsumesInfo (constantMap[·]?) cinfoPrev cinfo then
             throwAlreadyImported s const2ModIdx modIdx cname
       const2ModIdx := const2ModIdx.insertIfNew cname modIdx
     for cname in data.extraConstNames do
@@ -125,11 +132,12 @@ def finalizeImport (s : ImportState) (imports : Array Import) (mainModule : Name
     let mod := modules[idx]
     moduleName2Idx := moduleName2Idx.insert mod.module idx
 
+  let constants : ConstMap := constantMap.fold (init := {}) fun m n c => m.insert n c
   return Kernel.Environment.mk
-    (constants := SMap.fromHashMap constantMap false)
+    (constants := constants)
     (quotInit := !imports.isEmpty) -- We assume `Init.Prelude` initializes quotient module
     (diagnostics := {})
-    (const2ModIdx := const2ModIdx)
+    (importedExtraConsts := .empty)
     (extensions := #[])
     (irBaseExts := #[])
     (extGens := #[])

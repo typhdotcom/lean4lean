@@ -810,6 +810,7 @@ theorem mkUniqueName.loop_spec {n : Name} {env : Environment} {s : State}
     env.contains a = false ∧ s'.nestedAux = s.nestedAux ∧ s'.newTypes = s.newTypes ∧
       s'.lvls = s.lvls ∧ s'.ngen = s.ngen := by
   rw [mkUniqueName.loop] at h
+  dsimp only at h
   split at h
   · split at h
     · cases h

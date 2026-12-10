@@ -107,7 +107,7 @@ theorem TrEnv'.namesDeclared [VEnv.Injective] {C Q venv} (H : TrEnv' .unsafe C Q
     · exact mono hC hn (ih.2.2 m v h)
   change P C
   induction H with
-  | empty => refine ⟨?_, ?_, ?_⟩ <;> intros <;> simp_all [SMap.find?]
+  | empty => refine ⟨?_, ?_, ?_⟩ <;> intros <;> simp_all [ConstMap.find?_empty]
   | ignore _ h2 => exact (h2 DefinitionSafety.unsafe_le).elim
   | «axiom» _ h1 _ _ H ih | thm _ h1 _ _ _ H ih | «opaque» _ h1 _ _ H ih =>
     exact plain H.map_wf h1 ih nofun nofun nofun
@@ -338,7 +338,7 @@ theorem _root_.Lean4Lean.TypeChecker.VState.WF.emptyAt [VEnv.Injective] (c : Typ
     (hcl : ConstMap.Closed c.env.constants) (hc : c.ceiling = none) :
     TypeChecker.VState.WF c {} :=
   .emptyOf c (fun n ci h => by
-    rw [Kernel.Environment.find?, c.trenv.map_wf.find?'_eq_find?] at h
+    rw [Kernel.Environment.find?] at h
     exact (hcl n ci h).mono fun _ _ => trivial) hc
 
 /-- A closed expression with a translation mentions only names its environment declares. -/
@@ -351,7 +351,7 @@ theorem TrExprS.suppIn_env [VEnv.Injective] {env : Environment} {venv : VEnv} {s
     ⟨fun _ => False, (· ∈ Us), fun m => (env.constants.find? m).isSome⟩
     ⟨fun _ h => by simp at h, fun _ => id, fun m hm => ?_⟩ e h'
   obtain ⟨ci, h1, -⟩ := H.find?_iff.2 hm
-  rw [Kernel.Environment.find?, H.map_wf.find?'_eq_find?] at h1
+  rw [Kernel.Environment.find?] at h1
   simp [h1]
 
 theorem ConstMap.Closed.insert_axiom {C : ConstMap} (hC : C.WF) (hcl : ConstMap.Closed C)
@@ -419,7 +419,7 @@ theorem VContext.suppState [VEnv.Injective] {c : VContext} (hcl : ConstMap.Close
     exact ⟨hdom h2, hdom h1⟩
   envClosed n ci h := by
     change c.env.find? n = some ci at h
-    rw [Kernel.Environment.find?, c.envAt.tr.map_wf.find?'_eq_find?] at h
+    rw [Kernel.Environment.find?] at h
     exact (hcl n ci h).mono fun _ _ => trivial
   inferTypeI := by simp
   inferTypeC := by simp
@@ -553,10 +553,10 @@ theorem Sub.suppClosed [VEnv.Injective] {X pre ρ cs cb} (H : Sub X pre ρ cs cb
     obtain ⟨_, _, -, -, -, h3, h4⟩ := htr.find?_of_mem cs.Ewf hm
     rw [h1, h2]; exact ⟨H.suppIn h4, H.suppIn h3⟩
   · change cb.env.find? n = some ci at h
-    rw [H.env n hn, Kernel.Environment.find?, cs.trenv.map_wf.find?'_eq_find?] at h
+    rw [H.env n hn, Kernel.Environment.find?] at h
     refine (H.closed n ci h).mono fun m hm hX => ?_
     have := (H.fresh m hX).1
-    rw [Kernel.Environment.find?, cs.trenv.map_wf.find?'_eq_find?] at this
+    rw [Kernel.Environment.find?] at this
     simp [this] at hm
   · have prim (n) (h : Environment.primitives.contains n = true) : ¬X n := fun hX => by
       simp [(H.fresh n hX).2.2] at h

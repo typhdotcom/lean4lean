@@ -21,9 +21,9 @@ theorem TypeChecker.VContext.contains_primitive {c : VContext}
     (hp : Environment.primitives.contains n := by
       simp [Environment.primitives, NameSet.contains, NameSet.ofList]) :
     c.venv.contains n := by
-  rw [Kernel.Environment.contains, SMap.find?_isSome] at h
+  rw [Kernel.Environment.contains, ConstMap.find?_isSome] at h
   obtain ⟨ci, hci⟩ : ∃ ci, c.env.find? n = some ci := by
-    rw [Kernel.Environment.find?, (c.trenv).map_wf.find?'_eq_find?]
+    rw [Kernel.Environment.find?]
     exact Option.isSome_iff_exists.1 h
   refine c.trenv.find?_iff.1 ⟨ci, hci, ?_⟩
   rw [hs, (c.safePrimitives hci hp).1]; exact DefinitionSafety.le_rfl

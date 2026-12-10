@@ -2122,7 +2122,7 @@ theorem mkRecInfos.WF [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : Nat} 
     obtain ⟨ax, hax, rfl⟩ := List.mem_map.1 hci
     obtain ⟨ct, hct, rfl⟩ := List.mem_map.1 hax
     have := (hctfr ct hct).1
-    rwa [Kernel.Environment.find?, mapWF.find?'_eq_find?] at this
+    rwa [Kernel.Environment.find?] at this
   have hndc : (((ctorAxioms c.lparams isUnsafe types).map ConstantInfo.axiomInfo).map
       (·.name)).Nodup := by
     simpa [ctorAxioms, List.map_map, Function.comp_def, ConstantInfo.name,
@@ -2134,8 +2134,8 @@ theorem mkRecInfos.WF [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : Nat} 
   have hXenv : ∀ n, n ∉ (types.flatMap (·.ctors)).map (·.name) →
       envCA.find? n = c.env.find? n := by
     intro n hn
-    show envCA.constants.find?' n = c.env.constants.find?' n
-    rw [mapWFCA.find?'_eq_find?, mapWF.find?'_eq_find?, hCAc,
+    show envCA.constants.find? n = c.env.constants.find? n
+    rw [hCAc,
       insertConsts_find?_of_not_mem mapWF hfrc hndc (by rw [hnamesc]; exact hn)]
   have hctN : ∀ t ∈ types, t.name ∉ (types.flatMap (·.ctors)).map (·.name) := by
     intro t ht hm
@@ -2187,12 +2187,12 @@ theorem mkRecInfos.WF [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : Nat} 
     refine (hB.prim₀.lit hB.wf₀ hl₀).mono' fun n hn hm => ?_
     obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hm
     obtain ⟨_, hc⟩ := hn; rw [hB.fresh t ht] at hc; cases hc
-  · change envCA.constants.find?' n = _ at hv
-    rw [mapWFCA.find?'_eq_find?, hCAc] at hv
+  · change envCA.constants.find? n = _ at hv
+    rw [hCAc] at hv
     rcases insertConsts_find? mapWF hfrc hndc hv with h | ⟨h, -⟩
     · obtain ⟨ct, hct, rfl⟩ := List.mem_map.1 hX
       have := (hctfr ct hct).1
-      rw [Kernel.Environment.find?, mapWF.find?'_eq_find?, h] at this; cases this
+      rw [Kernel.Environment.find?, h] at this; cases this
     · obtain ⟨ax, -, hax⟩ := List.mem_map.1 h; cases hax
   · obtain ⟨ct, hct, rfl⟩ := List.mem_map.1 hX
     exact (hctfr ct hct)

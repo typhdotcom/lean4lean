@@ -35,11 +35,11 @@ theorem TrEnv'.recRules {safety : DefinitionSafety} {C Q venv} (H : TrEnv' safet
     (hs : safety ≤ (ConstantInfo.recInfo v).safety) :
     ∀ r ∈ v.rules, ∃ e, TrExprS venv v.levelParams [] r.rhs e := by
   have {C : ConstMap} {n ci'} (hC : C.WF) :
-      (SMap.insert C n ci').find? name = some (ConstantInfo.recInfo v) →
+      (C.insert n ci').find? name = some (ConstantInfo.recInfo v) →
       C.find? name = some (ConstantInfo.recInfo v) ∨ n = name ∧ ci' = ConstantInfo.recInfo v := by
     rw [hC.find?_insert]; simp; split <;> simp +contextual [*]
   induction H with
-  | empty => simp [SMap.find?] at h
+  | empty => simp [ConstMap.find?_empty] at h
   | ignore h1 h2 H ih =>
     obtain h | ⟨rfl, rfl⟩ := this H.map_wf h
     · exact ih h
@@ -151,7 +151,7 @@ theorem TrEnv'.suppIn_true [VEnv.Injective] {C Q venv} (H : TrEnv' .unsafe C Q v
 theorem TrEnv.suppIn_true [VEnv.Injective] {env : Environment} {venv : VEnv} (H : TrEnv .unsafe env venv) :
     ∀ n ci, env.find? n = some ci → ci.SuppIn fun _ => True := by
   intro n ci h
-  rw [Kernel.Environment.find?, H.map_wf.find?'_eq_find?] at h
+  rw [Kernel.Environment.find?] at h
   exact TrEnv'.suppIn_true H n ci h
 
 end Lean4Lean

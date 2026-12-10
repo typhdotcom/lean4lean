@@ -284,7 +284,7 @@ theorem _root_.Lean4Lean.TypeChecker.VContext.structCtorApp [VEnv.Injective] (c 
   let .const hcs hls' hlen' := hf'
   have mapWF := c.trenv.map_wf
   obtain ⟨hname, hsafe, -, -⟩ := c.trenv.find?_uniq hci hcs
-  rw [Kernel.Environment.find?, mapWF.find?'_eq_find?] at hci
+  rw [Kernel.Environment.find?] at hci
   obtain ⟨d, t, c', hs, hcv, -⟩ := c.trenv.ctorInfo hci hsafe
   obtain ⟨T, ht, hcidx, hcn, -, hind, hnp, hnf, -⟩ := hcv
   have hmc : f = c'.name := (hname : fInfo.name = f).symm.trans hcn
@@ -297,7 +297,7 @@ theorem _root_.Lean4Lean.TypeChecker.VContext.structCtorApp [VEnv.Injective] (c 
     unfold Kernel.Environment.isNonRecStructure at hstruct
     split at hstruct <;> [rename_i h; cases hstruct]
     exact ⟨_, h, rfl, rfl, _, rfl⟩
-  rw [Kernel.Environment.find?, mapWF.find?'_eq_find?, hind, hv] at hv'
+  rw [Kernel.Environment.find?, hind, hv] at hv'
   cases hv'
   obtain ⟨-, -, -, hni, -, hvc, -, hvr, -⟩ := hTv
   rw [hni'] at hni; rw [hcn'] at hvc; rw [hrec] at hvr
@@ -731,7 +731,7 @@ theorem _root_.Lean4Lean.TypeChecker.VContext.unitLike [VEnv.Injective] (c : VCo
   obtain ⟨ci', ls', as, rfl, hc', hls', hlen'⟩ := hT.appConst_inv hI
   have mapWF := c.trenv.map_wf
   obtain ⟨hname, hsafe, hlp, -⟩ := c.trenv.find?_uniq hci hc'
-  rw [Kernel.Environment.find?, mapWF.find?'_eq_find?] at hci hcci
+  rw [Kernel.Environment.find?] at hci hcci
   obtain ⟨d, t, T, hs, ht, hTv, hlpd⟩ := c.trenv.inductInfo hci hsafe
   obtain ⟨hvn, -, -, hni, -, hvc, -, hvr, -⟩ := hTv
   have hnameI : v.name = I := hname

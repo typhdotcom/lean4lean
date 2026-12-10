@@ -284,7 +284,7 @@ theorem inferProj.WF'_doms [VEnv.Injective] {c : VContext} {s : VState} {e ety :
   cases hfT with | @const _ _ lsT' _ _ hcT hlsT hlenT => ?_
   obtain ⟨hname, hsafe, -, -⟩ := c.trenv.find?_uniq hci hcT
   have hci' := hci
-  rw [Kernel.Environment.find?, c.trenv.map_wf.find?'_eq_find?] at hci'
+  rw [Kernel.Environment.find?] at hci'
   obtain ⟨d, t, T, hs, ht, hTv, -⟩ := c.trenv.inductInfo hci' hsafe
   obtain ⟨hTn, -, hnp, hni, -, hctors, -, -, -⟩ := hTv
   have hIT : st = T.name := (hname : I_val.name = st).symm.trans hTn
@@ -300,7 +300,7 @@ theorem inferProj.WF'_doms [VEnv.Injective] {c : VContext} {s : VState} {e ety :
   obtain ⟨lp, -, -, hCs⟩ := c.trenv.blockConsts hs
   obtain ⟨w, hw, hwc⟩ := hCs t c' hjc
   have hcinfo' := hcinfo
-  rw [Kernel.Environment.find?, c.trenv.map_wf.find?'_eq_find?, hw] at hcinfo'
+  rw [Kernel.Environment.find?, hw] at hcinfo'
   obtain rfl : w = c_val := by simpa using hcinfo'
   obtain ⟨-, -, -, -, -, -, hwnp, hwnf, -, hwar⟩ := hwc
   obtain ⟨-, hwsafe, hwlen, hwty⟩ := c.trenv.find?_uniq hcinfo (c.Ewf.ctor_constant hs hjc)

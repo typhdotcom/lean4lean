@@ -44,11 +44,11 @@ theorem TrEnv'.inductLike {safety} {P : VEnv → ConstantInfo → Prop}
     {C venv} (H : TrEnv' safety C Q venv) {n ci} (h : C.find? n = some ci)
     (hs : safety ≤ ci.safety) (hk : ci.InductLike) : P venv ci := by
   have ins {C : ConstMap} {n n' : Name} {ci' : ConstantInfo} (hC : C.WF) :
-      (SMap.insert C n ci').find? n' = some ci →
+      (C.insert n ci').find? n' = some ci →
       C.find? n' = some ci ∨ n = n' ∧ ci' = ci := by
     rw [hC.find?_insert]; simp; split <;> simp +contextual [*]
   induction H generalizing n with
-  | empty => simp [SMap.find?] at h
+  | empty => simp [ConstMap.find?_empty] at h
   | ignore h1 h2 H ih =>
     obtain h | ⟨rfl, rfl⟩ := ins H.map_wf h
     · exact ih h
@@ -267,7 +267,7 @@ theorem TrEnv'.recInfo {safety C Q venv} (H : TrEnv' safety C Q venv) {n v}
     · rw [hr.2.2.2.1 hL, ← hlp]; simp
   exact ⟨_, T₀, t, T, envR, HA.inducts h₀, h₀, ht', hle, hdrop ▸ hr, hdrop ▸ hlp⟩
 
-theorem _root_.Lean.SMap.WF.find?_insert_of_some {C : ConstMap} (hC : C.WF) {n x ci ci'}
+theorem _root_.Lean.ConstMap.WF.find?_insert_of_some {C : ConstMap} (hC : C.WF) {n x ci ci'}
     (hn : C.find? n = none) (h : C.find? x = some ci) : (C.insert n ci').find? x = some ci := by
   rw [hC.find?_insert, if_neg]; · exact h
   simp only [beq_iff_eq]; rintro rfl; cases hn ▸ h

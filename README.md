@@ -68,7 +68,7 @@ tests exercise the rest.
 
 Install [elan](https://github.com/leanprover/elan), then run these commands from
 the repository root. The toolchain is pinned in [lean-toolchain](lean-toolchain)
-(currently Lean `v4.33.0-rc2`), and dependencies in
+(currently Lean `v4.37.0-rc1`), and dependencies in
 [lake-manifest.json](lake-manifest.json).
 
 ```nu
@@ -160,12 +160,12 @@ See [divergences.md](divergences.md) for the behavior and reproducing tests, and
 
 ## Findings and regression tests
 
-The examples were found against the pinned toolchain. On `v4.35.0` and
-`v4.36.0-rc1`, Lean's kernel also rejects the BinderScope and FieldViews
-declarations, but still accepts the loose-variable and `_nested_1` declarations
-in NestedInductive. Annotations and UnsafeEq use a custom prelude, which Lean's
-kernel assumes it is not given; this fork checks those cases because its proofs
-need them.
+The examples were found against earlier toolchains. On `v4.36.0`, Lean's kernel
+also rejects the BinderScope, FieldViews, and Annotations declarations; on
+`v4.37.0-rc1`, it also rejects the loose-variable capture declarations in
+NestedInductive, while still accepting `_nested_1`. Annotations and UnsafeEq
+use a custom prelude, which Lean's kernel assumes it is not given; this fork
+checks those cases because its proofs need them.
 
 | Example | What is exercised |
 | --- | --- |

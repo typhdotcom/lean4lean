@@ -17,10 +17,10 @@ theorem checkName.WF (mapWF : env.constants.WF) (name : Name) (allowPrimitive : 
   simp only [Environment.checkName, Kernel.Environment.contains] at h
   split at h; · cases h
   rename_i hn
-  rw [SMap.find?_isSome] at hn
+  rw [ConstMap.find?_isSome] at hn
   split at h; · cases h
   refine ⟨?_, fun ha => ?_⟩
-  · rw [Kernel.Environment.find?, mapWF.find?'_eq_find?]
+  · rw [Kernel.Environment.find?]
     cases hfind : env.constants.find? name <;> simp_all
   · cases allowPrimitive; · simp [ha] at h
     rfl

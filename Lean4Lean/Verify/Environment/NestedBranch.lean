@@ -229,7 +229,7 @@ theorem addInductive.WF_nested [VEnv.Injective] {env : Environment} {ves : VEnvs
       env.find? x = none := by
     intro x hx
     obtain ⟨ci, hci, rfl⟩ := List.mem_map.1 (hnames.mem_iff.2 hx)
-    rw [Kernel.Environment.find?, hCwf.find?'_eq_find?]; exact hfr ci hci
+    rw [Kernel.Environment.find?]; exact hfr ci hci
   have hmemT {T : VInductiveType} (hT : T ∈ d.types) :
       T.name ∈ (d.typeConsts ++ d.ctorConsts ++ d.recConsts).map (·.1) := by
     simp only [List.map_append, List.mem_append]
@@ -334,7 +334,7 @@ theorem addInductive.WF_nested [VEnv.Injective] {env : Environment} {ves : VEnvs
     (fun x hx => by
       obtain ⟨ci, hci, rfl⟩ := List.mem_map.1 (hnames.mem_iff.2 hx)
       exact henvAt.tr.constants_eq_none
-        (by rw [Kernel.Environment.find?, hCwf.find?'_eq_find?]; exact hfr ci hci))
+        (by rw [Kernel.Environment.find?]; exact hfr ci hci))
     (fun x hx => hnp x hx) hUs hU hdpar hEl hTD hpairs hclAll
     (hnsl.trans rfl) hauxne hinfo hall hcname hin'
   -- the restored block is well formed
@@ -577,7 +577,7 @@ theorem addInductive.WF_nested [VEnv.Injective] {env : Environment} {ves : VEnvs
                 rw [hpairs] at hm
                 obtain ⟨k, T, hT, hTn⟩ := hauxName hm
                 obtain ⟨-, o, -, ho, -⟩ := hpairk k T hT
-                rw [Kernel.Environment.find?, hC'wf.find?'_eq_find?] at hf
+                rw [Kernel.Environment.find?] at hf
                 cases hE : env.constants.find? c with
                 | some ci₀ =>
                   have := insertConsts_find?_of_some hCwf hfr hnd hE
@@ -848,9 +848,9 @@ theorem addInductive.WF_nested [VEnv.Injective] {env : Environment} {ves : VEnvs
     fun {x ci} hx hxp => ?_
   obtain ⟨cis, hC', hnd, hfr, -, hnames⟩ := H.names
   have hC₁ := (wf.tr (safety := .safe)).map_wf
-  rw [Kernel.Environment.find?, hC', (insertConsts_wf hC₁ hfr hnd).find?'_eq_find?] at hx
+  rw [Kernel.Environment.find?, hC'] at hx
   rcases insertConsts_find? hC₁ hfr hnd hx with hx | hx
-  · exact wf.safePrimitives (by rwa [Kernel.Environment.find?, hC₁.find?'_eq_find?]) hxp
+  · exact wf.safePrimitives (by rwa [Kernel.Environment.find?]) hxp
   · have := hnpF x (hnames.mem_iff.1 (hx.2 ▸ List.mem_map_of_mem hx.1))
     simp_all
 

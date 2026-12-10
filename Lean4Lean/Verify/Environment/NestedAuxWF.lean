@@ -154,7 +154,7 @@ theorem inductInfo_all_isUnsafe [VEnv.Injective] {env : Environment} {ves : VEnv
     Iv.isUnsafe = Jv.isUnsafe := by
   have H := wf.tr (safety := .unsafe)
   have hC := H.map_wf
-  rw [Kernel.Environment.find?, hC.find?'_eq_find?] at hI hJ
+  rw [Kernel.Environment.find?] at hI hJ
   obtain ⟨dI, tI, TI, hindI, -, hivI, -⟩ := H.inductInfo hI DefinitionSafety.unsafe_le
   obtain ⟨dJ, tJ, TJ, hindJ, -, hivJ, -⟩ := H.inductInfo hJ DefinitionSafety.unsafe_le
   have hJmem : J ∈ dI.names := by rw [← hivI.2.2.2.2.1]; exact hJI
@@ -312,12 +312,12 @@ theorem nested_auxWF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ve
   have hCcl : ∀ n ci, env.constants.find? n = some ci →
       ci.type.SuppIn (ElimNestedInductive.FVOnly fun _ => False) ∧ ci.type.looseBVarRange' = 0 :=
     fun n ci h => by
-      have := hEC n ci (by rw [Kernel.Environment.find?, hCwf.find?'_eq_find?]; exact h)
+      have := hEC n ci (by rw [Kernel.Environment.find?]; exact h)
       exact ⟨this.1, this.2.1⟩
   have hJC : env.constants.find? J = some (.inductInfo Jv) := by
-    rwa [Kernel.Environment.find?, hCwf.find?'_eq_find?] at hJ
+    rwa [Kernel.Environment.find?] at hJ
   have hIC : env.constants.find? I' = some (.inductInfo Iv) := by
-    rwa [Kernel.Environment.find?, hCwf.find?'_eq_find?] at hI'
+    rwa [Kernel.Environment.find?] at hI'
   -- the final phase's check of the occurrences, in the environment with the block's types
   have hVT : VEnvAt envT (inductSafety isUnsafe) env₀ :=
     typeAx_venvAt hF henvAt hflat hd hRI.spec rfl (by simp) hnn hRI.Rfresh hRI.renfresh hnamesR rfl
@@ -372,8 +372,8 @@ theorem nested_auxWF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ve
   have hJT : envT.find? J = some (.inductInfo Jv) := by
     obtain ⟨e1, -, e3, e4, -⟩ := hF.typeAx.spec hCwf
     have hfr' : ∀ c ∈ typeAxiomsN inds lps isUnsafe, env.constants.find? c.name = none :=
-      fun c hc => by have := e4 c hc; rwa [Kernel.Environment.find?, hCwf.find?'_eq_find?] at this
-    rw [Kernel.Environment.find?, e1, (insertConsts_wf hCwf hfr' e3).find?'_eq_find?]
+      fun c hc => by have := e4 c hc; rwa [Kernel.Environment.find?] at this
+    rw [Kernel.Environment.find?, e1]
     exact insertConsts_find?_of_some hCwf hfr' e3 hJC
   obtain ⟨-, -, TI, venvJ, -, -, -, -, hleJ, htrJ, -⟩ := henvAt.tr.inductInfo_type hJC hJs
   have hsz : nI ≤ Jv.type.leadingForalls := by
@@ -460,7 +460,7 @@ theorem nested_auxWF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ve
     obtain ⟨hcdn, hcdtr, -⟩ := hR3
     have hcdm : cd ∈ Td'.ctors := List.mem_of_getElem? hcd
     have hacm : ac ∈ t.ctors := List.mem_of_getElem? hac
-    refine ⟨?_, ci, v', by rwa [Kernel.Environment.find?, hCwf.find?'_eq_find?] at hci, hv', ?_⟩
+    refine ⟨?_, ci, v', by rwa [Kernel.Environment.find?] at hci, hv', ?_⟩
     · -- the name: the earlier type's constructor, by its prefix
       obtain ⟨c₀, hf, ⟨T', hT', -, -, -, hind, -⟩, -⟩ := hfC _ Td' hTd cd hcdm
       rw [hTd] at hT'; cases hT'

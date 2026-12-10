@@ -406,7 +406,7 @@ theorem addQuot.WF_uninit [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf
     simp only [quotNames, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact ⟨c1, c2, c3, c4⟩
   have hC : ∀ n ∈ quotNames, env.constants.find? n = none := fun n hn => by
-    rw [← mapWF.find?'_eq_find?]; exact hE n hn
+    exact hE n hn
   have hv (s) : ∀ n ∈ quotNames, (ves.venv s).constants n = none := by
     intro n hn
     cases hc : (ves.venv s).constants n with
@@ -445,11 +445,10 @@ theorem addQuot.WF_uninit [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf
       exact ((((wf.hasPrimitives.addConst hp.1 e1).addConst hp.2.1 e2).addConst hp.2.2.1 e3).addConst
         hp.2.2.2 e4).addDefEq
     safePrimitives {n ci} hf hp := by
-      change (quotConsts env.constants).find?' n = some ci at hf
-      rw [mapWF'.find?'_eq_find?] at hf
+      change (quotConsts env.constants).find? n = some ci at hf
       by_cases hn : n ∈ quotNames
       · rw [quotNames_nonprim n hn] at hp; cases hp
-      rw [hfind n hn, ← mapWF.find?'_eq_find?] at hf
+      rw [hfind n hn] at hf
       exact wf.safePrimitives hf hp
     mono {s s'} hle := quotVEnv_mono (wf.mono hle) (hv s') (hv s) }
 

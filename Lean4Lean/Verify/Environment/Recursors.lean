@@ -458,10 +458,10 @@ theorem declareRecursors.WF {c₂ c : VContext} {nparams : Nat} {types : List In
     refine WF.stateT_bind (WF.stateT_liftM (checkName.WF hwf _ _)) fun _ s'' ⟨⟨hn, hp⟩, hs''⟩ => ?_
     dsimp only at hs''; subst hs''
     refine WF.pure ⟨_, rfl, hs', ?_, ?_⟩
-    · exact hwf.insert _ _ (by rwa [Kernel.Environment.find?, hwf.find?'_eq_find?] at hn)
+    · exact hwf.insert _ _ (by rwa [Kernel.Environment.find?] at hn)
     have hn' : (insertConsts envCtors.constants (recs.map ConstantInfo.recInfo)).find?
         (mkRecName types.toArray[i].name) = none := by
-      rw [← hc]; rwa [Kernel.Environment.find?, hwf.find?'_eq_find?] at hn
+      rw [← hc]; rwa [Kernel.Environment.find?] at hn
     obtain ⟨hn₁, hn₂⟩ := insertConsts_find?_none mapWF hfr hnd hn'
     refine ⟨recs ++ [?v], ?hc, hq, ?hnd, ?hfr, ?hpr, ?hrecs⟩
     case hc =>

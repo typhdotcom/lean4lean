@@ -29,8 +29,8 @@ theorem VEnvs.WF.empty {env : Environment}
   tr := by unfold TrEnv; rw [hc, hq]; exact .empty
   hasPrimitives := .empty
   safePrimitives := fun h => by
-    rw [Kernel.Environment.find?, hc, SMap.WF.empty.find?'_eq_find?] at h
-    simp [SMap.find?] at h
+    rw [Kernel.Environment.find?, hc] at h
+    simp [ConstMap.find?_empty] at h
   mono := fun _ => .rfl
 
 /-- Successful checked addition of a list of declarations preserves well-formedness and extends

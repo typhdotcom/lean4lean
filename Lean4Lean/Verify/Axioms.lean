@@ -296,12 +296,12 @@ end Level
 namespace Expr
 
 def mkData'
-    (h : UInt64) (looseBVarRange : Nat := 0) (approxDepth : UInt32 := 0)
+    (h : UInt32) (looseBVarRange : Nat := 0) (approxDepth : UInt32 := 0)
     (hasFVar hasExprMVar hasLevelMVar hasLevelParam : Bool := false)
     : Expr.Data :=
   let approxDepth : UInt8 := if approxDepth > 255 then 255 else approxDepth.toUInt8
   assert! (looseBVarRange ≤ Nat.pow 2 20 - 1)
-  h.toUInt32.toUInt64 +
+  h.toUInt64 +
   approxDepth.toUInt64.shiftLeft 32 +
   hasFVar.toUInt64.shiftLeft 40 +
   hasExprMVar.toUInt64.shiftLeft 41 +
@@ -317,12 +317,12 @@ axiom mkData_eq : @mkData = @mkData'
   let depth          := max fData.approxDepth.toUInt16 aData.approxDepth.toUInt16 + 1
   let approxDepth    := if depth > 255 then 255 else depth.toUInt8
   let looseBVarRange := max fData.looseBVarRange aData.looseBVarRange
-  let hash           := mixHash fData aData
+  let hash           := mixHash32 fData.hash aData.hash
   let fData : UInt64 := fData
   let aData : UInt64 := aData
   assert! looseBVarRange ≤ (Nat.pow 2 20 - 1).toUInt32
   (fData ||| aData) &&& (15 : UInt64) <<< (40 : UInt64) |||
-  hash.toUInt32.toUInt64 |||
+  hash.toUInt64 |||
   approxDepth.toUInt64 <<< (32 : UInt64) |||
   looseBVarRange.toUInt64 <<< (44 : UInt64)
 
@@ -350,6 +350,14 @@ using `mkData_eq` and friends, but this has not been done yet -/
 
 /-- This could be an `@[implemented_by]` -/
 @[simp] axiom replace_eq (e : Expr) (f) : e.replace f = e.replaceNoCache f
+
+/-- C++ `@[extern "lean_expr_instantiate_level_params"]` matches `instantiateLevelParamsNoCache`. -/
+axiom instantiateLevelParams_eq_noCache (e : Expr) (ps : List Name) (ls : List Level) :
+    e.instantiateLevelParams ps ls = e.instantiateLevelParamsNoCache ps ls
+
+/-- C++ `@[extern "lean_imported_consts_find_entry_cached"]` returns `none` on `ImportedConsts.empty`. -/
+@[simp] axiom _root_.Lean.ImportedConsts.findConstCached?_empty (n : Name) :
+    (ImportedConsts.empty : ImportedConsts ConstantInfo).findConstCached? n = none
 
 def liftLooseBVars' (e : @& Expr) (s d : @& Nat) : Expr :=
   match e with

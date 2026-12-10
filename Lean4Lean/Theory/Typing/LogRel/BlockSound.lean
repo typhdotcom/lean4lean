@@ -68,8 +68,9 @@ theorem iota_bwd_small (hM : ModelEnv env) {E : VEnv} (hX : SoundHyps E env) (hl
       c.fields.length c.fields.length 0 0) ++ [d.ctorAppAt j c lsB (VExpr.bvars d.params.length
         (d.allTypes.length + d.allCtors.length + c.fields.length))
         (VExpr.bvars c.fields.length 0)]) ?_ (by simp [hPs, hcidx]) hR hBC W h) .bot
-  rw [iotaCT, VExpr.appN_append_singleton, hBl]
-  congr 3; omega
+  have hidx : c.fields.length + d.allCtors.length + (d.allTypes.length - 1 - j) =
+      (d.iotaBinders lsB v c).length - 1 - (d.params.length + j) := by rw [hBl]; omega
+  rw [iotaCT, VExpr.appN_append_singleton]; dsimp only; rw [hidx]
 
 omit [ShapeEnv] in
 theorem addBlock_inducts_head {E E' : VEnv} {d : VInductDecl} {T : VInductiveType}

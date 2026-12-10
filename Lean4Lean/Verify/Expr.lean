@@ -261,8 +261,8 @@ private theorem mkData_flags (H : br ≤ 2 ^ 20 - 1) :
   rw [mkData_eq, mkData', ite_eq_left H]
   simp [Data.hasFVar, Data.hasExprMVar, Data.hasLevelMVar, Data.hasLevelParam,
     (· == ·), ← UInt64.toBitVec_inj]
-  have hh : h.toUInt32.toUInt64.toBitVec ≤ 0xffffffff#64 :=
-    Nat.le_of_lt_succ h.toUInt32.1.1.2
+  have hh : h.toUInt64.toBitVec ≤ 0xffffffff#64 :=
+    Nat.le_of_lt_succ h.1.1.2
   have hb : ∀ (b : Bool), b.toUInt64.toBitVec ≤ 1#64 := by decide
   have hfv := hb fv
   have hev := hb ev
@@ -273,7 +273,7 @@ private theorem mkData_flags (H : br ≤ 2 ^ 20 - 1) :
   let depth : UInt8 := if d > 255 then 255 else d.toUInt8
   have hd : depth.toUInt64.toBitVec ≤ 0xff#64 := Nat.le_of_lt_succ depth.1.1.2
   let data :=
-    h.toUInt32.toUInt64.toBitVec +
+    h.toUInt64.toBitVec +
     depth.toUInt64.toBitVec <<< 32#64 +
     fv.toUInt64.toBitVec <<< 40#64 +
     ev.toUInt64.toBitVec <<< 41#64 +
@@ -340,7 +340,7 @@ private theorem mkAppData_flag (i : Nat) (hi : i < 4) :
     dsimp +instances [instMaxUInt32, maxOfLe]
     split <;> exact Data.looseBVarRange_le
   rw [mkAppData_eq, mkAppData', ite_eq_left hm]
-  generalize (mixHash fData aData).toUInt32 = hash
+  generalize mixHash32 fData.hash aData.hash = hash
   have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
   rcases this with rfl | rfl | rfl | rfl
   · simp [flagAt, Data.hasFVar_eq_getLsbD]
@@ -591,14 +591,14 @@ theorem mkData_looseBVarRange (H : br ≤ 2^20 - 1) :
   refine UInt64.eq_of_toBitVec_eq ?_
   have : br.toUInt64.toNat = br := by simp; omega
   have : br.toUInt64.toBitVec ≤ 0xfffff#64 := (this ▸ H :)
-  have : h.toUInt32.toUInt64.toBitVec ≤ 0xffffffff#64 :=
-    show h.toUInt32.toNat ≤ 2^32-1 by simp; omega
+  have : h.toUInt64.toBitVec ≤ 0xffffffff#64 :=
+    Nat.le_of_lt_succ h.1.1.2
   have : (if d > 255 then 255 else d.toUInt8).toUInt64.toBitVec ≤ 0xff#64 :=
     Nat.le_of_lt_succ (if d > 255 then 255 else d.toUInt8).1.1.2
   have hb : ∀ (b : Bool), b.toUInt64.toBitVec ≤ 1#64 := by decide
   have := hb fv; have := hb ev; have := hb lv; have := hb lp
   change
-    (h.toUInt32.toUInt64.toBitVec +
+    (h.toUInt64.toBitVec +
       (if d > 255 then 255 else d.toUInt8).toUInt64.toBitVec <<< 32#64 +
       fv.toUInt64.toBitVec <<< 40#64 +
       ev.toUInt64.toBitVec <<< 41#64 +
@@ -625,7 +625,7 @@ theorem mkAppData_looseBVarRange :
   refine .trans ?_ this; congr 2
   generalize (ite (_ > (255 : UInt16)) _ _ : UInt8) = a
   generalize HOr.hOr (α := UInt64) fData _ = b
-  generalize UInt64.toUInt32 _ = c
+  generalize mixHash32 fData.hash aData.hash = c
   apply UInt64.eq_of_toBitVec_eq
   change m.toUInt64.toBitVec ≤ 0xfffff#64 at hm
   have : c.toUInt64.toBitVec ≤ 0xffffffff#64 := Nat.le_of_lt_succ c.1.1.2
@@ -1269,9 +1269,12 @@ theorem instantiateLevelParams_eq {e ps ls} :
     instantiateLevelParams e ps ls =
     instantiateLevelParamsCore' (!ps.isEmpty && !ls.isEmpty)
       (fun x => ((ps.idxOf? x).bind (ls[·]?)).getD (.param x)) e := by
-  simp only [instantiateLevelParams]; rw [← Bool.not_or];
+  rw [instantiateLevelParams_eq_noCache]
+  simp only [instantiateLevelParamsNoCache]; rw [← Bool.not_or]
   cases eq : ps.isEmpty || ls.isEmpty <;> simp
   · clear eq
+    rw [← replace_eq]
+    change instantiateLevelParamsCore (getParamSubst ps ls) e = _
     simp [instantiateLevelParamsCore_eq, List.idxOf?]; congr; ext n; congr
     induction ps generalizing ls <;> cases ls <;> simp [getParamSubst]
     split <;> simp [*, List.findIdx?_cons]; cases List.findIdx? .. <;> simp
