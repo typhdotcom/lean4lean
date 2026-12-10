@@ -1,8 +1,15 @@
-import Batteries.Lean.Expr
-import Lean4Lean.Std.Control
-import Lean4Lean.Std.ToExpr
-import Lean4Lean.Theory.VEnv
-import Lean4Lean.Inductive.Reduce
+module
+
+public meta import Batteries.Lean.Expr
+public meta import Lean4Lean.Std.Control
+public meta import Lean4Lean.Std.ToExpr
+public meta import Lean4Lean.Theory.VLevel
+public meta import Lean4Lean.Theory.VExpr
+public meta import Lean4Lean.Theory.VEnv
+public meta import Lean4Lean.Inductive.Reduce
+
+
+public meta section
 
 namespace Lean4Lean
 

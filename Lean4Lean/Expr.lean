@@ -1,5 +1,10 @@
-import Lean.Environment
-import Std.Data.HashSet
+module
+
+public import Lean.Environment
+public import Std.Data.HashSet
+
+
+@[expose] public section
 
 namespace Lean
 namespace Expr

@@ -1,5 +1,8 @@
-import Lean4Lean.Theory.VDecl
-import Lean4Lean.Theory.Typing.Basic
+module
+
+public import Lean4Lean.Theory.VDecl
+public import Lean4Lean.Theory.Typing.Basic
+
 
 /-!
 # Inductive types
@@ -29,6 +32,9 @@ Not covered: nested inductives. A declaration here is a mutual block whose const
 its types only directly; the kernel turns a nested block into such a block plus auxiliary types,
 and then restores the nested occurrences, which this spec does not model.
 -/
+
+@[expose] public section
+
 
 namespace Lean4Lean
 

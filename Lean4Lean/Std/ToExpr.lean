@@ -1,9 +1,12 @@
+module
+
+public import Lean
+
 /-
 Copyright (c) 2023 Kyle Miller. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kyle Miller
 -/
-import Lean
 
 /-! # `ToExpr` instances for Mathlib
 
@@ -14,6 +17,8 @@ that come from core Lean 4 that do not handle universe polymorphism.
 
 In addition, we provide some additional `ToExpr` instances for core definitions.
 -/
+
+@[expose] public section
 
 set_option autoImplicit true
 
@@ -39,7 +44,7 @@ open DataValue in
 /-- Core of a hand-written `ToExpr` handler for `MData`.
 Uses the `KVMap.set*` functions rather than going into the internals
 of the `KVMap` data structure. -/
-private def toExprMData (md : MData) : Expr := Id.run do
+def toExprMData (md : MData) : Expr := Id.run do
   let mut e := mkConst ``MData.empty
   for (k, v) in md do
     let k := toExpr k

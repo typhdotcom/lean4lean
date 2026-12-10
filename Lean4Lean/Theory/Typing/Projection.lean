@@ -1,5 +1,8 @@
-import Lean4Lean.Theory.Typing.Telescope
-import Lean4Lean.Theory.Typing.EnvLemmas
+module
+
+public import Lean4Lean.Theory.Typing.Telescope
+public import Lean4Lean.Theory.Typing.EnvLemmas
+
 
 /-!
 # Projections are typed
@@ -11,6 +14,9 @@ typed, but nothing in the type mentions it: removing the fields the projection s
 constructor's `projFields` clause types. From it, `projCongr` types each projection, and relates
 the projections and their types at definitionally equal terms and parameters.
 -/
+
+@[expose] public section
+
 
 namespace Lean4Lean
 open VExpr

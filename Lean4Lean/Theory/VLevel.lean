@@ -1,4 +1,10 @@
-import Lean4Lean.Std.Basic
+module
+
+public import Lean4Lean.Std.Basic
+import all Lean.Level
+
+
+@[expose] public section
 
 namespace Lean4Lean
 open Lean4Lean

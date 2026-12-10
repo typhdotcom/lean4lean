@@ -1,5 +1,10 @@
-import Lean
-import Lean4Lean.Theory.VLevel
+module
+
+public import Lean
+public import Lean4Lean.Theory.VLevel
+
+
+@[expose] public section
 
 namespace Lean4Lean
 open Lean4Lean
@@ -194,7 +199,8 @@ theorem levelWF_liftN : (liftN n e k).LevelWF U ↔ e.LevelWF U := by
 theorem LevelWF.instL (h : ∀ l ∈ ls, l.WF U) : (instL ls e).LevelWF U := by
   induction e <;> simp [VExpr.instL, VLevel.WF.inst h, LevelWF, *]
 
-alias ⟨LevelWF.liftN_rev, LevelWF.liftN⟩ := levelWF_liftN
+theorem LevelWF.liftN_rev (h : (liftN n e k).LevelWF U) : e.LevelWF U := levelWF_liftN.1 h
+theorem LevelWF.liftN (h : e.LevelWF U) : (liftN n e k).LevelWF U := levelWF_liftN.2 h
 
 def instVar (i : Nat) (e : VExpr) (k := 0) : VExpr :=
   if i < k then .bvar i else if i = k then liftN k e else .bvar (i - 1)

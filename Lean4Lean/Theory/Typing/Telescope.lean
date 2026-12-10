@@ -1,5 +1,8 @@
-import Lean4Lean.Theory.Typing.Strong
-import Lean4Lean.Theory.Typing.InductiveLemmas
+module
+
+public import Lean4Lean.Theory.Typing.Strong
+public import Lean4Lean.Theory.Typing.InductiveLemmas
+
 
 /-!
 # Telescopes
@@ -9,6 +12,9 @@ arguments `as` for a pi telescope `As` is the substitution `Subst.consList .id a
 `Ctx.SubstEq`: `HasType.appN_subst` types the application by it, and `HasType.appN_inv` recovers
 it from a well-typed application.
 -/
+
+@[expose] public section
+
 
 namespace Lean4Lean
 namespace VExpr
