@@ -431,7 +431,7 @@ structure TypeVarsAt (cT : VContext) (pre : List Name) (Mp : TypeChecker.MLCtx)
     (pfvs : List FVarId) (params : List VExpr) (level ml : VLevel) (t : InductiveType)
     (T' : VExpr) (nidx : Nat) (info : RecInfo) (idx : List VExpr) (cb : VContext)
     (fvs : List FVarId) (majorFv motiveFv : FVarId) (m : TypeChecker.MLCtx) : Prop where
-  info_eq : info = ⟨.fvar motiveFv, #[], #[], (fvs.map .fvar).toArray, .fvar majorFv⟩
+  info_eq : info = ⟨.fvar motiveFv, #[], (fvs.map .fvar).toArray, .fvar majorFv⟩
   wf : m.WF cT.venv cT.lparams
   tele : m.IsTele (pfvs ++ fvs ++ [majorFv])
     (params ++ idx ++ [majorTy t.name cT.lparams.length params.length idx.length])
@@ -587,30 +587,6 @@ theorem mapM_ofLevel_params : ∀ {Us : List Name} (pre : List Name), (pre ++ Us
       List.length_cons, List.range_succ_eq_map, List.map_cons, List.map_map]
     simp [Function.comp_def, Nat.add_comm, Nat.add_left_comm]
 
-theorem _root_.Lean4Lean.TypeChecker.MLCtx.mkForall'_isTele : ∀ (n : Nat) {m : TypeChecker.MLCtx}
-    {fvs₂ : List FVarId} {tys₂ : List VExpr} {fvs₁ tys₁}, fvs₂.length = n →
-    m.IsTele (fvs₁ ++ fvs₂) (tys₁ ++ tys₂) → fvs₂.length = tys₂.length → ∀ X hk,
-    m.mkForall' fvs₂.length hk X = .foralls tys₂ X
-  | 0, _, fvs₂, tys₂, _, _, hn, _, hlen, _, _ => by
-    obtain rfl := List.eq_nil_of_length_eq_zero hn
-    obtain rfl := List.eq_nil_of_length_eq_zero hlen.symm; rfl
-  | n + 1, m, fvs₂, tys₂, fvs₁, tys₁, hn, h, hlen, X, hk => by
-    obtain ⟨tys₂, ty, rfl⟩ : ∃ a b, tys₂ = a ++ [b] :=
-      by simpa using (List.eq_nil_or_concat tys₂).resolve_left (by rintro rfl; simp_all)
-    obtain ⟨fvs₂, fv, rfl⟩ : ∃ a b, fvs₂ = a ++ [b] :=
-      by simpa using (List.eq_nil_or_concat fvs₂).resolve_left (by rintro rfl; simp at hn)
-    simp only [List.length_append, List.length_singleton, Nat.add_right_cancel_iff] at hlen hn
-    rw [← List.append_assoc, ← List.append_assoc] at h
-    obtain ⟨name, ty', bi, m', rfl, h'⟩ := h.snoc_inv
-    simp only [List.length_append, List.length_singleton, TypeChecker.MLCtx.mkForall']
-    rw [TypeChecker.MLCtx.mkForall'_isTele n hn h' hlen, VExpr.foralls_append]; rfl
-
-theorem _root_.Lean4Lean.TypeChecker.MLCtx.IsTele.length {m : TypeChecker.MLCtx} {fvs tys}
-    (h : m.IsTele fvs tys) : m.length = fvs.length := by
-  induction h with
-  | nil => rfl
-  | vlam _ ih => simp [TypeChecker.MLCtx.length, ih]
-
 theorem _root_.Lean4Lean.TypeChecker.MLCtx.mkForall_forallE : ∀ (n : Nat) {m : TypeChecker.MLCtx}
     {fvs : List FVarId} {tys : List VExpr}, m.IsTele fvs tys → ∀ hn name dom body bi,
     ∃ name' dom' body' bi', m.mkForall n hn (.forallE name dom body bi) =
@@ -661,45 +637,6 @@ theorem _root_.Lean4Lean.TypeChecker.MLCtx.IsTele.instL (ls : List VLevel)
   induction h with
   | nil => exact .nil
   | vlam _ ih => simpa [TypeChecker.MLCtx.instL] using ih.vlam
-
-theorem _root_.Lean4Lean.TypeChecker.MLCtx.IsTele.fvarRevList : ∀ (n : Nat)
-    {m : TypeChecker.MLCtx} {fvs₂ : List FVarId} {tys} {fvs₁ : List FVarId},
-    fvs₂.length = n → m.IsTele (fvs₁ ++ fvs₂) tys → ∀ hk, m.fvarRevList n hk = fvs₂.reverse
-  | 0, _, fvs₂, _, _, hn, _, _ => by obtain rfl := List.eq_nil_of_length_eq_zero hn; rfl
-  | n + 1, m, fvs₂, tys, fvs₁, hn, h, hk => by
-    obtain ⟨fvs₂, fv, rfl⟩ : ∃ a b, fvs₂ = a ++ [b] :=
-      by simpa using (List.eq_nil_or_concat fvs₂).resolve_left (by rintro rfl; simp at hn)
-    simp only [List.length_append, List.length_singleton, Nat.add_right_cancel_iff] at hn
-    rw [← List.append_assoc] at h
-    obtain ⟨tys', ty, rfl⟩ : ∃ a b, tys = a ++ [b] :=
-      by simpa using (List.eq_nil_or_concat tys).resolve_left (by rintro rfl; have := h.length_eq; simp at this)
-    obtain ⟨name, ty', bi, m', rfl, h'⟩ := h.snoc_inv
-    simp only [TypeChecker.MLCtx.fvarRevList, List.reverse_append, List.reverse_cons,
-      List.reverse_nil, List.nil_append, List.singleton_append]
-    rw [TypeChecker.MLCtx.IsTele.fvarRevList n hn h']
-
-/-- Closing over the top variables of a telescope context, through any local context that
-declares them alike. -/
-theorem mkForall_tele {lctx : LocalContext} {env : VEnv} {Us : List Name} {E : TypeChecker.MLCtx}
-    (henv : env.WF) (hwf : E.WF env Us)
-    {fvs₁ fvs₂ : List FVarId} {tys₁ tys₂ : List VExpr} (hT : E.IsTele (fvs₁ ++ fvs₂) (tys₁ ++ tys₂))
-    (hlen : fvs₂.length = tys₂.length)
-    (hag : ∀ x ∈ fvs₂, (lctx.find? x).map LocalDecl.erase = (E.lctx.find? x).map LocalDecl.erase)
-    {e : Expr} {e' : VExpr} (he : TrExprS env Us E.vlctx e e')
-    (heT : env.IsType Us.length E.vlctx.toCtx e') :
-    ∃ hk, lctx.mkForall (fvs₂.map .fvar).toArray e = E.mkForall fvs₂.length hk e ∧
-      TrExprS env Us (E.dropN fvs₂.length hk).vlctx (E.mkForall fvs₂.length hk e)
-        (.foralls tys₂ e') ∧
-      env.IsType Us.length (E.dropN fvs₂.length hk).vlctx.toCtx (.foralls tys₂ e') := by
-  have hk : fvs₂.length ≤ E.length := by rw [hT.length]; simp
-  refine ⟨hk, ?_, ?_⟩
-  · have h1 := TypeChecker.mkForall_agree (b := e) hag
-    have h2 := hwf.mkForall_eq (arr := (fvs₂.map .fvar).toArray) (e := e) fvs₂.length hk (by
-      rw [hT.fvarRevList fvs₂.length rfl hk]; simp [List.map_reverse])
-      (E.noBV ▸ he.closed).looseBVarRange_zero
-    exact h1.trans h2
-  · have := hwf.mkForall_trS henv he heT fvs₂.length hk
-    rwa [TypeChecker.MLCtx.mkForall'_isTele fvs₂.length rfl hT hlen] at this
 
 @[simp] theorem _root_.Lean4Lean.VLCtx.fvars_instL (ls : List VLevel) (Δ : VLCtx) :
     (Δ.instL ls).fvars = Δ.fvars := by
@@ -769,11 +706,11 @@ theorem anySub_mono {p q : Expr → Bool} (h : ∀ e, q e = true → p e = true)
   | _ => simp only [Expr.anySub] at he ⊢; exact hq _ he
 
 /-- In `venv`, a term the kernel finds none of the block's types in translates, in a context of
-variables, to one that mentions none either: what a block's freshness gives. -/
+binders, to one that mentions none either: what a block's freshness gives. -/
 def NotMentionsOK (venv : VEnv) (Us : List Name) (stats : InductiveStats)
     (types : List InductiveType) : Prop :=
   ∀ {Δ : VLCtx} {a : Expr} {a' : VExpr}, Δ.WF venv Us.length →
-    (∀ x ∈ Δ, x.1.isSome ∧ ∃ A, x.2 = .vlam A) → TrExprS venv Us Δ a a' →
+    (∀ x ∈ Δ, ∃ A, x.2 = .vlam A) → TrExprS venv Us Δ a a' →
     hasIndOcc stats.indConsts a = false → a'.mentions (types.map (·.name)) = false
 
 theorem BlockFresh.notMentionsOK {venv₀ venv : VEnv} {types : List InductiveType}
@@ -814,7 +751,7 @@ theorem _root_.Lean4Lean.TypeChecker.MLCtx.IsTele.not_mentions {env : VEnv}
         rw [List.getElem_append_right (Nat.le_refl _)]; simp
       rw [e2]
       have := hocc _ (by rw [e1, hfind, if_pos (by simp)])
-      exact hNM hwf'.tr.wf h.vlam_entries htr this
+      exact hNM hwf'.tr.wf (fun x hx => (h.vlam_entries x hx).2) htr this
 
 /-- What `loopInd1` opened for a type. -/
 structure TyData where
@@ -831,7 +768,7 @@ structure TyData where
 def TyData.block (td : TyData) : List FVarId := td.motive :: td.major :: td.fvs.reverse
 
 def TyData.info (td : TyData) : RecInfo :=
-  ⟨.fvar td.motive, #[], #[], (td.fvs.map .fvar).toArray, .fvar td.major⟩
+  ⟨.fvar td.motive, #[], (td.fvs.map .fvar).toArray, .fvar td.major⟩
 
 /-- The parameters `base`, then the motives of `tds`, each over the parameters and the motives
 before it. -/

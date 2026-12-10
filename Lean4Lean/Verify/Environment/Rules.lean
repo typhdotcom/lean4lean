@@ -15,28 +15,6 @@ open Kernel
 
 namespace AddInductive
 
-theorem bvCtx_append_cons (xs : List VExpr) (x : VExpr) (Δ : VLCtx) :
-    bvCtx (x :: xs) ++ Δ = bvCtx xs ++ (none, .vlam x) :: Δ := by
-  simp [bvCtx]
-
-theorem bvCtx_toCtx (xs : List VExpr) (Δ : VLCtx) :
-    (bvCtx xs ++ Δ).toCtx = xs.reverse ++ Δ.toCtx := by
-  induction xs generalizing Δ with
-  | nil => rfl
-  | cons x xs ih => rw [bvCtx_append_cons, ih]; simp [VLCtx.toCtx]
-
-theorem find?_bvCtx_fvar {fv : FVarId} :
-    ∀ (xs : List VExpr) {Δ : VLCtx} {p : Nat} {A : VExpr}, Δ.find? (.inr fv) = some (.bvar p, A) →
-      ∃ A', (bvCtx xs ++ Δ).find? (.inr fv) = some (.bvar (p + xs.length), A')
-  | [], _, _, _, h => ⟨_, h⟩
-  | x :: xs, Δ, p, A, h => by
-    rw [bvCtx_append_cons]
-    have h' : VLCtx.find? ((none, .vlam x) :: Δ) (.inr fv) =
-        some (.bvar (p + 1), A.liftN 1) := by
-      simp [VLCtx.find?, VLCtx.next, h, VLocalDecl.depth, VExpr.liftN, liftVar]; omega
-    obtain ⟨A', hA'⟩ := find?_bvCtx_fvar xs h'
-    exact ⟨A', by rw [hA']; simp; omega⟩
-
 theorem _root_.Lean4Lean.TypeChecker.MLCtx.IsTele.fvars_tr_bv {env : VEnv} {Us : List Name}
     {m : TypeChecker.MLCtx} {fvs : List FVarId} {tys : List VExpr} (h : m.IsTele fvs tys)
     (hnd : fvs.Nodup) (xs : List VExpr) :
@@ -55,54 +33,6 @@ theorem _root_.Lean4Lean.TypeChecker.MLCtx.IsTele.fvars_tr_bv {env : VEnv} {Us :
   obtain ⟨A', hA'⟩ := find?_bvCtx_fvar xs (h.find?_fvar hnd hj)
   exact .fvar hA'
 
-/-- A lift of a context into another, under the same bound variables, each lifted past what the
-lift inserts. -/
-theorem _root_.Lean4Lean.VLCtx.FVLift'.bvCtx {Δ Δ' : VLCtx} {ρ : Lift}
-    (W : VLCtx.FVLift' Δ Δ' 0 ρ 0) : ∀ xs : List VExpr,
-    VLCtx.FVLift' (AddInductive.bvCtx xs ++ Δ)
-      (AddInductive.bvCtx (xs.zipIdx.map fun (A, i) => A.lift' (ρ.consN i)) ++ Δ')
-      xs.length ρ xs.length := by
-  intro xs
-  obtain ⟨L, rfl⟩ : ∃ L, xs = L.reverse := ⟨xs.reverse, by simp⟩
-  induction L with
-  | nil => simpa using W
-  | cons x L ih =>
-    rw [List.reverse_cons]
-    generalize L.reverse = xs at ih ⊢
-    have := ih.cons_bvar (.vlam x)
-    simpa [bvCtx_snoc, List.zipIdx_append, VLocalDecl.lift', VLocalDecl.depth] using this
-
-/-- Bound variables whose types a typed `lams` opens extend a well-formed context. -/
-theorem bvCtx_wf_of_lams {env : VEnv} {U : Nat} (henv : env.Ordered) :
-    ∀ (xs : List VExpr) {Δ : VLCtx} {e : VExpr}, Δ.WF env U →
-      (VExpr.lams xs e).WF env U Δ.toCtx →
-      (bvCtx xs ++ Δ).WF env U ∧ e.WF env U (bvCtx xs ++ Δ).toCtx
-  | [], _, _, hΔ, he => ⟨hΔ, he⟩
-  | x :: xs, Δ, e, hΔ, he => by
-    obtain ⟨hx, hb⟩ := VExpr.WF.lam_inv henv hΔ.toCtx he
-    rw [bvCtx_append_cons]
-    exact bvCtx_wf_of_lams henv xs (Δ := (none, .vlam x) :: Δ) ⟨hΔ, nofun, hx⟩ hb
-
-/-- Nested lambdas over binders whose types translate, each over the ones before it as bound
-variables. -/
-theorem lams_foldr_tr {env : VEnv} {Us : List Name} (henv : env.Ordered) :
-    ∀ (bs : List (Name × Expr × BinderInfo)) (xs : List VExpr) {Δ : VLCtx} {b : Expr}
-    {b' : VExpr} (hl : bs.length = xs.length),
-    (∀ i (h : i < bs.length), TrExprS env Us (bvCtx (xs.take i) ++ Δ) bs[i].2.1
-      (xs[i]'(hl ▸ h))) →
-    TrExprS env Us (bvCtx xs ++ Δ) b b' → Δ.WF env Us.length →
-    (VExpr.lams xs b').WF env Us.length Δ.toCtx →
-    TrExprS env Us Δ (bs.foldr (fun (name, ty, bi) b => .lam name ty b bi) b) (.lams xs b')
-  | [], [], _, _, _, _, _, hb, _, _ => by simpa using hb
-  | (name, ty, bi) :: bs, x :: xs, Δ, b, b', hl, hbs, hb, hΔ, hwf => by
-    obtain ⟨hx, hwf'⟩ := VExpr.WF.lam_inv henv hΔ.toCtx hwf
-    have h0 := hbs 0 (by simp)
-    simp only [List.take_zero, bvCtx_nil, List.nil_append, List.getElem_cons_zero] at h0
-    refine .lam hx h0 (lams_foldr_tr henv bs xs (by simpa using hl) (fun i h => ?_)
-      (by rw [← bvCtx_append_cons]; exact hb) ⟨hΔ, nofun, hx⟩ hwf')
-    have := hbs (i + 1) (by simp; omega)
-    simpa [List.take_succ_cons, bvCtx_append_cons] using this
-
 /-- Each argument of a typed application is typed. -/
 theorem appN_arg_wf {env : VEnv} {U : Nat} {Γ : List VExpr} (henv : env.Ordered)
     (hΓ : OnCtx Γ (env.IsType U)) {f : VExpr} {as : List VExpr} (h : (f.appN as).WF env U Γ) :
@@ -114,157 +44,181 @@ theorem appN_arg_wf {env : VEnv} {U : Nat} {Γ : List VExpr} (henv : env.Ordered
   obtain ⟨_, _, -, h2⟩ := this.app_inv henv hΓ
   exact ⟨_, h2⟩
 
-theorem _root_.List.zipIdx_take' {α} : ∀ (l : List α) (i k : Nat),
-    (l.take i).zipIdx k = (l.zipIdx k).take i
-  | [], _, _ => by simp
-  | _ :: _, 0, _ => by simp
-  | a :: l, i + 1, k => by simp [List.zipIdx_take' l i (k + 1)]
-
-theorem bvCtx_append (xs ys : List VExpr) : bvCtx (xs ++ ys) = bvCtx ys ++ bvCtx xs := by
-  simp [bvCtx]
-
-theorem bvCtx_instL (xs : List VExpr) (ls : List VLevel) (Δ : VLCtx) :
-    (bvCtx xs ++ Δ).instL ls = bvCtx (xs.map (·.instL ls)) ++ Δ.instL ls := by
-  simp [VLCtx.instL_eq_map, bvCtx, VLocalDecl.instL, Function.comp_def]
-
-theorem _root_.Lean4Lean.VLCtx.WF.append_right {env : VEnv} {U : Nat} :
-    ∀ {Δ₁ Δ₂ : VLCtx}, (Δ₁ ++ Δ₂).WF env U → Δ₂.WF env U
-  | [], _, h => h
-  | _ :: Δ₁, _, h => VLCtx.WF.append_right (Δ₁ := Δ₁) h.1
-
-theorem find?_bvCtx_bvar {Δ : VLCtx} : ∀ (xs : List VExpr) {i : Nat}, i < xs.length →
-    ∃ A, (bvCtx xs ++ Δ).find? (.inl i) = some (.bvar i, A) := by
-  intro xs
-  obtain ⟨L, rfl⟩ : ∃ L, xs = L.reverse := ⟨xs.reverse, by simp⟩
-  induction L with
-  | nil => intro i h; simp at h
-  | cons x L ih =>
-    intro i hi
-    rw [List.reverse_cons] at hi ⊢
-    generalize L.reverse = xs at ih hi ⊢
-    rw [bvCtx_snoc]
-    cases i with
-    | zero =>
-      exact ⟨(VLocalDecl.vlam x).type, by simp [VLCtx.find?, VLCtx.next, VLocalDecl.value]⟩
-    | succ i =>
-      obtain ⟨A, hA⟩ := ih (i := i) (by simp at hi; omega)
-      exact ⟨A.liftN 1, by
-        simp [VLCtx.find?, VLCtx.next, hA, VLocalDecl.depth, VExpr.liftN, liftVar]; omega⟩
-
-/-- A translation in the small context `Mk`, under bound variables, in a view `V` of the kernel's
-context that `Mk` lifts into, at the recursor's level parameters. -/
-theorem trExprS_reseat {env : VEnv} {Us : List Name} (henv : env.WF) {V : TypeChecker.MLCtx}
+/-- Translating `mapIHConclusion` when building `Expr.lam` (an inductive hypothesis value in an
+iota rule's right-hand side). -/
+theorem mapIHConclusion_tr_lam [VEnv.Injective] {env : VEnv} {Us : List Name} (henv : env.WF)
     {cT : VContext} {pre : List Name} (hpre : ∀ u ∈ pre, u ∉ cT.lparams)
-    (hUs : Us = pre ++ cT.lparams) (hle : cT.venv ≤ env) {Mk : TypeChecker.MLCtx} {ρ : Lift}
-    (W : VLCtx.FVLift' (Mk.instL (VLevel.shift pre.length cT.lparams.length)).vlctx V.vlctx 0 ρ 0)
-    (ys : List VExpr)
-    (hΔ : (bvCtx (ys.zipIdx.map fun (B, i) =>
-      (B.instL (VLevel.shift pre.length cT.lparams.length)).lift' (ρ.consN i)) ++ V.vlctx).WF
-        env Us.length)
-    {e : Expr} {e' : VExpr} (he : TrExprS cT.venv cT.lparams (bvCtx ys ++ Mk.vlctx) e e') :
-    TrExprS env Us (bvCtx (ys.zipIdx.map fun (B, i) =>
-      (B.instL (VLevel.shift pre.length cT.lparams.length)).lift' (ρ.consN i)) ++ V.vlctx) e
-      ((e'.instL (VLevel.shift pre.length cT.lparams.length)).lift' (ρ.consN ys.length)) := by
-  have h1 := he.lparams_append hpre
-  rw [bvCtx_instL, ← TypeChecker.MLCtx.vlctx_instL] at h1
-  have W' := W.bvCtx (ys.map (·.instL (VLevel.shift pre.length cT.lparams.length)))
-  rw [List.zipIdx_map, List.map_map, List.length_map] at W'
-  subst hUs
-  exact (h1.mono hle).weakFV' henv.ordered W' (by simpa [Function.comp_def] using hΔ)
-
-/-- An inductive hypothesis' value, built from the pieces `mkRecInfos` recorded, translates over a
-view `V` of the kernel's context that the small context `Mk` of the parameters and the fields
-before the recursive one lifts into, when the recursor applied to the parameters, motives and
-minor premises `rec` translates under its binders. -/
-theorem ihValue_tr {env : VEnv} {Us : List Name} (henv : env.WF) {V : TypeChecker.MLCtx}
-    (hV : V.WF env Us) {cT : VContext} {pre : List Name} (hpre : ∀ u ∈ pre, u ∉ cT.lparams)
     (hUs : Us = pre ++ cT.lparams) (hle : cT.venv ≤ env)
-    {Mk : TypeChecker.MLCtx} {fvk : FVarId} {ih : IHInfo} {ra : VRecArg}
-    (hP : IHPieces cT.venv cT.lparams Mk fvk ih ra) {ρ : Lift}
+    {stats : InductiveStats} {types : List InductiveType} {pfvs : List FVarId}
+    (hpar : stats.params.toList = pfvs.map .fvar) (hlev : stats.levels = cT.lparams.map .param)
+    (hind : stats.indConsts.toList = types.map fun T => .const T.name stats.levels)
+    (hLp : cT.lparams.Nodup)
+    {Mk : TypeChecker.MLCtx} {k₀ : Nat} (hPA : ParamsAt Mk.vlctx k₀ pfvs)
+    {V : TypeChecker.MLCtx} {ρ : Lift}
     (W : VLCtx.FVLift' (Mk.instL (VLevel.shift pre.length cT.lparams.length)).vlctx V.vlctx 0 ρ 0)
-    {p : Nat} {A : VExpr} (hk : V.vlctx.find? (.inr fvk) = some (.bvar p, A))
-    {rec : Expr} {R : VExpr}
-    (hrec : TrExprS env Us (bvCtx (ra.binders.zipIdx.map fun (B, i) =>
-      (B.instL (VLevel.shift pre.length cT.lparams.length)).lift' (ρ.consN i)) ++ V.vlctx) rec R)
-    (hwf : (VExpr.lams (ra.binders.zipIdx.map fun (B, i) =>
-        (B.instL (VLevel.shift pre.length cT.lparams.length)).lift' (ρ.consN i))
-      (.app (.appN R (ra.indices.map fun e =>
-          (e.instL (VLevel.shift pre.length cT.lparams.length)).lift' (ρ.consN ra.binders.length)))
-        (.appN (.bvar (ra.binders.length + p)) (VExpr.bvars ra.binders.length 0)))).WF
-      env Us.length V.vlctx.toCtx) :
-    TrExprS env Us V.vlctx (ih.value rec) (VExpr.lams (ra.binders.zipIdx.map fun (B, i) =>
-        (B.instL (VLevel.shift pre.length cT.lparams.length)).lift' (ρ.consN i))
-      (.app (.appN R (ra.indices.map fun e =>
-          (e.instL (VLevel.shift pre.length cT.lparams.length)).lift' (ρ.consN ra.binders.length)))
-        (.appN (.bvar (ra.binders.length + p)) (VExpr.bvars ra.binders.length 0)))) := by
-  generalize hsh : VLevel.shift pre.length cT.lparams.length = sh at *
-  generalize hxs : (ra.binders.zipIdx.map fun (B, i) => (B.instL sh).lift' (ρ.consN i)) = xs at *
-  have hxl : xs.length = ra.binders.length := by rw [← hxs]; simp
-  have hΓ := hV.tr.wf
-  obtain ⟨hΔ, hbwf⟩ := bvCtx_wf_of_lams henv.ordered xs hΓ hwf
-  have hΔt : OnCtx (bvCtx xs ++ V.vlctx).toCtx (env.IsType Us.length) := hΔ.toCtx
-  obtain ⟨F, B, hF, ha⟩ := hbwf.app_inv henv.ordered hΔt
-  have hΔ' : ∀ i ≤ ra.binders.length,
-      (bvCtx ((ra.binders.take i).zipIdx.map fun (B, i) => (B.instL sh).lift' (ρ.consN i)) ++
-        V.vlctx).WF env Us.length := by
-    intro i hi
-    have e : xs = ((ra.binders.take i).zipIdx.map fun (B, i) => (B.instL sh).lift' (ρ.consN i)) ++
-        xs.drop i := by
-      rw [List.zipIdx_take', List.map_take, hxs]; exact (List.take_append_drop i xs).symm
-    rw [e, bvCtx_append, List.append_assoc] at hΔ
-    exact hΔ.append_right
-  have hind : List.Forall₂ (TrExprS env Us (bvCtx xs ++ V.vlctx)) ih.indices.toList
-      (ra.indices.map fun e => (e.instL sh).lift' (ρ.consN ra.binders.length)) := by
-    rw [List.forall₂_map_right_iff]
-    refine Lean4Lean.List.Forall₂.imp (fun a b h => ?_) hP.indices
-    have := trExprS_reseat henv hpre hUs hle (hsh ▸ W) ra.binders
-      (by rw [hsh, hxs]; exact hΔ) h
-    rwa [hsh, hxs] at this
-  have hfun : TrExprS env Us (bvCtx xs ++ V.vlctx) (mkAppN rec ih.indices)
-      (.appN R (ra.indices.map fun e => (e.instL sh).lift' (ρ.consN ra.binders.length))) := by
-    have := TrExprS.mkAppN_of_wf henv.ordered hΔt hrec hind ⟨_, hF⟩
-    simpa using this
-  have harg : TrExprS env Us (bvCtx xs ++ V.vlctx)
-      (mkAppN ih.field ((Array.range ih.binders.size).reverse.map .bvar))
-      (.appN (.bvar (ra.binders.length + p)) (VExpr.bvars ra.binders.length 0)) := by
-    obtain ⟨A', hA'⟩ := find?_bvCtx_fvar xs hk
-    rw [hxl, Nat.add_comm] at hA'
-    have hargs : List.Forall₂ (TrExprS env Us (bvCtx xs ++ V.vlctx))
-        ((List.range ra.binders.length).reverse.map Expr.bvar) (VExpr.bvars ra.binders.length 0) := by
-      simp only [VExpr.bvars, Nat.add_zero, List.forall₂_map_left_iff, List.forall₂_map_right_iff]
-      have : ∀ L : List Nat, (∀ i ∈ L, i < ra.binders.length) → List.Forall₂
-          (fun a b => TrExprS env Us (bvCtx xs ++ V.vlctx) (.bvar a) (.bvar b)) L L := by
-        intro L hL
-        induction L with
-        | nil => exact .nil
-        | cons i L ih =>
-          obtain ⟨B, hB⟩ := find?_bvCtx_bvar (Δ := V.vlctx) xs (i := i)
-            (by rw [hxl]; exact hL i (.head _))
-          exact .cons (.bvar hB) (ih fun j hj => hL j (.tail _ hj))
-      exact this _ (by simp)
-    have := TrExprS.mkAppN_of_wf henv.ordered hΔt (.fvar hA') hargs ⟨_, ha⟩
-    have e : (Array.range ih.binders.size).reverse.map Expr.bvar =
-        ((List.range ra.binders.length).reverse.map Expr.bvar).toArray :=
-      Array.toList_inj.1 (by simp [Array.toList_range, hP.size])
-    rw [hP.field, e]; exact this
-  have hbs : ∀ i (h : i < ih.binders.toList.length), TrExprS env Us
-      (bvCtx (xs.take i) ++ V.vlctx) ih.binders.toList[i].2.1 (xs[i]'(by
-        rw [hxl, ← hP.size]; simpa using h)) := by
-    intro i hi
-    have hi' : i < ih.binders.size := by simpa using hi
-    have hib : i < ra.binders.length := hP.size ▸ hi'
-    have := trExprS_reseat henv hpre hUs hle (hsh ▸ W) (ra.binders.take i)
-      (by rw [hsh]; exact hΔ' i (Nat.le_of_lt hib)) (hP.binders i hi')
-    have e1 : xs.take i = ((ra.binders.take i).zipIdx.map fun (B, i) =>
-        (B.instL sh).lift' (ρ.consN i)) := by
-      rw [List.zipIdx_take', List.map_take, hxs]
-    have e2 : xs[i]'(by rw [hxl]; exact hib) = (ra.binders[i].instL sh).lift' (ρ.consN i) := by
-      simp [← hxs]
-    rw [hsh, List.length_take, Nat.min_eq_left (Nat.le_of_lt hib), ← e1] at this
-    simpa [e2] using this
-  have := lams_foldr_tr henv.ordered ih.binders.toList xs (by rw [hxl, ← hP.size]; simp) hbs
-    (.app hF ha hfun harg) hΓ hwf
-  simpa [IHInfo.value, Array.foldr_toList] using this
+    {fvk : FVarId} {p : Nat} {A_k : VExpr} (hk : V.vlctx.find? (.inr fvk) = some (.bvar p, A_k))
+    {j : Nat} (hj : j < types.length)
+    {mkHead : Nat → Array Expr → Expr} {headE : Expr} {headV : VExpr}
+    (hHead : ∀ args, mkHead j args = mkAppN headE args)
+    {is : List VExpr} :
+    ∀ (uiTy : Expr) (ys As : List VExpr),
+      let sh := VLevel.shift pre.length cT.lparams.length
+      let xs := (ys ++ As).zipIdx.map fun (B, i) => (B.instL sh).lift' (ρ.consN i)
+      TrExprS cT.venv cT.lparams (bvCtx ys ++ Mk.vlctx) uiTy
+        (.foralls As (.appN (.const types[j].name (VLevel.params cT.lparams.length))
+          (VExpr.bvars pfvs.length (k₀ + ys.length + As.length) ++ is))) →
+      recArgIdx? stats uiTy = some j →
+      (bvCtx (xs.take ys.length) ++ V.vlctx).WF env Us.length →
+      TrExprS env Us (bvCtx xs ++ V.vlctx) headE headV →
+      (VExpr.lams (xs.drop ys.length)
+        (.app (.appN headV (is.map fun e => (e.instL sh).lift' (ρ.consN (ys.length + As.length))))
+          (.appN (.bvar (ys.length + As.length + p)) (VExpr.bvars (ys.length + As.length) 0)))).WF
+        env Us.length (bvCtx (xs.take ys.length) ++ V.vlctx).toCtx →
+      TrExprS env Us (bvCtx (xs.take ys.length) ++ V.vlctx)
+        (mkRecInfos.mapIHConclusion stats (.fvar fvk) Expr.lam mkHead uiTy ys.length)
+        (.lams (xs.drop ys.length)
+          (.app (.appN headV (is.map fun e => (e.instL sh).lift' (ρ.consN (ys.length + As.length))))
+            (.appN (.bvar (ys.length + As.length + p)) (VExpr.bvars (ys.length + As.length) 0)))) := by
+  intro uiTy
+  induction uiTy with
+  | forallE name dom body bi _ ih =>
+    intro ys As sh xs htr hrec hΔ hHeadTr hWF
+    cases As with
+    | nil =>
+      generalize hE : VExpr.foralls [] _ = E at htr
+      cases htr
+      exfalso
+      have := congrArg VExpr.appHead hE
+      simp [VExpr.foralls, VExpr.appHead, VExpr.appHead_appN] at this
+    | cons A As' =>
+      cases htr with | forallE _ _ hdom hbody => ?_
+      have hxl : xs.length = ys.length + (As'.length + 1) := by simp [xs]
+      have hxs_drop : xs.drop ys.length =
+          ((A.instL sh).lift' (ρ.consN ys.length)) :: xs.drop (ys.length + 1) := by
+        rw [List.drop_eq_getElem_cons (by omega)]
+        congr 1
+        simp only [xs, List.getElem_map, List.getElem_zipIdx, Nat.zero_add,
+          List.getElem_append_right (Nat.le_refl _), Nat.sub_self, List.getElem_cons_zero]
+      have hxs_take : xs.take ys.length =
+          ys.zipIdx.map fun (B, i) => (B.instL sh).lift' (ρ.consN i) := by
+        rw [← List.map_take, ← List.zipIdx_take', List.take_append_of_le_length (Nat.le_refl _),
+          List.take_length]
+      have hxs_take1 : xs.take (ys.length + 1) =
+          xs.take ys.length ++ [(A.instL sh).lift' (ρ.consN ys.length)] := by
+        rw [List.take_add_one, List.getElem?_eq_getElem (by omega)]
+        simp only [Option.toList_some, xs, List.getElem_map, List.getElem_zipIdx, Nat.zero_add,
+          List.getElem_append_right (Nat.le_refl _), Nat.sub_self, List.getElem_cons_zero]
+      have hdom' : TrExprS env Us (bvCtx (xs.take ys.length) ++ V.vlctx) dom
+          ((A.instL sh).lift' (ρ.consN ys.length)) := by
+        rw [hxs_take] at hΔ ⊢
+        exact trExprS_reseat henv hpre hUs hle W ys hΔ hdom
+      rw [hxs_drop, VExpr.lams] at hWF ⊢
+      obtain ⟨hAT, hBWF⟩ := VExpr.WF.lam_inv henv.ordered hΔ.toCtx hWF
+      have hΔ' : (bvCtx (xs.take (ys.length + 1)) ++ V.vlctx).WF env Us.length := by
+        rw [hxs_take1, bvCtx_snoc, List.cons_append]
+        exact ⟨hΔ, nofun, hAT⟩
+      have hxs_eq : ((ys ++ [A]) ++ As').zipIdx.map
+          (fun (B, i) => (B.instL (VLevel.shift pre.length cT.lparams.length)).lift' (ρ.consN i)) =
+          xs := by simp [xs, sh]
+      have hbody' : TrExprS cT.venv cT.lparams (bvCtx (ys ++ [A]) ++ Mk.vlctx) body
+          (.foralls As' (.appN (.const types[j].name (VLevel.params cT.lparams.length))
+            (VExpr.bvars pfvs.length (k₀ + (ys ++ [A]).length + As'.length) ++ is))) := by
+        rw [bvCtx_snoc, List.cons_append]
+        have heq : k₀ + (ys ++ [A]).length + As'.length = k₀ + ys.length + (A :: As').length := by
+          simp; omega
+        rw [heq]; exact hbody
+      have hrec' : recArgIdx? stats body = some j := hrec
+      have hih := ih (ys ++ [A]) As' hbody' hrec'
+        (by simpa [hxs_eq] using hΔ')
+        (by simpa [hxs_eq] using hHeadTr)
+        (by
+          simp only [hxs_eq, List.length_append, List.length_singleton]
+          rw [hxs_take1, bvCtx_snoc, List.cons_append]
+          have heq : ys.length + 1 + As'.length = ys.length + (A :: As').length := by simp; omega
+          rw [heq]; exact hBWF)
+      simp only [hxs_eq, List.length_append, List.length_singleton] at hih
+      rw [hxs_take1, bvCtx_snoc, List.cons_append] at hih
+      have heq : ys.length + 1 + As'.length = ys.length + (A :: As').length := by simp; omega
+      rw [heq] at hih
+      simp only [mkRecInfos.mapIHConclusion]
+      exact .lam hAT hdom' hih
+  | _ =>
+    intro ys As sh xs htr hrec hΔ hHeadTr hWF
+    have hleaf : ∀ (t : Expr),
+        (∀ n d b bi, t ≠ .forallE n d b bi) →
+        TrExprS cT.venv cT.lparams (bvCtx ys ++ Mk.vlctx) t
+          (.foralls As (.appN (.const types[j].name (VLevel.params cT.lparams.length))
+            (VExpr.bvars pfvs.length (k₀ + ys.length + As.length) ++ is))) →
+        isValidIndApp? stats t = some j →
+        TrExprS env Us (bvCtx (xs.take ys.length) ++ V.vlctx)
+          ((mkHead (getIIndices stats t).1 (getIIndices stats t).2).app
+            (mkAppN (.fvar fvk) (Array.ofFn fun i : Fin ys.length => Expr.bvar (ys.length - 1 - i.1))))
+          (.lams (xs.drop ys.length)
+            (.app (.appN headV (is.map fun e => (e.instL sh).lift' (ρ.consN (ys.length + As.length))))
+              (.appN (.bvar (ys.length + As.length + p)) (VExpr.bvars (ys.length + As.length) 0)))) := by
+      intro t _ htr hrec
+      obtain ⟨_, hvalI⟩ := isValidIndApp?_some hrec
+      obtain ⟨is', -, hEeq, hisTr, -⟩ :=
+        validIndApp_tr_shape hLp hpar hlev hind (hPA.bvCtx ys) hvalI hj htr
+      cases As with
+      | cons A As' =>
+        exfalso
+        have := congrArg VExpr.appHead hEeq
+        simp [VExpr.foralls, VExpr.appHead, VExpr.appHead_appN] at this
+      | nil =>
+        simp only [VExpr.foralls, List.length_nil, Nat.add_zero] at hEeq hWF ⊢
+        have hisEq : is' = is := (List.append_cancel_left (VExpr.appN_const_inj hEeq)).symm
+        subst hisEq
+        have hxs_eq : xs = ys.zipIdx.map fun (B, i) => (B.instL sh).lift' (ρ.consN i) := by
+          simp [xs]
+        have hxl : xs.length = ys.length := by rw [hxs_eq]; simp
+        have htake : xs.take ys.length = xs := List.take_of_length_le (by omega)
+        have hdrop : xs.drop ys.length = [] := List.drop_eq_nil_of_le (by omega)
+        rw [htake] at hΔ
+        rw [htake, hdrop] at hWF ⊢
+        simp only [VExpr.lams] at hWF ⊢
+        have hΓ := hΔ.toCtx
+        obtain ⟨_, _, hF, ha⟩ := VExpr.WF.app_inv henv.ordered hΓ hWF
+        obtain ⟨hidx1, hidx2⟩ := getIIndices_eq hrec
+        have hpsz : stats.params.size = pfvs.length := by
+          rw [← Array.length_toList, hpar, List.length_map]
+        have hindTr : List.Forall₂ (TrExprS env Us (bvCtx xs ++ V.vlctx))
+            (getIIndices stats t).2.toList
+            (is'.map fun e => (e.instL sh).lift' (ρ.consN ys.length)) := by
+          rw [hidx2, hpsz, List.forall₂_map_right_iff]
+          refine Lean4Lean.List.Forall₂.imp (fun _ _ h => ?_) hisTr
+          rw [hxs_eq] at hΔ ⊢
+          exact trExprS_reseat henv hpre hUs hle W ys hΔ h
+        have hfun : TrExprS env Us (bvCtx xs ++ V.vlctx)
+            (mkHead (getIIndices stats t).1 (getIIndices stats t).2)
+            (.appN headV (is'.map fun e => (e.instL sh).lift' (ρ.consN ys.length))) := by
+          rw [hidx1, hHead]
+          have := TrExprS.mkAppN_of_wf henv.ordered hΓ hHeadTr hindTr ⟨_, hF⟩
+          simpa using this
+        obtain ⟨A', hA'⟩ := find?_bvCtx_fvar xs hk
+        rw [hxl, Nat.add_comm] at hA'
+        have hbvars : List.Forall₂ (TrExprS env Us (bvCtx xs ++ V.vlctx))
+            ((List.range ys.length).reverse.map Expr.bvar) (VExpr.bvars ys.length 0) := by
+          simp only [VExpr.bvars, Nat.add_zero, List.forall₂_map_left_iff, List.forall₂_map_right_iff]
+          have : ∀ L : List Nat, (∀ i ∈ L, i < ys.length) → List.Forall₂
+              (fun a b => TrExprS env Us (bvCtx xs ++ V.vlctx) (.bvar a) (.bvar b)) L L := by
+            intro L hL
+            induction L with
+            | nil => exact .nil
+            | cons i L ihL =>
+              obtain ⟨B, hB⟩ := find?_bvCtx_bvar (Δ := V.vlctx) xs (i := i)
+                (by rw [hxl]; exact hL i (.head _))
+              exact .cons (.bvar hB) (ihL fun m hm => hL m (.tail _ hm))
+          exact this _ (by simp)
+        have harg : TrExprS env Us (bvCtx xs ++ V.vlctx)
+            (mkAppN (.fvar fvk) (Array.ofFn fun i : Fin ys.length => Expr.bvar (ys.length - 1 - i.1)))
+            (.appN (.bvar (ys.length + p)) (VExpr.bvars ys.length 0)) := by
+          have h := TrExprS.mkAppN_of_wf henv.ordered hΓ (.fvar hA') hbvars ⟨_, ha⟩
+          rwa [← ofFn_bvar_toList ys.length, Array.toArray_toList] at h
+        exact .app hF ha hfun harg
+    all_goals
+      simp only [mkRecInfos.mapIHConclusion]
+      exact hleaf _ (by intro _ _ _ _ h; cases h) htr hrec
 
 /-- The iota rule's value of the inductive hypothesis for the `k`th field, of view `ra`, the
 recursor being `rc`: below the `n` parameters, `T` motives, `C` minor premises and `m` fields. -/
@@ -275,27 +229,38 @@ def ihRhs (ls : List VLevel) (n T C m k : Nat) (rc : VExpr) (ra : VRecArg) : VEx
       ra.indices.map fun e => (e.instL ls).reseat (T + C) k m 0 ra.binders.length))
     (.appN (.bvar (ra.binders.length + (m - 1 - k))) (VExpr.bvars ra.binders.length 0))
 
-/-- `ihValue_tr` for the recursor applied to the parameters, motives and minor premises, in a view
-`V` of the kernel's context holding them and the fields, into which the small context `Mf` of the
-parameters and fields lifts past the motives and minor premises. -/
-theorem ihRhs_tr {env : VEnv} {Us : List Name} (henv : env.WF) {V : TypeChecker.MLCtx}
-    (hV : V.WF env Us) {cT : VContext} {pre : List Name} (hpre : ∀ u ∈ pre, u ∉ cT.lparams)
-    (hUs : Us = pre ++ cT.lparams) (hle : cT.venv ≤ env)
+/-- `mapIHConclusion_tr_lam` for the recursor applied to the parameters, motives and minor premises,
+in a view `V` of the kernel's context holding them and the fields, into which the small context `Mf`
+of the parameters and fields lifts past the motives and minor premises. -/
+theorem ihRhs_tr [VEnv.Injective] {env : VEnv} {Us : List Name} (henv : env.WF)
+    {V : TypeChecker.MLCtx} (hV : V.WF env Us) {cT : VContext} {pre : List Name}
+    (hpre : ∀ u ∈ pre, u ∉ cT.lparams) (hUs : Us = pre ++ cT.lparams) (hle : cT.venv ≤ env)
+    {stats : InductiveStats} {types : List InductiveType}
     {pfvs motfvs minfvs fvs : List FVarId} {tys : List VExpr}
+    (hpar : stats.params.toList = pfvs.map .fvar) (hlev : stats.levels = cT.lparams.map .param)
+    (hind : stats.indConsts.toList = types.map fun T => .const T.name stats.levels)
+    (hLp : cT.lparams.Nodup)
     (hVT : V.IsTele (pfvs ++ motfvs ++ minfvs ++ fvs) tys)
     {Mf : TypeChecker.MLCtx} {ptys ftys : List VExpr}
     (hMfT : Mf.IsTele (pfvs ++ fvs) (ptys ++ ftys)) (hfl : ftys.length = fvs.length)
     (W : VLCtx.FVLift' (Mf.instL (VLevel.shift pre.length cT.lparams.length)).vlctx V.vlctx 0
       ((Lift.skipN .refl (motfvs.length + minfvs.length)).consN fvs.length) 0)
     {k : Nat} (hk : k < fvs.length) (hk' : fvs.length - k ≤ Mf.length)
-    {ih : IHInfo} {ra : VRecArg}
-    (hP : IHPieces cT.venv cT.lparams (Mf.dropN (fvs.length - k) hk') fvs[k] ih ra)
-    {name : Name} {lvls : List Level} {rc : VExpr}
+    (hPA : ParamsAt (Mf.dropN (fvs.length - k) hk').vlctx k pfvs)
+    {uiTy : Expr} {ra : VRecArg} (hj_lt : ra.typeIdx < types.length)
+    (htrUi : TrExprS cT.venv cT.lparams (Mf.dropN (fvs.length - k) hk').vlctx uiTy
+      (.foralls ra.binders (.appN (.const types[ra.typeIdx].name (VLevel.params cT.lparams.length))
+        (VExpr.bvars pfvs.length (k + ra.binders.length) ++ ra.indices))))
+    (hrecUi : recArgIdx? stats uiTy = some ra.typeIdx)
+    {mkHead : Nat → Array Expr → Expr} {name : Name} {lvls : List Level} {rc : VExpr}
+    (hHead : ∀ args, mkHead ra.typeIdx args =
+      mkAppN (mkAppN (mkAppN (mkAppN (.const name lvls) (pfvs.map .fvar).toArray)
+        (motfvs.map .fvar).toArray) (minfvs.map .fvar).toArray) args)
     (hc : ∀ Δ, TrExprS env Us Δ (.const name lvls) rc)
     (hwf : (ihRhs (VLevel.shift pre.length cT.lparams.length) pfvs.length motfvs.length
       minfvs.length fvs.length k rc ra).WF env Us.length V.vlctx.toCtx) :
-    TrExprS env Us V.vlctx (ih.value (mkAppN (mkAppN (mkAppN (.const name lvls)
-        (pfvs.map .fvar).toArray) (motfvs.map .fvar).toArray) (minfvs.map .fvar).toArray))
+    TrExprS env Us V.vlctx
+      (mkRecInfos.mapIHConclusion stats (.fvar fvs[k]) Expr.lam mkHead uiTy 0)
       (ihRhs (VLevel.shift pre.length cT.lparams.length) pfvs.length motfvs.length
         minfvs.length fvs.length k rc ra) := by
   generalize hsh : VLevel.shift pre.length cT.lparams.length = sh at *
@@ -366,10 +331,12 @@ theorem ihRhs_tr {env : VEnv} {Us : List Name} (henv : env.WF) {V : TypeChecker.
       mkAppN (.const name lvls)
         (pfvs.map Expr.fvar ++ motfvs.map Expr.fvar ++ minfvs.map Expr.fvar).toArray := by
     simp [mkAppN_append]
-  rw [hrecE]
+  rw [← hrecE] at hrec
   subst hsh
-  rw [← hxs] at hrec ⊢
-  exact ihValue_tr henv hV hpre hUs hle hP W₀ hfk hrec (by rw [← hxs] at hwf; exact hwf)
+  have hres := mapIHConclusion_tr_lam henv hpre hUs hle hpar hlev hind hLp hPA W₀ hfk hj_lt hHead
+    uiTy [] ra.binders (by simpa using htrUi) hrecUi (by simpa using hΓ)
+    (by simpa [← hxs] using hrec) (by simpa [← hxs] using hwf)
+  simpa [← hxs] using hres
 
 theorem _root_.List.Forall₂.length_flatten {R : List α → List β → Prop}
     (hR : ∀ a b, R a b → a.length = b.length) :
@@ -474,29 +441,6 @@ theorem mkLambda_nest {env : VEnv} {Us : List Name} (henv : env.WF) {lctx : Loca
     · rw [← e₂]
       simp only [List.flatten_cons, VExpr.lams_append, VExpr.foralls_append]
       exact ty₂
-
-/-- The fields the kernel opened for a minor premise are none of the minor premises, nor among the
-variables opened before the first. -/
-theorem MinorKD.fvs_fresh {kds : List MinorKD} {F : List FVarId}
-    (h : ((kds.reverse.map MinorKD.seg).flatten ++ F).Nodup) {q : Nat} (hq : q < kds.length)
-    {x : FVarId} (hx : x ∈ kds[q].fvs) : x ∉ F ∧ x ∉ kds.map (·.minor) := by
-  have hseg : x ∈ kds[q].seg := by simp [MinorKD.seg, hx]
-  have hmemL : kds[q].seg ∈ kds.reverse.map MinorKD.seg :=
-    List.mem_map.2 ⟨_, List.mem_reverse.2 (List.getElem_mem hq), rfl⟩
-  have hxf : x ∈ (kds.reverse.map MinorKD.seg).flatten := List.mem_flatten.2 ⟨_, hmemL, hseg⟩
-  obtain ⟨hnd, -, hdisj⟩ := List.nodup_append.1 h
-  refine ⟨fun hF => hdisj x hxf x hF rfl, fun hm => ?_⟩
-  obtain ⟨kd', hkd', hxe⟩ := List.mem_map.1 hm
-  obtain ⟨q', hq', rfl⟩ := List.getElem_of_mem hkd'
-  obtain ⟨hnds, hpw⟩ := (List.pairwise_flatten (R := (· ≠ ·))).1 hnd
-  rw [List.map_reverse, List.pairwise_reverse, List.pairwise_map] at hpw
-  have hmin : kds[q'].minor ∈ kds[q'].seg := by simp [MinorKD.seg]
-  rcases Nat.lt_trichotomy q q' with hlt | rfl | hlt
-  · exact List.pairwise_iff_getElem.1 hpw q q' hq hq' hlt _ hmin _ hseg hxe
-  · have := hnds _ hmemL
-    simp only [MinorKD.seg, List.pairwise_cons] at this
-    exact this.1 x (by simp [hx]) hxe
-  · exact List.pairwise_iff_getElem.1 hpw q' q hq' hq hlt _ hseg _ hmin hxe.symm
 
 theorem _root_.List.Forall₂.and_mem_right {R : α → β → Prop} :
     ∀ {l₁ : List α} {l₂ : List β}, List.Forall₂ R l₁ l₂ →

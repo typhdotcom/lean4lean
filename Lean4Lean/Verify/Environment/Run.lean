@@ -1589,15 +1589,17 @@ def recTypeExpr (lctx : LocalContext) (stats : InductiveStats) (recInfos : Array
   lctx.mkForall #[info.major] <|
   .app (mkAppN info.motive info.indices) info.major
 
-/-- The right-hand side `mkRecRules` builds for the block's `q`th constructor, from the record
-`mi` of its minor premise. -/
-def ruleRhs (lctx : LocalContext) (types : Array InductiveType) (stats : InductiveStats)
-    (lvls : List Level) (motives minors : Array Expr) (q : Nat) (mi : MinorInfo) : Expr :=
-  let v := mi.ihs.map fun ih =>
-    ih.value (mkAppN (mkAppN (mkAppN (.const (mkRecName types[ih.itIdx]!.name) lvls)
-      stats.params) motives) minors)
+/-- The right-hand side `mkRecRules` builds for the block's `q`th constructor, from the fields `bu`
+and recursive fields `u` that `loopCtorArgs` opened in `lctx`. -/
+def ruleExpr (lctx : LocalContext) (types : Array InductiveType) (stats : InductiveStats)
+    (lvls : List Level) (motives minors : Array Expr) (q : Nat)
+    (bu : Array Expr) (u : Array (Expr × Expr)) : Expr :=
+  let recApps := types.map fun indType =>
+    mkAppN (mkAppN (mkAppN (.const (mkRecName indType.name) lvls) stats.params) motives) minors
+  let v := u.map fun (ui, uiTy) =>
+    mkRecInfos.mapIHConclusion stats ui Expr.lam (mkAppN recApps[·]!) uiTy 0
   lctx.mkLambda stats.params <| lctx.mkLambda motives <| lctx.mkLambda minors <|
-    lctx.mkLambda mi.fields <| mkAppN (mkAppN minors[q]! mi.fields) v
+    lctx.mkLambda bu <| mkAppN (mkAppN minors[q]! bu) v
 
 /-- `RecursorVal.getMajorInduct`'s walk down the binders. -/
 def majorInductGo : Nat → Expr → Name
@@ -1669,21 +1671,24 @@ structure RecInfosData (c₂ : VContext) (nparams : Nat) (types : List Inductive
         TrExprS c₂.venv c₂.lparams [] D f.type ∧
         ∀ n us ax ra, D = .const n us → c₂.env.find? n = some (.axiomInfo ax) →
           f.recArg = some ra → ra.binders = []) t.ctors T.ctors) types d.types
-  /-- A record of a minor premise per constructor of each type. -/
-  infoCount : List.Forall₂ (fun (info : RecInfo) (T : VInductiveType) =>
-    info.minorInfos.size = T.ctors.length) recInfos.toList d.types
-  /-- The rule `mkRecRules` builds from the record of the `q`th constructor's minor premise
-  translates to its iota rule, in any model with the recursors. -/
-  rules : ∀ q j cv, d.ctors[q]? = some (j, cv) → ∃ mi,
-    (recInfos.toList.flatMap (·.minorInfos.toList))[q]? = some mi ∧
-    mi.fields.size = cv.fields.length ∧
-    ∀ envC envR : VEnv, c₂.venv ≤ envC → envC.WF →
-      (∀ p ∈ d.ctorConsts, envC.constants p.1 = some p.2) →
-      envC.addConstList d.recConsts = some envR → envR.WF →
-      TrExprS envR (getRecLevelParams elimLevel c₂.lparams) []
-        (ruleRhs c.lctx types.toArray stats (getRecLevels elimLevel stats.levels)
-          (recInfos.map (·.motive)) (recInfos.flatMap (·.minors)) q mi)
-        (d.iotaRule d.recLevels d.motiveLevel (VLevel.params d.recUVars) q j cv).rhs
+  /-- One `CtorData` entry per constructor of each type. -/
+  ctorDataCount : List.Forall₂ (fun (cs : Array CtorData) (T : VInductiveType) =>
+    cs.size = T.ctors.length) stats.ctors.toList d.types
+  /-- The rule `mkRecRules` builds for the `q`th constructor by walking its `CtorData` translates
+  to its iota rule, in any model with the recursors. -/
+  rules : ∀ q j cv, d.ctors[q]? = some (j, cv) → ∃ cd,
+    (stats.ctors.toList.flatMap (·.toList))[q]? = some cd ∧
+    WF c (mkRecInfos.loopCtorArgs stats cd.fields cd.type fun _ bu u => do
+      let lctx ← getLCtx
+      pure (bu.size, ruleExpr lctx types.toArray stats (getRecLevels elimLevel stats.levels)
+        (recInfos.map (·.motive)) (recInfos.flatMap (·.minors)) q bu u))
+      fun p =>
+        p.1 = cv.fields.length ∧
+        ∀ envC envR : VEnv, c₂.venv ≤ envC → envC.WF →
+          (∀ p ∈ d.ctorConsts, envC.constants p.1 = some p.2) →
+          envC.addConstList d.recConsts = some envR → envR.WF →
+          TrExprS envR (getRecLevelParams elimLevel c₂.lparams) [] p.2
+            (d.iotaRule d.recLevels d.motiveLevel (VLevel.params d.recUVars) q j cv).rhs
 
 theorem typeConsts_eq {U : Nat} {X : InductiveType → VInductiveType → Prop} :
     ∀ {types : List InductiveType} {Ts : List VInductiveType} {typeTr : List VExpr},

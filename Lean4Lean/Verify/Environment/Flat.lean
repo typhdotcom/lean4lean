@@ -114,18 +114,22 @@ theorem AddInductive.run.WF_nonPrimitive [VEnv.Injective] {env : Environment} {v
     have := TrExprS.suppIn_env c₀.envAt.tr c₀.envAt.hasPrimitives htr
     rwa [← hT.base.env, ← hT.base.lparams] at this
   refine AddInductive.WF.bind (AddInductive.checkConstructors.WF
-    (c := c.withEnv envAx venvAx wfAx hleAx) hT rfl rfl hle₀ hconst hB
+    (c := c.withEnv envAx venvAx wfAx hleAx) hT rfl rfl hle₀ hconst
     (by show c.lparams.Nodup; rw [hT.base.lparams]; exact hUs) hclosed)
-    fun _ ⟨hC, hCt⟩ => ?_
+    fun stats' ⟨hEq, hCD, hC, hCt⟩ => ?_
+  have hC := hC hB
+  obtain ⟨ctors', hctors'⟩ : ∃ ctors', stats' = { stats with ctors := ctors' } := ⟨_, hEq⟩
+  subst hctors'
+  have hT' := hT.withCtors ctors'
   have mapWFT : envTypes.constants.WF := by
     rw [hDc]; exact insertConsts_wf c.envAt.tr.map_wf hDfr hDnd
   refine AddInductive.WF.bind (AddInductive.WF.withEnvRaw
     (AddInductive.declareConstructors.WF (c := { (c.withEnv envAx venvAx wfAx hleAx).toContext with
       env := envTypes }) mapWFT)) fun envCtors hDC => ?_
-  refine AddInductive.WF.bind (AddInductive.getElimLevel.WF hT
-    (c' := c.withEnv envAx venvAx wfAx hleAx) rfl hle₀ wfAx.tr.wf hclosed hC)
+  refine AddInductive.WF.bind (AddInductive.getElimLevel.WF hT'
+    (c' := c.withEnv envAx venvAx wfAx hleAx) rfl rfl hle₀ wfAx.tr.wf hclosed hCD hC)
     fun elimLevel hE => ?_
-  refine AddInductive.WF.bind (AddInductive.isKTarget.WF hT (c' := c.withEnv envAx venvAx wfAx hleAx)
+  refine AddInductive.WF.bind (AddInductive.isKTarget.WF hT' (c' := c.withEnv envAx venvAx wfAx hleAx)
     rfl hle₀ wfAx.tr.wf hC) fun kflag hK => ?_
   have hlp : c₀.toContext.lparams = (c.withEnv envAx venvAx wfAx hleAx).lparams :=
     hT.base.lparams.symm
@@ -141,7 +145,7 @@ theorem AddInductive.run.WF_nonPrimitive [VEnv.Injective] {env : Environment} {v
     obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hmem
     rw [hfrT t ht] at hm; cases hm
   refine AddInductive.mkRecInfos.WF (c := c.withEnv envAx venvAx wfAx hleAx) (isUnsafe := isUnsafe)
-    hT rfl rfl hle₀ wfAx.tr.wf hT.base.allowPrimitive hT.base.safety hC hCt hconst hB
+    hT' rfl rfl hle₀ wfAx.tr.wf hT.base.allowPrimitive hT.base.safety hCD hC hCt hconst hB
     (hnames' ▸ hDnd) hnotDefn hclosed
     (by show c.lparams.Nodup; rw [hT.base.lparams]; exact hUs)
     (fun t ht => let ⟨ci, h1, h2⟩ := hmem ht; h2 ▸ hDd ci h1) henvB
@@ -162,7 +166,7 @@ theorem AddInductive.run.WF_nonPrimitive [VEnv.Injective] {env : Environment} {v
   refine AddInductive.WF.mono (AddInductive.declareRecursors.WF hR hR.largeElim
     hE.2 hT.base.safety (hK d hR.compat hR.elaborates) mapWFC) fun env' hRecs => ?_
   obtain ⟨recs, hRc, hRq, hRnd, hRfr, hRp, hRnames, hRmaj, hRtr⟩ := hRecs
-  exact AddInductive.assemble wf hUs hne hT hDc hDnd hDfr hDp hleAx wfAx.tr.wf hAxEq (hC d) hDC.1
+  exact AddInductive.assemble wf hUs hne hT' hDc hDnd hDfr hDp hleAx wfAx.tr.wf hAxEq (hC d) hDC.1
     hDC.2.2.1 hDC.2.2.2.1 hDC.2.2.2.2 (c₂ := c.withEnv envAx venvAx wfAx hleAx) rfl rfl hR
     (fun h => hE.1 h d hR.compat hR.elaborates)
     (fun T hT' => by rw [hT.base.venv, hT.base.lparams]; exact (hIE hB.nonPrim T hT').1)

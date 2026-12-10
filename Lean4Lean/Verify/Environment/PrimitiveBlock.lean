@@ -556,51 +556,9 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
   have hleAx : c.venv ≤ venvAx := hleT.trans hleTA
   refine AddInductive.WF.withEnv wfAx hleAx ?_
   have hle₀ : c₀.venv ≤ venvAx := hb.venv ▸ hleAx
-  refine AddInductive.WF.bind (Q := fun _ => True) (fun _ _ => trivial) fun _ _ => ?_
-  have mapWFT : envTypes.constants.WF := by
-    rw [hDc]; exact insertConsts_wf c.envAt.tr.map_wf hDfr hDnd
-  refine AddInductive.WF.bind (AddInductive.WF.withEnvRaw
-    (AddInductive.declareConstructors.WF (c := { (c.withEnv envAx venvAx wfAx hleAx).toContext with
-      env := envTypes }) mapWFT)) fun envCtors hDC => ?_
-  have hDC' : envCtors.constants = insertConsts envTypes.constants
-        ((AddInductive.ctorVals c.lparams stats.params.size [type] false).map .ctorInfo) ∧
-      envCtors.quotInit = envTypes.quotInit ∧
-      (((AddInductive.ctorVals c.lparams stats.params.size [type] false).map
-        ConstantInfo.ctorInfo).map (·.name)).Nodup ∧
-      ∀ ci ∈ (AddInductive.ctorVals c.lparams stats.params.size [type] false).map
-        ConstantInfo.ctorInfo, envTypes.constants.find? ci.name = none :=
-    ⟨hDC.1, hDC.2.1, hDC.2.2.1, hDC.2.2.2.1⟩
-  clear hDC
-  -- what `checkConstructors` establishes, in any environment with the type
   have hIT : venvT.constants type.name = some ⟨0, .sort (.succ .zero)⟩ :=
     VEnv.addConstList_constants_of_mem hT₁ (.head _)
   have hIAx : venvAx.constants type.name = some ⟨0, .sort (.succ .zero)⟩ := hleTA.1 hIT
-  have hdT : ∀ d, AddInductive.Compat c.lparams [] level false [type] stats.nindices d →
-      ∃ T, d.types = [T] ∧ T.name = type.name ∧ T.indices = [] := by
-    intro d hd
-    have hn := hd.names
-    simp only [VInductDecl.names, List.map_cons, List.map_nil] at hn
-    obtain ⟨T, hT⟩ : ∃ T, d.types = [T] := List.length_eq_one_iff.1 (by
-      simpa using congrArg List.length hn)
-    rw [hT] at hn; simp at hn
-    have hi := hd.indices 0 T (by rw [hT]; rfl)
-    rw [hni] at hi
-    exact ⟨T, hT, hn, List.eq_nil_of_length_eq_zero (Option.some.inj hi).symm⟩
-  have hchk : ∀ venv : VEnv, venv.constants type.name = some ⟨0, .sort (.succ .zero)⟩ →
-      ∀ d, AddInductive.Compat c.lparams [] level false [type] stats.nindices d →
-      ∀ (j : Nat) (t : InductiveType), [type][j]? = some t → ∀ ct ∈ t.ctors, ∀ nidx,
-        stats.nindices[j]? = some nidx → AddInductive.CtorChecked venv c.lparams d t nidx ct := by
-    intro venv hIv d hd j t hj ct hct' nidx hn
-    obtain ⟨rfl, rfl⟩ : j = 0 ∧ t = type := by
-      rcases j with _ | j
-      · exact ⟨rfl, (Option.some.inj hj).symm⟩
-      · simp at hj
-    rw [hni] at hn; obtain rfl := Option.some.inj hn
-    obtain ⟨T, hT, hTn, hTi⟩ := hdT d hd
-    rw [hcl]
-    exact AddInductive.primCtor_checked hIv (by rw [hd.uvars, hcl]; rfl) hd.params
-      (by rw [hT]; rfl) hTn (hd.nested T (by rw [hT]; exact .head _)) hTi
-      (by rw [hd.level]; exact hlev) rfl (hct ct hct')
   -- the checking environment: the type and constructors as axioms, closed
   have hcl₀ : ConstMap.Closed c.env.constants := by
     rw [hcenv]; exact TrEnv'.closed (wf.tr (safety := .unsafe)) wf.hasPrimitives
@@ -634,10 +592,69 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
       · obtain ⟨ct, hct', rfl⟩ := List.mem_map.1 hax
         simp only [beq_iff_eq]; intro he
         exact hpnd.1 (List.mem_map.2 ⟨_, hax, he.symm⟩)
-  refine AddInductive.WF.bind (AddInductive.getElimLevel.WF hT
-    (c' := c.withEnv envAx venvAx wfAx hleAx) rfl hle₀ wfAx.tr.wf hclosed (hchk venvAx hIAx))
+  have hconst₀ : ∀ (j : Nat) (t : InductiveType) (T' : VExpr), [type][j]? = some t →
+      [VExpr.sort (.succ .zero)][j]? = some T' →
+      (c.withEnv envAx venvAx wfAx hleAx).venv.constants t.name =
+        some ⟨(c.withEnv envAx venvAx wfAx hleAx).lparams.length, T'⟩ := by
+    intro j t T' hj hT'
+    obtain ⟨rfl, rfl, rfl⟩ : j = 0 ∧ t = type ∧ T' = .sort (.succ .zero) := by
+      rcases j with _ | j
+      · exact ⟨rfl, (Option.some.inj hj).symm, (Option.some.inj hT').symm⟩
+      · simp at hj
+    show venvAx.constants t.name = some ⟨c.lparams.length, .sort (.succ .zero)⟩
+    rw [hcl]; exact hIAx
+  refine AddInductive.WF.bind (AddInductive.checkConstructors.WF
+    (c := c.withEnv envAx venvAx wfAx hleAx) hT rfl rfl hle₀ hconst₀
+    (by show c.lparams.Nodup; rw [hcl]; exact .nil) hclosed)
+    fun stats' ⟨hEq, hCD, _, _⟩ => ?_
+  obtain ⟨ctors', hctors'⟩ : ∃ ctors', stats' = { stats with ctors := ctors' } := ⟨_, hEq⟩
+  subst hctors'
+  have hT' := hT.withCtors ctors'
+  have mapWFT : envTypes.constants.WF := by
+    rw [hDc]; exact insertConsts_wf c.envAt.tr.map_wf hDfr hDnd
+  refine AddInductive.WF.bind (AddInductive.WF.withEnvRaw
+    (AddInductive.declareConstructors.WF (c := { (c.withEnv envAx venvAx wfAx hleAx).toContext with
+      env := envTypes }) mapWFT)) fun envCtors hDC => ?_
+  have hDC' : envCtors.constants = insertConsts envTypes.constants
+        ((AddInductive.ctorVals c.lparams stats.params.size [type] false).map .ctorInfo) ∧
+      envCtors.quotInit = envTypes.quotInit ∧
+      (((AddInductive.ctorVals c.lparams stats.params.size [type] false).map
+        ConstantInfo.ctorInfo).map (·.name)).Nodup ∧
+      ∀ ci ∈ (AddInductive.ctorVals c.lparams stats.params.size [type] false).map
+        ConstantInfo.ctorInfo, envTypes.constants.find? ci.name = none :=
+    ⟨hDC.1, hDC.2.1, hDC.2.2.1, hDC.2.2.2.1⟩
+  clear hDC
+  -- what `checkConstructors` establishes, in any environment with the type
+  have hdT : ∀ d, AddInductive.Compat c.lparams [] level false [type] stats.nindices d →
+      ∃ T, d.types = [T] ∧ T.name = type.name ∧ T.indices = [] := by
+    intro d hd
+    have hn := hd.names
+    simp only [VInductDecl.names, List.map_cons, List.map_nil] at hn
+    obtain ⟨T, hT⟩ : ∃ T, d.types = [T] := List.length_eq_one_iff.1 (by
+      simpa using congrArg List.length hn)
+    rw [hT] at hn; simp at hn
+    have hi := hd.indices 0 T (by rw [hT]; rfl)
+    rw [hni] at hi
+    exact ⟨T, hT, hn, List.eq_nil_of_length_eq_zero (Option.some.inj hi).symm⟩
+  have hchk : ∀ venv : VEnv, venv.constants type.name = some ⟨0, .sort (.succ .zero)⟩ →
+      ∀ d, AddInductive.Compat c.lparams [] level false [type] stats.nindices d →
+      ∀ (j : Nat) (t : InductiveType), [type][j]? = some t → ∀ ct ∈ t.ctors, ∀ nidx,
+        stats.nindices[j]? = some nidx → AddInductive.CtorChecked venv c.lparams d t nidx ct := by
+    intro venv hIv d hd j t hj ct hct' nidx hn
+    obtain ⟨rfl, rfl⟩ : j = 0 ∧ t = type := by
+      rcases j with _ | j
+      · exact ⟨rfl, (Option.some.inj hj).symm⟩
+      · simp at hj
+    rw [hni] at hn; obtain rfl := Option.some.inj hn
+    obtain ⟨T, hT, hTn, hTi⟩ := hdT d hd
+    rw [hcl]
+    exact AddInductive.primCtor_checked hIv (by rw [hd.uvars, hcl]; rfl) hd.params
+      (by rw [hT]; rfl) hTn (hd.nested T (by rw [hT]; exact .head _)) hTi
+      (by rw [hd.level]; exact hlev) rfl (hct ct hct')
+  refine AddInductive.WF.bind (AddInductive.getElimLevel.WF hT'
+    (c' := c.withEnv envAx venvAx wfAx hleAx) rfl rfl hle₀ wfAx.tr.wf hclosed hCD (hchk venvAx hIAx))
     fun elimLevel hE => ?_
-  refine AddInductive.WF.bind (AddInductive.isKTarget.WF hT (c' := c.withEnv envAx venvAx wfAx hleAx)
+  refine AddInductive.WF.bind (AddInductive.isKTarget.WF hT' (c' := c.withEnv envAx venvAx wfAx hleAx)
     rfl hle₀ wfAx.tr.wf (hchk venvAx hIAx)) fun kflag hK => ?_
   have hlp : c₀.toContext.lparams = (c.withEnv envAx venvAx wfAx hleAx).lparams := hb.lparams.symm
   conv => arg 2; arg 2; intro; arg 2; rw [hlp]
@@ -737,10 +754,10 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
       rw [hcAxv, VEnv.addConstList_inducts hAx₁, VEnv.addConstList_inducts hT₁, hb.venv] at hbi
       obtain ⟨_, h⟩ := henv₀.constants_of_inducts hbi
       cases h.symm.trans (hfresh₀ type (.head _))
-    · obtain ⟨-, A, hA⟩ := hvl x hx
+    · obtain ⟨A, hA⟩ := hvl x hx
       rw [hA]; rfl
-  refine AddInductive.mkRecInfos.WF_core (c := cAx) hT hcAxm hcAxl (hcAxv ▸ hle₀)
-    (hcAxv ▸ wfAx.tr.wf) hNM (by rw [hcAxv, hcAxl]; exact hchk venvAx hIAx) hCt hconst henv₀
+  refine AddInductive.mkRecInfos.WF_core (c := cAx) hT' hcAxm hcAxl (hcAxv ▸ hle₀)
+    (hcAxv ▸ wfAx.tr.wf) hNM hCD (by rw [hcAxv, hcAxl]; exact hchk venvAx hIAx) hCt hconst henv₀
     c₀.envAt.hasPrimitives hfresh₀ (by simp) (by rw [hcAxenv]; exact hclosed)
     (by rw [hcAxl, hcl]; exact .nil) (by simpa using hdum)
     (fun t ht ct hct' hsp har => ((hnoguard ct (by simpa using hct')) ⟨hsp, har⟩).elim)
@@ -848,7 +865,7 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
     rw [hcAxl, hR.safety, show cAx.safety = c.safety by rw [← hcAx]; rfl] at this
     exact this
   obtain ⟨hdecl, hAxd, ⟨env₂, hstep⟩, -⟩ :=
-    AddInductive.assemble_step wf (List.cons_ne_nil _ _) hT
+    AddInductive.assemble_step wf (List.cons_ne_nil _ _) hT'
     hDc hDnd hDfr hleT (VEnv.WF.addConstList c.envAt.tr.wf (fun p hp => by
       simp only [List.mem_singleton] at hp; subst hp; exact ⟨_, .sort (by simp [VLevel.WF])⟩) hT₁)
     (by rw [hcl]; exact hT₁) (hchk venvT hIT d) hDC'.1 hDC'.2.2.1 hDC'.2.2.2 hcAxl hR (hcl ▸ hEl) hInd

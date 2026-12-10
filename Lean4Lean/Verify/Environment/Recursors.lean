@@ -159,6 +159,60 @@ theorem forIn_list_WF {c : VContext} {α β : Type} (I : Nat → β → Nat → 
       simpa [show k + (j + 1) = k + 1 + j by omega] using this) b' s' hb'
     simpa [show k + 1 + l.length = k + (l.length + 1) by omega] using this
 
+/-- `mkRecRules.loopU` maps `mapIHConclusion` over `u` and passes the result to `k`. -/
+theorem mkRecRules_loopU_eq (stats : InductiveStats) (recApps : Array Expr)
+    (u : Array (Expr × Expr)) (k : Array Expr → M (RecursorRule × Nat)) :
+    ∀ (n i : Nat) (v : Array Expr), i + n = u.size →
+      mkRecRules.loopU stats recApps u i v k =
+        k (v ++ (u.toList.drop i).toArray.map fun (ui, uiTy) =>
+          mkRecInfos.mapIHConclusion stats ui Expr.lam (mkAppN recApps[·]!) uiTy 0)
+  | 0, i, v, hn => by
+    unfold mkRecRules.loopU
+    rw [dif_neg (by omega), List.drop_eq_nil_of_le (by simp; omega)]
+    simp
+  | n + 1, i, v, hn => by
+    have hi : i < u.size := by omega
+    unfold mkRecRules.loopU
+    rw [dif_pos hi]
+    rcases hu : u[i] with ⟨ui, uiTy⟩
+    dsimp only
+    rw [mkRecRules_loopU_eq stats recApps u k n (i + 1) _ (by omega)]
+    congr 1
+    apply Array.toList_inj.1
+    have hdrop : u.toList.drop i = (ui, uiTy) :: u.toList.drop (i + 1) := by
+      rw [List.drop_eq_getElem_cons (by rw [Array.length_toList]; exact hi)]
+      have hget : u.toList[i]'(by rw [Array.length_toList]; exact hi) = (ui, uiTy) := by
+        simpa using hu
+      rw [hget]
+    rw [hdrop]
+    simp
+
+/-- `mkRecInfos.loopCtorArgs` commutes with `Functor.map` (post-composition with a pure function). -/
+theorem loopCtorArgs_loop_map {α β : Type} (stats : InductiveStats) (fields : Array Expr)
+    (k : Expr → Array Expr → Array (Expr × Expr) → M α) (g : α → β) :
+    ∀ fuel t bu u,
+      mkRecInfos.loopCtorArgs.loop stats fields (fun t bu u => g <$> k t bu u) t bu u fuel =
+        g <$> mkRecInfos.loopCtorArgs.loop stats fields k t bu u fuel
+  | 0, _, _, _ => by
+    unfold mkRecInfos.loopCtorArgs.loop; funext ctx; rfl
+  | fuel + 1, t, bu, u => by
+    unfold mkRecInfos.loopCtorArgs.loop
+    cases t with
+    | forallE name dom body bi =>
+      dsimp only
+      funext ctx
+      simp only [withLocalDecl, withFreshId, MonadLocalNameGenerator.withFreshId]
+      exact congrFun (loopCtorArgs_loop_map stats fields k g fuel body _ _) _
+    | _ => rfl
+
+theorem loopCtorArgs_map {α β : Type} (stats : InductiveStats) (fields : Array Expr) (t : Expr)
+    (k : Expr → Array Expr → Array (Expr × Expr) → M α) (g : α → β) :
+    mkRecInfos.loopCtorArgs stats fields t (fun t bu u => g <$> k t bu u) =
+      g <$> mkRecInfos.loopCtorArgs stats fields t k := by
+  unfold mkRecInfos.loopCtorArgs
+  funext ctx
+  exact congrFun (loopCtorArgs_loop_map stats fields k g _ t #[] #[]) ctx
+
 /-- `mkRecRules`: the rules of the `i`th recursor, one per constructor of its type, each
 translating to the iota rule in any model with the recursors. -/
 theorem mkRecRules.WF {c₂ c : VContext} {nparams : Nat} {types : List InductiveType}
@@ -166,7 +220,7 @@ theorem mkRecRules.WF {c₂ c : VContext} {nparams : Nat} {types : List Inductiv
     (hR : RecInfosData c₂ nparams types stats params level typeTr isUnsafe elimLevel recInfos c d)
     {i : Nat} (hi : i < types.length) (s : Nat) (hs : s = (d.ctors.filter (·.1 < i)).length) :
     WF c (mkRecRules types.toArray elimLevel stats i (recInfos.map (·.motive))
-      (recInfos.flatMap (·.minors)) recInfos[i]! s) fun p =>
+      (recInfos.flatMap (·.minors)) s) fun p =>
       p.2 = (d.ctors.filter (·.1 < i + 1)).length ∧
       ∀ envC envR : VEnv, c₂.venv ≤ envC → envC.WF →
         (∀ q ∈ d.ctorConsts, envC.constants q.1 = some q.2) →
@@ -177,18 +231,17 @@ theorem mkRecRules.WF {c₂ c : VContext} {nparams : Nat} {types : List Inductiv
               (d.iotaRule d.recLevels d.motiveLevel (VLevel.params d.recUVars) q j c).rhs)
           p.1 (d.ctors.zipIdx.filter (·.1.1 = i)) := by
   unfold mkRecRules
-  refine WF.stateT_bind (Q := fun p => p = (c.lctx, s)) (fun _ h => by cases h; rfl) ?_
-  rintro lctx s' ⟨⟩
   have hdlen : types.length = d.types.length :=
     Lean4Lean.List.Forall₂.length_eq hR.elaborates.types
   have hit : i < d.types.length := hdlen ▸ hi
-  have hisz : i < recInfos.size := by rw [hR.size]; exact hi
   have hTi : d.types[i]? = some d.types[i] := List.getElem?_eq_getElem hit
   obtain ⟨t, ht, -, hcts⟩ := List.Forall₂.getElem?_r hR.elaborates.types hTi
   obtain rfl : types[i] = t := Option.some.inj ((List.getElem?_eq_getElem hi).symm.trans ht)
-  have hmis : recInfos[i].minorInfos.size = d.types[i].ctors.length := by
-    have := List.Forall₂.getElem?_l (j := i) hR.infoCount (show recInfos.toList[i]? = some recInfos[i] by simp [hisz])
-    obtain ⟨T, hT, h⟩ := this
+  have hcdsz : i < stats.ctors.size := by
+    have := Lean4Lean.List.Forall₂.length_eq hR.ctorDataCount; simp at this; omega
+  have hcdi : stats.ctors[i].size = d.types[i].ctors.length := by
+    obtain ⟨T, hT, h⟩ := List.Forall₂.getElem?_l (j := i) hR.ctorDataCount
+      (List.getElem?_eq_getElem (by simpa using hcdsz) : stats.ctors.toList[i]? = some stats.ctors[i])
     rw [hTi] at hT; cases hT; exact h
   have hctl : types[i].ctors.length = d.types[i].ctors.length :=
     Lean4Lean.List.Forall₂.length_eq hcts
@@ -203,27 +256,25 @@ theorem mkRecRules.WF {c₂ c : VContext} {nparams : Nat} {types : List Inductiv
   have hpost : (d.ctors.filter (·.1 < i + 1)).length = s + d.types[i].ctors.length := by
     rw [hdc, flatCtors_filter_lt, List.take_add_one, List.getElem?_map, hTi]
     simp [flatCtors_append, hs']
-  -- the records of the minor premises, type by type
-  have hinfo : ∀ p (hp : p < d.types[i].ctors.length),
-      (recInfos.toList.flatMap (·.minorInfos.toList))[s + p]? =
-        some (recInfos[i].minorInfos[p]'(hmis ▸ hp)) := by
+  -- the `CtorData` entries, type by type
+  have hcdAt : ∀ p (hp : p < d.types[i].ctors.length),
+      (stats.ctors.toList.flatMap (·.toList))[s + p]? =
+        some (stats.ctors[i][p]'(hcdi ▸ hp)) := by
     intro p hp
-    have hL : (recInfos.toList.map (·.minorInfos.toList)).map List.length =
+    have hL : (stats.ctors.toList.map (·.toList)).map List.length =
         (d.types.map (·.ctors)).map List.length := by
-      have := List.Forall₂.map_eq (f := fun info : RecInfo => info.minorInfos.size)
-        (g := fun T : VInductiveType => T.ctors.length) hR.infoCount
+      have := List.Forall₂.map_eq (f := fun cs : Array CtorData => cs.size)
+        (g := fun T : VInductiveType => T.ctors.length) hR.ctorDataCount
       simpa [Function.comp_def] using this
-    have hs'' : s = (((recInfos.toList.map (·.minorInfos.toList)).take i).map List.length).sum := by
+    have hs'' : s = (((stats.ctors.toList.map (·.toList)).take i).map List.length).sum := by
       rw [hs', flatCtors_length, List.map_take, List.map_take, hL]
     rw [List.flatMap_def, hs'', getElem?_flatten_offset _ _ _ (by
-      simp [Array.getElem?_eq_getElem hisz, hmis, hp])]
-    simp [Array.getElem?_eq_getElem hisz]
+      simp [List.getElem?_eq_getElem (by simpa using hcdsz : i < stats.ctors.toList.length),
+        hcdi, hp])]
+    simp [List.getElem?_eq_getElem (by simpa using hcdsz : i < stats.ctors.toList.length)]
   have hget : types.toArray[i]! = types[i] := by
     rw [getElem!_pos types.toArray i (by simpa using hi)]; simp
-  have hrinfo : recInfos[i]! = recInfos[i] := getElem!_pos recInfos i hisz
-  rw [hget, hrinfo]
-  let I : Nat → Array RecursorRule × Subarray MinorInfo → Nat → Prop := fun p b st =>
-    b.2.array = recInfos[i].minorInfos ∧ b.2.start = p ∧ b.2.stop = recInfos[i].minorInfos.size ∧
+  let I : Nat → Array RecursorRule → Nat → Prop := fun p b st =>
     st = s + p ∧
     ∀ envC envR : VEnv, c₂.venv ≤ envC → envC.WF →
       (∀ q ∈ d.ctorConsts, envC.constants q.1 = some q.2) →
@@ -232,57 +283,110 @@ theorem mkRecRules.WF {c₂ c : VContext} {nparams : Nat} {types : List Inductiv
           rule.nfields = c.fields.length ∧
           TrExprS envR (getRecLevelParams elimLevel c₂.lparams) [] rule.rhs
             (d.iotaRule d.recLevels d.motiveLevel (VLevel.params d.recUVars) q j c).rhs)
-        b.1.toList ((d.ctors.zipIdx.filter (·.1.1 = i)).take p)
-  refine WF.stateT_bind (Q := fun r => I (0 + types[i].ctors.length) r.1 r.2)
-    (forIn_list_WF I types[i].ctors 0 (fun j hj b st hI => ?step) _ _ ?init) fun r st hr => ?fin
+        b.toList ((d.ctors.zipIdx.filter (·.1.1 = i)).take p)
+  refine WF.stateT_bind (Q := fun r => I types.toArray[i]!.ctors.toArray.size r.1 r.2)
+    (forIn'_range_WF I ?init (fun j hj b st hI => ?step)) fun r st hr => ?fin
   case init =>
-    exact ⟨by simp [Std.toStream], by simp [Std.toStream], by simp [Std.toStream], by simp,
-      fun _ _ _ _ _ _ _ => by simp⟩
+    exact ⟨by simp, fun _ _ _ _ _ _ _ => by simp⟩
   case step =>
-    rw [Nat.zero_add] at hI ⊢
-    obtain ⟨ha, hst, hsp, hsst, hrules⟩ := hI
+    obtain ⟨hsst, hrules⟩ := hI
+    have hj_arr : j < types.toArray[i]!.ctors.toArray.size := by
+      simpa [Membership.mem] using hj.2.1
+    have hj : j < types[i].ctors.length := by simpa [hget] using hj_arr
     have hj' : j < d.types[i].ctors.length := hctl ▸ hj
-    obtain ⟨s', hnext, ha', hs'st, hs'sp⟩ :=
-      subarray_next (s := b.2) (by rw [hst, hsp, hmis]; exact hj')
-    rw [hnext]
+    have hctor_eq : types.toArray[i]!.ctors.toArray[j]'hj_arr = types[i].ctors[j] := by
+      have h1 : types.toArray[i]!.ctors.toArray[j]? = some (types.toArray[i]!.ctors.toArray[j]'hj_arr) :=
+        Array.getElem?_eq_getElem hj_arr
+      conv at h1 => lhs; rw [hget]
+      simpa [Array.getElem?_eq_getElem (by simpa using hj : j < types[i].ctors.toArray.size)] using
+        h1.symm
     have hmem : ((i, d.types[i].ctors[j]), s + j) ∈ d.ctors.zipIdx := by
       have : ((i, d.types[i].ctors[j]), s + j) ∈ d.ctors.zipIdx.filter (·.1.1 = i) := by
         rw [hFi]; exact List.mem_map.2 ⟨(d.types[i].ctors[j], j),
           List.mem_zipIdx_iff_getElem?.2 (List.getElem?_eq_getElem hj'), rfl⟩
       exact (List.mem_filter.1 this).1
-    obtain ⟨mi, hmi, hfl, htr⟩ := hR.rules (s + j) i d.types[i].ctors[j]
+    obtain ⟨cd, hcd_eq, hcd_wf⟩ := hR.rules (s + j) i d.types[i].ctors[j]
       (List.mem_zipIdx_iff_getElem?.1 hmem)
-    rw [hinfo j hj'] at hmi
-    obtain rfl := Option.some.inj hmi
-    have hbmi : b.2.array[b.2.start]'(by rw [ha, hst]; exact hmis ▸ hj') =
-        recInfos[i].minorInfos[j]'(hmis ▸ hj') := by
-      simp only [ha, hst]
-    refine WF.stateT_bind (Q := fun p => p = (st, st)) (fun _ h => by cases h; rfl) ?_
-    rintro _ _ ⟨⟩
-    refine WF.stateT_bind (Q := fun p => p = ((), st + 1)) (fun _ h => by cases h; rfl) ?_
-    rintro _ _ ⟨⟩
-    refine WF.pure ⟨_, rfl, by rw [ha', ha], by rw [hs'st, hst], by rw [hs'sp, hsp],
-      by rw [hsst]; omega, fun envC envR h1 h2 h3 h4 h5 => ?_⟩
-    have htk : (d.ctors.zipIdx.filter (·.1.1 = i)).take (j + 1) =
-        (d.ctors.zipIdx.filter (·.1.1 = i)).take j ++ [((i, d.types[i].ctors[j]), s + j)] := by
-      rw [List.take_add_one, hFi]; simp [List.getElem?_zipIdx, List.getElem?_eq_getElem hj']
-    simp only [Array.toList_push, htk]
-    refine (Lean4Lean.List.Forall₂.append_of_left
-      (Lean4Lean.List.Forall₂.length_eq (hrules envC envR h1 h2 h3 h4 h5))).2
-      ⟨hrules envC envR h1 h2 h3 h4 h5, .cons ⟨rfl, ?_, ?_, ?_⟩ .nil⟩
-    · obtain ⟨cv, hcv, h⟩ := List.Forall₂.getElem?_l (j := j) hcts (List.getElem?_eq_getElem hj)
-      rw [List.getElem?_eq_getElem hj'] at hcv; cases hcv; exact h.1.symm
-    · simp only [hbmi]; exact hfl
-    · rw [hsst]
-      have := htr envC envR h1 h2 h3 h4 h5
-      simp only [hbmi]
-      exact this
+    rw [hcdAt j hj'] at hcd_eq
+    obtain rfl := Option.some.inj hcd_eq
+    have hcd_bang : stats.ctors[i]![j]! = stats.ctors[i][j]'(hcdi ▸ hj') := by
+      rw [getElem!_pos stats.ctors i hcdsz, getElem!_pos stats.ctors[i] j (hcdi ▸ hj')]
+    rw [hcd_bang, hsst]
+    let g : Nat × Expr → RecursorRule × Nat := fun p =>
+      ({ ctor := (types.toArray[i]!.ctors.toArray[j]'hj_arr).name, nfields := p.1, rhs := p.2 },
+        s + j + 1)
+    have hstep_eq :
+        mkRecInfos.loopCtorArgs stats (stats.ctors[i][j]'(hcdi ▸ hj')).fields
+          (stats.ctors[i][j]'(hcdi ▸ hj')).type
+          (fun _ bu u =>
+            mkRecRules.loopU stats
+              (types.toArray.map fun indType =>
+                mkAppN (mkAppN (mkAppN (.const (mkRecName indType.name)
+                  (getRecLevels elimLevel stats.levels)) stats.params)
+                  (recInfos.map (·.motive))) (recInfos.flatMap (·.minors)))
+              u 0 #[] fun v => do
+                let lctx ← getLCtx
+                let rule : RecursorRule := {
+                  ctor := (types.toArray[i]!.ctors.toArray[j]'hj_arr).name
+                  nfields := bu.size
+                  rhs := lctx.mkLambda stats.params <| lctx.mkLambda (recInfos.map (·.motive)) <|
+                    lctx.mkLambda (recInfos.flatMap (·.minors)) <| lctx.mkLambda bu <|
+                    mkAppN (mkAppN (recInfos.flatMap (·.minors))[s + j]! bu) v
+                }
+                pure (rule, s + j + 1)) =
+        g <$> mkRecInfos.loopCtorArgs stats (stats.ctors[i][j]'(hcdi ▸ hj')).fields
+          (stats.ctors[i][j]'(hcdi ▸ hj')).type (fun _ bu u => do
+            let lctx ← getLCtx
+            pure (bu.size, ruleExpr lctx types.toArray stats (getRecLevels elimLevel stats.levels)
+              (recInfos.map (·.motive)) (recInfos.flatMap (·.minors)) (s + j) bu u)) := by
+      rw [← loopCtorArgs_map]
+      congr 1
+      funext _ bu u
+      rw [mkRecRules_loopU_eq _ _ _ _ u.size 0 #[] (by simp)]
+      simp only [List.drop_zero, Array.toArray_toList, Array.empty_append]
+      funext ctx
+      rfl
+    refine WF.stateT_bind (Q := fun p => p.1.ctor = types[i].ctors[j].name ∧
+        p.1.nfields = d.types[i].ctors[j].fields.length ∧
+        p.2 = s + j + 1 ∧
+        ∀ envC envR : VEnv, c₂.venv ≤ envC → envC.WF →
+          (∀ q ∈ d.ctorConsts, envC.constants q.1 = some q.2) →
+          envC.addConstList d.recConsts = some envR → envR.WF →
+          TrExprS envR (getRecLevelParams elimLevel c₂.lparams) [] p.1.rhs
+            (d.iotaRule d.recLevels d.motiveLevel (VLevel.params d.recUVars) (s + j) i
+              d.types[i].ctors[j]).rhs) ?_ fun rule st' ⟨hctor, hnf, hst', htr⟩ => ?_
+    · show AddInductive.WF c _ _
+      rw [hstep_eq]
+      intro res hres
+      cases hx : mkRecInfos.loopCtorArgs stats (stats.ctors[i][j]'(hcdi ▸ hj')).fields
+          (stats.ctors[i][j]'(hcdi ▸ hj')).type (fun _ bu u => do
+            let lctx ← getLCtx
+            pure (bu.size, ruleExpr lctx types.toArray stats (getRecLevels elimLevel stats.levels)
+              (recInfos.map (·.motive)) (recInfos.flatMap (·.minors)) (s + j) bu u)) c.toContext with
+      | error e =>
+        change Except.map g _ = _ at hres
+        rw [hx] at hres; cases hres
+      | ok p =>
+        change Except.map g _ = _ at hres
+        rw [hx] at hres; cases hres
+        obtain ⟨hfl, htr⟩ := hcd_wf p hx
+        exact ⟨congrArg Constructor.name hctor_eq, hfl, rfl, htr⟩
+    · refine WF.pure ⟨_, rfl, by omega, fun envC envR h1 h2 h3 h4 h5 => ?_⟩
+      have htk : (d.ctors.zipIdx.filter (·.1.1 = i)).take (j + 1) =
+          (d.ctors.zipIdx.filter (·.1.1 = i)).take j ++ [((i, d.types[i].ctors[j]), s + j)] := by
+        rw [List.take_add_one, hFi]; simp [List.getElem?_zipIdx, List.getElem?_eq_getElem hj']
+      simp only [Array.toList_push, htk]
+      refine (Lean4Lean.List.Forall₂.append_of_left
+        (Lean4Lean.List.Forall₂.length_eq (hrules envC envR h1 h2 h3 h4 h5))).2
+        ⟨hrules envC envR h1 h2 h3 h4 h5, .cons ⟨rfl, ?_, hnf, htr envC envR h1 h2 h3 h4 h5⟩ .nil⟩
+      obtain ⟨cv, hcv, h⟩ := List.Forall₂.getElem?_l (j := j) hcts (List.getElem?_eq_getElem hj)
+      rw [List.getElem?_eq_getElem hj'] at hcv; cases hcv; rw [hctor]; exact h.1.symm
   case fin =>
-    rw [Nat.zero_add] at hr
-    obtain ⟨-, -, -, hst, hrules⟩ := hr
-    refine WF.pure ⟨by rw [hst, hpost, hctl], fun envC envR h1 h2 h3 h4 h5 => ?_⟩
+    obtain ⟨hst, hrules⟩ := hr
+    rw [hget] at hst hrules
+    refine WF.pure ⟨by rw [hst, hpost, List.size_toArray, hctl], fun envC envR h1 h2 h3 h4 h5 => ?_⟩
     have := hrules envC envR h1 h2 h3 h4 h5
-    rwa [List.take_of_length_le (by rw [hFi]; simp [hctl])] at this
+    rwa [List.size_toArray, List.take_of_length_le (by rw [hFi]; simp [hctl])] at this
 
 /-- `declareRecursors`: it adds one recursor per type, each translating, in any model of the
 environment with the block's types and constructors, to the spec's recursor, with its rules

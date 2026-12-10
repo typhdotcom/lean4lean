@@ -244,10 +244,11 @@ theorem sort_zero_iff [VEnv.Injective] {env : VEnv} {U : Nat} (henv : env.WF) {�
 
 /-- What `loopCtors` left of a constructor is what `Elaborates` asks of it, for any declaration
 whose types agree with `d₀`'s on names and indices. -/
-theorem CtorDone.elab [VEnv.Injective] {c : VContext} {pre : List Name} {params : List VExpr}
-    {types : List InductiveType} {d₀ d : VInductDecl} {VB : VEnv} {UB j : Nat}
-    {hj : j < types.length} {ct : Constructor} {cv : VConstructor}
-    (H : CtorDone c pre params types d₀ VB UB j hj ct cv)
+theorem CtorDone.elab [VEnv.Injective] {c : VContext} {pre : List Name} {Mp : TypeChecker.MLCtx}
+    {params : List VExpr} {types : List InductiveType} {stats : InductiveStats}
+    {d₀ d : VInductDecl} {VB : VEnv} {UB j : Nat}
+    {hj : j < types.length} {ct : Constructor} {cd : CtorData} {cv : VConstructor}
+    (H : CtorDone c pre Mp params types stats d₀ VB UB j hj ct cd cv)
     (hPT : c.venv.IsTele c.lparams.length [] params)
     (hdu : d.uvars = c.lparams.length) (hdp : d.params = params)
     (htys : ∀ (i : Nat) (T : VInductiveType), d₀.types[i]? = some T →
@@ -751,6 +752,7 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
     {stats params level typeTr} (hT : TypesData c₀ nparams types stats c₁ params level typeTr)
     (hc : c.mlctx = c₁.mlctx) (hU : c.lparams = c₁.lparams) (hle : c₀.venv ≤ c.venv)
     (henv : c.venv.WF) (hNM : NotMentionsOK c.venv c.lparams stats types) {isUnsafe : Bool}
+    (hCD : CtorDataFor c₁ c params types stats)
     (hC : ∀ d, Compat c.lparams params level isUnsafe types stats.nindices d →
       ∀ (j : Nat) (t : InductiveType), types[j]? = some t → ∀ ct ∈ t.ctors, ∀ nidx,
         stats.nindices[j]? = some nidx → CtorChecked c.venv c.lparams d t nidx ct)
@@ -1094,7 +1096,10 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
         obtain ⟨_, hc⟩ := hn
         rw [hfresh₀ t ht] at hc; cases hc
       exact ⟨(TrExprS.suppIn hwf₀ hprim₀ h2).mono hle,
-        (TrExprS.suppIn hwf₀ hprim₀ h1).mono hle⟩ }
+        (TrExprS.suppIn hwf₀ hprim₀ h1).mono hle⟩
+    ctorData := by
+      have hMp_c1 : c₁.mlctx.dropN kp hkp = Mp := hMpeq.symm.trans hMpdef
+      exact hMp_c1 ▸ hCD kp hkp pfvs hMpT' hpar }
   -- what the kernel's context keeps while the minor premises are opened
   let P (cb : VContext) : Prop := cb.venv = venvC ∧ cb.lparams = pre ++ c.lparams ∧
     cb.env = envCA ∧ cb.allowPrimitive = c.allowPrimitive ∧ ∀ (j : Nat) (td : TyData), tds[j]? = some td → ∃ t T' nidx,
@@ -1106,10 +1111,11 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
     refine ⟨hv, hl, he, ha, fun j td hj => ?_⟩
     obtain ⟨t, T', nidx, a, b, c, d⟩ := hr j td hj
     exact ⟨t, T', nidx, a, b, c, d.push⟩
-  have hPV : ∀ cb, P cb → cb.venv = venvC ∧ cb.lparams.length = (pre ++ c.lparams).length :=
-    fun cb h => ⟨h.1, by rw [h.2.1]⟩
+  have hPV : ∀ cb, P cb → cb.venv = venvC ∧ cb.lparams = pre ++ c.lparams ∧
+      cb.lparams.length = (pre ++ c.lparams).length :=
+    fun cb h => ⟨h.1, h.2.1, by rw [h.2.1]⟩
   have hI₀ : CtorsInv c X pre Mp hMp pfvs params stats types d₀ motfvs heads ml P 0
-      (tds.map TyData.info).toArray (flatCtors []) [] [] cb₁.mlctx.vlctx.fvars
+      (tds.map TyData.info).toArray (flatCtors []) []
       (motivesCtx (Mp.instL (VLevel.shift pre.length c.lparams.length)) tds) cb₁ ρp₁ ρB₁ := {
     setup := hsetup
     size := by simp [htdlen]
@@ -1125,21 +1131,48 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
     pred := ⟨hI1.venv, hlp₁, hI1.env, hI1.allowPrimitive, hI1.recs⟩
     minors := by simp [TyData.info]
     later := fun t ht _ => by simp [TyData.info]
-    minfresh := nofun
-    kdlen := rfl
-    kdmin := rfl
-    kdinfo := by simp [TyData.info]
-    kdok := fun q h1 => absurd h1 (by simp)
-    kdfvars := rfl
-    laterInfos := fun t ht _ => by simp [TyData.info]
-    infoCount := fun t ht => by simp [TyData.info, flatCtors] }
-  refine loopInd2.WF (X := X) (hMp := hMp) hNM (blockNames_contains types) hP hPV hBF hshape
-    ?fin types.length 0 [] _ [] []
+    minfresh := nofun }
+  refine loopInd2.WF (X := X) (hMp := hMp) hNM (blockNames_contains types) hP hPV hVCle hBF hshape
+    ?fin types.length 0 [] _ []
     _ cb₁ ρp₁ ρB₁ (by simp) rfl (fun _ _ h => by simp at h) hI₀
     (fun t ht _ => by simp [TyData.info])
   case fin =>
-  intro recInfos css minfvs kds Mmin cb₂ ρp₂ ρmin₂ hI₂ hcsl hcss
+  intro recInfos css minfvs Mmin cb₂ ρp₂ ρmin₂ hI₂ hcsl hcss
   obtain ⟨hv₂, hl₂, he₂, ha₂, hr₂⟩ := hI₂.pred
+  have hctorsLen : stats.ctors.size = types.length := by
+    have := List.Forall₂.length_eq hsetup.ctorData
+    simpa using this
+  have hctorsSubLen : ∀ t (ht : t < types.length), types[t].ctors.length = stats.ctors[t]!.size := by
+    intro t ht
+    have hst : t < stats.ctors.size := by omega
+    obtain ⟨p, hp, hsub⟩ := List.Forall₂.getElem?_l hsetup.ctorData
+      (List.getElem?_eq_getElem (by simpa using hst) : stats.ctors.toList[t]? = some stats.ctors[t])
+    have hp' : types.zipIdx[t]? = some (types[t], t) := by
+      simp [List.getElem?_zipIdx, List.getElem?_eq_getElem ht]
+    obtain rfl : p = (types[t], t) := Option.some.inj (hp.symm.trans hp')
+    rw [getElem!_pos stats.ctors t hst]
+    simpa using List.Forall₂.length_eq hsub
+  have hcss_ct : ∀ t (ht : t < types.length) (h' : t < css.length),
+      List.Forall₂ (fun ct cv => ∃ cd, CtorDone c pre Mp params types stats d₀ venvC
+        (pre ++ c.lparams).length t ht ct cd cv) types[t].ctors css[t] := by
+    intro t ht h'
+    have hzip := hcss t ht h'
+    have hlen : types[t].ctors.length = css[t].length := by
+      have := List.Forall₂.length_eq hzip
+      rw [List.length_zip, Array.length_toList, ← hctorsSubLen t ht, Nat.min_self] at this
+      exact this
+    refine List.forall₂_of_getElem? hlen fun k ct cv h1 h2 => ?_
+    have hk : k < types[t].ctors.length := (List.getElem?_eq_some_iff.1 h1).1
+    have hks : k < stats.ctors[t]!.toList.length := by
+      rw [Array.length_toList, ← hctorsSubLen t ht]; exact hk
+    have hkz : k < (types[t].ctors.zip stats.ctors[t]!.toList).length := by
+      rw [List.length_zip]; omega
+    obtain rfl : types[t].ctors[k] = ct :=
+      Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans h1)
+    obtain ⟨cv', h2', hcd⟩ := List.Forall₂.getElem?_l hzip (by
+      rw [List.getElem?_eq_getElem hkz, List.getElem_zip])
+    obtain rfl := Option.some.inj (h2'.symm.trans h2)
+    exact ⟨stats.ctors[t]!.toList[k], hcd⟩
   let d : VInductDecl :=
     blockDecl d₀ css (isRec types.toArray stats.indConsts) !(elimLevel matches .zero)
   have hd₀len : d₀.types.length = types.length := headTypes_length hT.typeTr_length htdlen
@@ -1192,7 +1225,7 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
       have hjc : j < css.length := (List.getElem?_eq_some_iff.1 hcs).1
       have hj : j < types.length := by omega
       obtain rfl := Option.some.inj ((List.getElem?_eq_getElem hjc).symm.trans hcs)
-      obtain ⟨ct, -, hcd⟩ := Lean4Lean.List.Forall₂.forall_exists_r (hcss j hj hjc) cv hcv
+      obtain ⟨ct, -, _, hcd⟩ := Lean4Lean.List.Forall₂.forall_exists_r (hcss_ct j hj hjc) cv hcv
       obtain ⟨_, _, _, _, -, hout⟩ := hcd
       exact hout.facts
   -- any model of the environment with the constructors extends the one they were added to
@@ -1203,8 +1236,8 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
     have hjt : j < types.length := (List.getElem?_eq_some_iff.1 hj).1
     have hjc : j < css.length := by omega
     obtain rfl : types[j] = t := Option.some.inj ((List.getElem?_eq_getElem hjt).symm.trans hj)
-    obtain ⟨cv, hcv, C', ps, Ds, idx, ⟨htr', -⟩, hout⟩ :=
-      Lean4Lean.List.Forall₂.forall_exists_l (hcss j hjt hjc) ct hct
+    obtain ⟨cv, hcv, _, C', ps, Ds, idx, ⟨htr', -⟩, hout⟩ :=
+      Lean4Lean.List.Forall₂.forall_exists_l (hcss_ct j hjt hjc) ct hct
     obtain rfl := TrExprS.unique (TrExprS.IsUnique.all _) htr₁ htr'
     have hjT := withCtors_getElem?_of (Ts := d₀.types)
       (List.getElem?_eq_getElem (by rw [hd₀len]; exact hjt)) (List.getElem?_eq_getElem hjc)
@@ -1473,7 +1506,7 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
       rw [hidx', hparArr, hminArr, hI₂.size]; simp [hmotl, hminl]; omega
     rw [hsz]
     exact hM
-  -- each constructor's rule, from what the kernel opened for its minor premise
+  -- each constructor's rule, from walking its `CtorData` with `loopCtorArgs`
   have hpre' : (elimLevel = .zero ∧ pre = []) ∨ ∃ u, elimLevel = .param u ∧ pre = [u] := by
     rcases hE with rfl | ⟨u, rfl, -⟩
     · exact .inl ⟨rfl, by simpa [getRecLevelParams] using (hrl []).symm⟩
@@ -1485,31 +1518,98 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
     · rw [if_pos (by simp [VInductDecl.LargeElim, d, blockDecl])]
       show c.lparams.length + 1 = ([u] ++ c.lparams).length
       simp
-  have hrules : ∀ q j cv, d.ctors[q]? = some (j, cv) → ∃ mi,
-      (recInfos.toList.flatMap (·.minorInfos.toList))[q]? = some mi ∧
-      mi.fields.size = cv.fields.length ∧
-      ∀ envC envR : VEnv, c.venv ≤ envC → envC.WF →
-        (∀ p ∈ d.ctorConsts, envC.constants p.1 = some p.2) →
-        envC.addConstList d.recConsts = some envR → envR.WF →
-        TrExprS envR (pre ++ c.lparams) []
-          (ruleRhs cb₂.lctx types.toArray stats (getRecLevels elimLevel stats.levels)
-            (recInfos.map (·.motive)) (recInfos.flatMap (·.minors)) q mi)
-          (d.iotaRule (VLevel.shift pre.length c.lparams.length) ml
-            (VLevel.params d.recUVars) q j cv).rhs := by
+  have hcdFlat : List.Forall₂ (fun cd (p : Nat × VConstructor) =>
+      ∃ (hj : p.1 < types.length) (ct : Constructor),
+        CtorDone c pre Mp params types stats d₀ venvC (pre ++ c.lparams).length p.1 hj ct cd p.2)
+      (stats.ctors.toList.flatMap (·.toList)) (flatCtors css) := by
+    have hblocks : List.Forall₂ (fun (cs : List CtorData) (ds : List (Nat × VConstructor)) =>
+        List.Forall₂ (fun cd (p : Nat × VConstructor) =>
+          ∃ (hj : p.1 < types.length) (ct : Constructor),
+            CtorDone c pre Mp params types stats d₀ venvC (pre ++ c.lparams).length p.1 hj ct cd p.2)
+          cs ds)
+        (stats.ctors.toList.map (·.toList)) (css.zipIdx.map fun (cs, j) => cs.map (j, ·)) := by
+      refine List.forall₂_of_getElem? (by simp [hctorsLen, hcsl]) fun t cs ds h1 h2 => ?_
+      have ht : t < types.length := by
+        have := (List.getElem?_eq_some_iff.1 h1).1; simp [hctorsLen] at this; exact this
+      have htc : t < css.length := by omega
+      have hst : t < stats.ctors.size := by omega
+      simp only [List.getElem?_map, List.getElem?_eq_getElem (by simpa using hst : t < stats.ctors.toList.length),
+        Option.map_some, Option.some.injEq] at h1
+      simp only [List.getElem?_map, List.getElem?_zipIdx, List.getElem?_eq_getElem htc,
+        Option.map_some, Option.some.injEq, Nat.zero_add] at h2
+      subst h1; subst h2
+      have hzip := hcss t ht htc
+      rw [getElem!_pos stats.ctors t hst] at hzip
+      have hlen : stats.ctors[t].toList.length = (css[t].map (t, ·)).length := by
+        have h1 := List.Forall₂.length_eq hzip
+        have h2 := hctorsSubLen t ht
+        rw [List.length_zip, Array.length_toList] at h1
+        rw [getElem!_pos stats.ctors t hst] at h2
+        simp only [List.length_map, Array.length_toList]
+        omega
+      refine List.forall₂_of_getElem? hlen fun k cd p hk1 hk2 => ?_
+      have hk : k < stats.ctors[t].toList.length := (List.getElem?_eq_some_iff.1 hk1).1
+      have hkt : k < types[t].ctors.length := by
+        have := hctorsSubLen t ht; rw [getElem!_pos stats.ctors t hst] at this; simpa using this ▸ hk
+      have hkz : k < (types[t].ctors.zip stats.ctors[t].toList).length := by
+        rw [List.length_zip]; omega
+      simp only [List.getElem?_map, Option.map_eq_some_iff] at hk2
+      obtain ⟨cv, hcv, rfl⟩ := hk2
+      obtain rfl : stats.ctors[t].toList[k] = cd :=
+        Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hk1)
+      obtain ⟨cv', hcv', hcd⟩ := List.Forall₂.getElem?_l hzip (by
+        rw [List.getElem?_eq_getElem hkz, List.getElem_zip])
+      obtain rfl := Option.some.inj (hcv'.symm.trans hcv)
+      exact ⟨ht, types[t].ctors[k], hcd⟩
+    have hflat_eq : ∀ {R : CtorData → Nat × VConstructor → Prop}
+        {l₁ : List (List CtorData)} {l₂ : List (List (Nat × VConstructor))},
+        List.Forall₂ (List.Forall₂ R) l₁ l₂ → List.Forall₂ R l₁.flatten l₂.flatten := by
+      intro R l₁ l₂ h
+      induction h with
+      | nil => exact .nil
+      | cons h1 _ ih =>
+        exact (Lean4Lean.List.Forall₂.append_of_left (Lean4Lean.List.Forall₂.length_eq h1)).2
+          ⟨h1, ih⟩
+    have h1 := hflat_eq hblocks
+    rwa [← List.flatMap_def] at h1
+  have hrules : ∀ q j cv, d.ctors[q]? = some (j, cv) → ∃ cd,
+      (stats.ctors.toList.flatMap (·.toList))[q]? = some cd ∧
+      WF cb₂ (mkRecInfos.loopCtorArgs stats cd.fields cd.type fun _ bu u => do
+        let lctx ← getLCtx
+        pure (bu.size, ruleExpr lctx types.toArray stats (getRecLevels elimLevel stats.levels)
+          (recInfos.map (·.motive)) (recInfos.flatMap (·.minors)) q bu u))
+        fun p =>
+          p.1 = cv.fields.length ∧
+          ∀ envC envR : VEnv, c.venv ≤ envC → envC.WF →
+            (∀ p ∈ d.ctorConsts, envC.constants p.1 = some p.2) →
+            envC.addConstList d.recConsts = some envR → envR.WF →
+            TrExprS envR (pre ++ c.lparams) [] p.2
+              (d.iotaRule (VLevel.shift pre.length c.lparams.length) ml
+                (VLevel.params d.recUVars) q j cv).rhs := by
     intro q j cv hq
     have hcds : (flatCtors css)[q]? = some (j, cv) := hdctors ▸ hq
     have hqc : q < (flatCtors css).length := (List.getElem?_eq_some_iff.1 hcds).1
-    have hql : q < kds.length := by rw [hI₂.kdlen]; exact hqc
-    have hok := hI₂.kdok q hql hqc
-    rw [show (flatCtors css)[q] = (j, cv) from
-      Option.some.inj ((List.getElem?_eq_getElem hqc).symm.trans hcds)] at hok
-    obtain ⟨kd, hkd⟩ : ∃ kd, kds[q] = kd := ⟨_, rfl⟩
-    rw [hkd] at hok
+    obtain ⟨cd, hcd_at, hj_lt, ct, C', ps, Ds, idx, -, hout⟩ :=
+      List.Forall₂.getElem?_r hcdFlat hcds
+    refine ⟨cd, hcd_at, ?_⟩
     have hlenp : pfvs.length = params.length := hMpT.length_eq
-    have hfl : kd.fvs.length = cv.fields.length := by
-      have := hok.tele.length_eq; simp only [List.length_append, List.length_map] at this; omega
-    refine ⟨kd.info, ?_, by simp [MinorKD.info, hfl], fun envC envR h1 h2 h3 h4 h5 => ?_⟩
-    · rw [List.flatMap_def, hI₂.kdinfo, List.getElem?_map, List.getElem?_eq_getElem hql, hkd]; rfl
+    have hcdAr : declareConstructors.arity 0 cd.type = (cv.fields.map (·.type)).length := by
+      simpa using hout.cdArity
+    have hcdTr : TrExprS c.venv c.lparams Mp.vlctx cd.type
+        (.foralls (cv.fields.map (·.type))
+          (.appN (.const types[j].name (VLevel.params c.lparams.length))
+            (VExpr.bvars params.length cv.fields.length ++ cv.indices))) := by
+      rw [hout.indices]
+      simpa [getElem!_pos types j hj_lt] using hout.cdTr
+    refine loopCtorArgs.WF hpre (hMp := hMp) hMpT hcdAr hcdTr hI₂.ext hI₂.lift hI₂.tele
+      (P := fun cb' => cb'.venv = venvC ∧ cb'.lparams = pre ++ c.lparams)
+      (fun _ _ _ _ _ _ _ h => h) (fun cb' ⟨hv', hl'⟩ => ⟨hv' ▸ hVCle, hl', hv' ▸ hVCwf⟩)
+      ⟨hv₂, hl₂⟩ ?_
+    intro t fvs ks u Mf hMf cb₃ hI hfl _
+    refine WF.bind (Q := (· = cb₃.lctx)) (fun _ h => by cases h; rfl) fun lctx hlctx => ?_
+    subst hlctx
+    refine WF.pure ⟨by simp [hfl], fun envC envR h1 h2 h3 h4 h5 => ?_⟩
+    have hfl' : fvs.length = cv.fields.length := by simpa using hfl
     -- the environment with the recursors
     have hCle := hVCC envC h1 h3
     have hRle : venvC ≤ envR := hCle.trans (VEnv.addConstList_le h4)
@@ -1525,50 +1625,135 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
       rw [hrecL.1, hrecL.2, hUV] at this
       rw [(hty.levelWF trivial).1.instL_id] at this
       rw [hUV]; exact this
-    -- the view of the kernel's context: the parameters, motives and minor premises, then the
-    -- constructor's fields
-    have hMfi : (kd.Mf.instL (VLevel.shift pre.length c.lparams.length)).WF venvC
-        (pre ++ c.lparams) := (hok.wf.lparams_append hpre).mono hVCle
-    have hMfiT : (kd.Mf.instL (VLevel.shift pre.length c.lparams.length)).IsTele (pfvs ++ kd.fvs)
-        (params.map (·.instL (VLevel.shift pre.length c.lparams.length)) ++
-          (cv.fields.map (·.type)).map (·.instL (VLevel.shift pre.length c.lparams.length))) := by
-      simpa using hok.tele.instL (VLevel.shift pre.length c.lparams.length)
-    obtain ⟨hkb, hbase⟩ := hok.base
-    have hkm : kd.fvs.length ≤ (kd.Mf.instL (VLevel.shift pre.length c.lparams.length)).length := by
-      rw [TypeChecker.MLCtx.length_instL]; exact hkb
-    have W : VLCtx.FVLift' ((kd.Mf.instL (VLevel.shift pre.length c.lparams.length)).dropN
-        kd.fvs.length hkm).vlctx Mmin.vlctx 0
-        (Lift.skipN .refl (types.length + (flatCtors css).length)) 0 := by
-      rw [TypeChecker.MLCtx.dropN_instL _ kd.Mf _ hkb hkm, hbase]; exact hI₂.lift
-    have hcb₂nd : ((kds.reverse.map MinorKD.seg).flatten ++ cb₁.mlctx.vlctx.fvars).Nodup := by
-      rw [← hI₂.kdfvars]; exact cb₂.mlctx_wf.tr.wf.fvars_nodup
-    have hfr : ∀ fv ∈ kd.fvs, fv ∉ Mmin.vlctx.fvars := by
-      intro fv hfv hmem
-      obtain ⟨hF, hM⟩ := MinorKD.fvs_fresh hcb₂nd hql (x := fv) (by rw [hkd]; exact hfv)
-      rw [hI₂.tele.fvars] at hmem
-      simp only [List.reverse_append, List.mem_append, List.mem_reverse] at hmem
-      rcases hmem with hm | hm | hm
-      · rw [← hI₂.kdmin] at hm; exact hM hm
-      · obtain ⟨td, htd, rfl⟩ := List.mem_map.1 hm
-        apply hF; rw [hI1.fvars]
-        exact List.mem_append_left _ (List.mem_flatten.2 ⟨td.block,
-          List.mem_map.2 ⟨td, List.mem_reverse.2 htd, rfl⟩, by simp [TyData.block]⟩)
-      · have hnd := hok.wf.tr.wf.fvars_nodup
-        rw [hok.tele.fvars, List.nodup_reverse] at hnd
-        exact (List.nodup_append.1 hnd).2.2 _ hm _ hfv rfl
-    obtain ⟨wfV, WV, teleV, agV, agBV⟩ := graft_spec hVCwf hMminWF hI₂.tele kd.fvs.length rfl
-      (by simp [hfl]) hMfiT hMfi hkm W hfr
-    generalize graft Mmin _ _ _ = V at wfV WV teleV agV agBV
-    have teleV' : V.IsTele (pfvs ++ motfvs ++ minfvs ++ kd.fvs)
+    -- the view `V` of `cb₃` directly from `hI.comp`
+    obtain ⟨V, ρV, hEV, WV, teleV, -, -⟩ := hI.comp
+    obtain ⟨hv₃, hl₃⟩ := hI.pred
+    have wfV : V.WF venvC (pre ++ c.lparams) := by
+      have := hEV.wf; rwa [hv₃, hl₃] at this
+    have teleV' : V.IsTele (pfvs ++ motfvs ++ minfvs ++ fvs)
         (d.recBinders (VLevel.shift pre.length c.lparams.length) ml ++
           VExpr.liftTele (d.types.length + d.ctors.length)
             (cv.fields.map (·.type.instL (VLevel.shift pre.length c.lparams.length)))) := by
       rw [← hbind, ← zipIdx_lift'_eq_liftTele, hdlen, hdctors]
-      simpa [List.map_map, Function.comp_def] using teleV
+      rw [hfl, List.take_length] at teleV
+      simpa [List.zipIdx_map, List.map_map, Function.comp_def] using teleV
     have wfVR : V.WF envR (pre ++ c.lparams) := wfV.mono hRle
     have hΓ := wfVR.tr.wf
-    have hnd : (pfvs ++ motfvs ++ minfvs ++ kd.fvs).Nodup := by
+    have hnd : (pfvs ++ motfvs ++ minfvs ++ fvs).Nodup := by
       have := wfV.tr.wf.fvars_nodup; rw [teleV'.fvars] at this; exact List.nodup_reverse.1 this
+    have hMfT : Mf.IsTele (pfvs ++ fvs) (params ++ cv.fields.map (·.type)) := by
+      have := hI.tele; rwa [hfl, List.take_length] at this
+    have hdisjF : ∀ x ∈ fvs, x ∉ pfvs := by
+      intro x hx hxp
+      have hndM := hMf.tr.wf.fvars_nodup
+      rw [hMfT.fvars, List.nodup_reverse] at hndM
+      exact (List.nodup_append.1 hndM).2.2 x hxp x hx rfl
+    -- `ks` matches `cv.recFields.map (·.1)` because both are strictly increasing with the same elements
+    have hrec_pw : (cv.recFields.map (·.1)).Pairwise (· < ·) := by
+      have hzip : ∀ (l : List VField) (n : Nat),
+          ((l.zipIdx n).filterMap fun (f, k) => f.recArg.map (k, ·)).map (·.1)
+            |>.Pairwise (· < ·) := by
+        intro l
+        induction l with
+        | nil => intro _; simp
+        | cons f l ih =>
+          intro n
+          simp only [List.zipIdx_cons, List.filterMap_cons]
+          cases h : f.recArg with
+          | none => exact ih (n + 1)
+          | some ra =>
+            simp only [Option.map_some, List.map_cons, List.pairwise_cons]
+            refine ⟨fun m hm => ?_, ih (n + 1)⟩
+            obtain ⟨⟨k', ra'⟩, hmem, rfl⟩ := List.mem_map.1 hm
+            obtain ⟨⟨f', k''⟩, hz, hopt⟩ := List.mem_filterMap.1 hmem
+            simp only [Option.map_eq_some_iff] at hopt
+            obtain ⟨_, -, hpair⟩ := hopt
+            injection hpair with hkeq _
+            subst hkeq
+            rw [List.zipIdx_eq_map_add] at hz
+            obtain ⟨⟨_, m'⟩, -, heq⟩ := List.mem_map.1 hz
+            injection heq with _ hme; omega
+      exact hzip cv.fields 0
+    have hks_eq : ks = cv.recFields.map (·.1) := by
+      have hpw_eq : ∀ {l₁ l₂ : List Nat}, l₁.Pairwise (· < ·) → l₂.Pairwise (· < ·) →
+          (∀ x, x ∈ l₁ ↔ x ∈ l₂) → l₁ = l₂ := by
+        intro l₁
+        induction l₁ with
+        | nil =>
+          intro l₂ _ _ hiff
+          cases l₂ with
+          | nil => rfl
+          | cons b l₂ => exact absurd ((hiff b).2 (.head _)) (by simp)
+        | cons a l₁ ih =>
+          intro l₂ hp1 hp2 hiff
+          cases l₂ with
+          | nil => exact absurd ((hiff a).1 (.head _)) (by simp)
+          | cons b l₂ =>
+            obtain ⟨ha, hp1'⟩ := List.pairwise_cons.1 hp1
+            obtain ⟨hb, hp2'⟩ := List.pairwise_cons.1 hp2
+            have hab : a = b := by
+              have h1 := (hiff a).1 (.head _)
+              have h2 := (hiff b).2 (.head _)
+              rcases List.mem_cons.1 h1 with rfl | h1
+              · rfl
+              · rcases List.mem_cons.1 h2 with rfl | h2
+                · rfl
+                · have := ha b h2; have := hb a h1; omega
+            subst hab
+            congr 1
+            refine ih hp1' hp2' fun x => ?_
+            have hne : x ≠ a → (x ∈ l₁ ↔ x ∈ l₂) := fun hx => by
+              have := hiff x; simpa [hx] using this
+            by_cases hx : x = a
+            · subst hx
+              exact ⟨fun h => absurd (ha x h) (Nat.lt_irrefl _),
+                fun h => absurd (hb x h) (Nat.lt_irrefl _)⟩
+            · exact hne hx
+      refine hpw_eq hI.ks_pw hrec_pw fun k => ?_
+      constructor
+      · intro hkm
+        have hkf : k < fvs.length := hI.ks_lt k hkm
+        have hkc : k < cv.fields.length := by omega
+        have hrs := (hI.ks_iff k hkf).1 hkm
+        rw [recArgIdx?_instantiateRev hpar hRS.indConsts
+          (fun x hx => hdisjF x (List.mem_of_mem_take hx))] at hrs
+        have hcdR := hout.cdRec k hkc
+        cases hra : cv.fields[k].recArg with
+        | none =>
+          rw [hra] at hcdR; rw [hcdR] at hrs; simp at hrs
+        | some ra =>
+          exact List.mem_map.2 ⟨(k, ra), List.mem_filterMap.2
+            ⟨(cv.fields[k], k), List.mem_zipIdx_iff_getElem?.2 (by simp), by simp [hra]⟩, rfl⟩
+      · intro hrm
+        obtain ⟨⟨k', ra⟩, hmem, hkeq⟩ := List.mem_map.1 hrm
+        dsimp only at hkeq; subst hkeq
+        obtain ⟨⟨f, k''⟩, hz, hopt⟩ := List.mem_filterMap.1 hmem
+        simp only [Option.map_eq_some_iff] at hopt
+        obtain ⟨ra', hra', hpair⟩ := hopt
+        injection hpair with hkeq _
+        subst hkeq
+        have hz' := List.mem_zipIdx_iff_getElem?.1 hz
+        have hkc : k'' < cv.fields.length := by
+          have := (List.getElem?_eq_some_iff.1 (by simpa using hz')).1; exact this
+        have hfeq : cv.fields[k''] = f := Option.some.inj (by
+          rw [List.getElem?_eq_getElem hkc] at hz'; simpa using hz')
+        have hcdR := hout.cdRec k'' hkc
+        rw [hfeq, hra'] at hcdR
+        rw [hI.ks_iff k'' (by omega), recArgIdx?_instantiateRev hpar hRS.indConsts
+          (fun x hx => hdisjF x (List.mem_of_mem_take hx)), hcdR.1]
+        rfl
+    have hu_rec : List.Forall₂ (fun (entry : Expr × Expr) (p : Nat × VRecArg) =>
+        RecFieldEntry c stats cd.fields (cv.fields.map (·.type)) fvs Mf p.1 entry)
+        u cv.recFields := by
+      have hflip : ∀ {α β} {R : α → β → Prop} {l₁ : List α} {l₂ : List β},
+          List.Forall₂ R l₁ l₂ → List.Forall₂ (fun b a => R a b) l₂ l₁ := by
+        intro _ _ _ _ _ h
+        induction h with
+        | nil => exact .nil
+        | cons h _ ih => exact .cons h ih
+      have h1 := hI.u_rel
+      rw [hks_eq, List.forall₂_map_left_iff] at h1
+      exact hflip h1
     -- the rule's body is typed there
     obtain ⟨-, R, Ty, -, hr, -, -, -, hRty⟩ := VInductDecl.iotaRule_bodies hRF' hmlwf hrecT
       (hdAllC ▸ hq)
@@ -1579,85 +1764,140 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
     have hn : d.params.length = pfvs.length := by rw [hlenp]; rfl
     have hTl : d.types.length = motfvs.length := by rw [hdlen, hmotl]
     have hCl : d.ctors.length = minfvs.length := by rw [hdctors, hminl]
-    rw [hn, hTl, hCl, ← hfl] at hRty
+    rw [hn, hTl, hCl, ← hfl'] at hRty
     -- which the kernel's body translates to
     have hqm : q < minfvs.length := by rw [hminl]; exact hqc
-    have hj : pfvs.length + motfvs.length + q < (pfvs ++ motfvs ++ minfvs ++ kd.fvs).length := by
+    have hj : pfvs.length + motfvs.length + q < (pfvs ++ motfvs ++ minfvs ++ fvs).length := by
       simp; omega
     have hmq := teleV'.find?_fvar hnd hj
-    have hget : (pfvs ++ motfvs ++ minfvs ++ kd.fvs)[pfvs.length + motfvs.length + q]'hj =
+    have hget : (pfvs ++ motfvs ++ minfvs ++ fvs)[pfvs.length + motfvs.length + q]'hj =
         minfvs[q] := by
       rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by simp)]
       congr 1; simp
-    have hpos : (pfvs ++ motfvs ++ minfvs ++ kd.fvs).length - 1 -
-        (pfvs.length + motfvs.length + q) = kd.fvs.length + (minfvs.length - 1 - q) := by
+    have hpos : (pfvs ++ motfvs ++ minfvs ++ fvs).length - 1 -
+        (pfvs.length + motfvs.length + q) = fvs.length + (minfvs.length - 1 - q) := by
       simp; omega
     rw [hget, hpos] at hmq
     have hall := teleV'.fvars_tr (env := envR) (Us := pre ++ c.lparams) hnd
     rw [List.map_append, List.length_append, ← VExpr.bvars_append, Nat.add_zero] at hall
     have hFs := List.Forall₂.drop_append (by simp [VExpr.bvars]) hall
+    let recApps := types.toArray.map fun indType =>
+      mkAppN (mkAppN (mkAppN (.const (mkRecName indType.name) (getRecLevels elimLevel stats.levels))
+        stats.params) (recInfos.map (·.motive))) (recInfos.flatMap (·.minors))
     have hih : List.Forall₂ (TrExprS envR (pre ++ c.lparams) V.vlctx)
-        (kd.ihs.toList.map fun ih => ih.value (mkAppN (mkAppN (mkAppN
-          (.const (mkRecName types.toArray[ih.itIdx]!.name) (getRecLevels elimLevel stats.levels))
-          (pfvs.map Expr.fvar).toArray) (motfvs.map Expr.fvar).toArray) (minfvs.map Expr.fvar).toArray))
+        (u.map fun (ui, uiTy) =>
+          mkRecInfos.mapIHConclusion stats ui Expr.lam (mkAppN recApps[·]!) uiTy 0)
         (cv.recFields.map fun (k, ra) =>
           ihRhs (VLevel.shift pre.length c.lparams.length) pfvs.length motfvs.length minfvs.length
-            kd.fvs.length k (d.recConst (VLevel.params d.recUVars) ra.typeIdx) ra) := by
+            fvs.length k (d.recConst (VLevel.params d.recUVars) ra.typeIdx) ra) := by
       rw [List.forall₂_map_left_iff, List.forall₂_map_right_iff]
-      refine Lean4Lean.List.Forall₂.imp (fun ih p h => ?_) hok.pieces.and_mem_right
+      refine Lean4Lean.List.Forall₂.imp (fun entry p h => ?_) hu_rec.and_mem_right
+      obtain ⟨ui, uiTy⟩ := entry
       obtain ⟨k, ra⟩ := p
-      obtain ⟨⟨hp, hk', hP, -⟩, hmem⟩ := h
+      obtain ⟨hre, hmem⟩ := h
+      have hkf : k < fvs.length := hre.lt
+      have hkc : k < cv.fields.length := by omega
+      have hui : ui = .fvar fvs[k] := hre.fv
+      have huiTy : uiTy = cd.fields[k]!.instantiateRev ((fvs.take k).map .fvar).toArray := hre.ndom_eq
       -- the recursor of the type the field ends in
       obtain ⟨f, hf, hra⟩ := VInductDecl.mem_recFields hmem
       obtain ⟨T, hT, -⟩ := hRF'.recArg (hdAllC ▸ List.mem_of_getElem? hq) hf hra
-      obtain ⟨t, T', td, nidx, cs, ht, -, -, -, -, rfl, -⟩ := hdty _ _ (hdAllT ▸ hT)
+      obtain ⟨t', T', td, nidx, cs, ht, -, -, -, -, rfl, -⟩ := hdty _ _ (hdAllT ▸ hT)
+      have hti_lt : ra.typeIdx < types.length := (List.getElem?_eq_some_iff.1 ht).1
+      have hti_eq : types[ra.typeIdx] = t' :=
+        Option.some.inj ((List.getElem?_eq_getElem hti_lt).symm.trans ht)
+      have hfeq : cv.fields[k] = f := Option.some.inj ((List.getElem?_eq_getElem hkc).symm.trans hf)
+      have hcdR := hout.cdRec k hkc
+      rw [hfeq, hra] at hcdR
+      obtain ⟨hrec_cd, _, htr_cd⟩ := hcdR
+      -- instantiate `htr_cd` from `bvCtx (take k) ++ Mp` to `Mk = Mf.dropN (fvs.length - k)`
+      have hk' : fvs.length - k ≤ Mf.length := by rw [hMfT.length]; simp; omega
+      have hMkT : (Mf.dropN (fvs.length - k) hk').IsTele (pfvs ++ fvs.take k)
+          (params ++ (cv.fields.take k).map (·.type)) := by
+        have h1 := hMfT
+        rw [show pfvs ++ fvs = (pfvs ++ fvs.take k) ++ fvs.drop k by simp,
+          show params ++ cv.fields.map (·.type) =
+            (params ++ (cv.fields.take k).map (·.type)) ++ (cv.fields.drop k).map (·.type) by
+            rw [List.append_assoc, ← List.map_append, List.take_append_drop]] at h1
+        obtain ⟨-, -, -, -, hT'⟩ := h1.vlctx_split (fvs.length - k) (by simp)
+          (by simp [hfl']) hk'
+        exact hT'
+      have hMkWF : (Mf.dropN (fvs.length - k) hk').WF c.venv c.lparams := hMf.dropN _ hk'
+      have hk_le : k ≤ (Mf.dropN (fvs.length - k) hk').length := by
+        rw [hMkT.length]; simp; omega
+      have hMk_drop : (Mf.dropN (fvs.length - k) hk').dropN k hk_le = Mp := by
+        obtain ⟨hb_le, hbase⟩ := hI.base
+        rw [TypeChecker.MLCtx.dropN_dropN Mf _ _ hk' hk_le (by omega)]
+        rw [TypeChecker.MLCtx.dropN_congr (show fvs.length - k + k = fvs.length by omega) _ hb_le]
+        exact hbase
+      have htrUi : TrExprS c.venv c.lparams (Mf.dropN (fvs.length - k) hk').vlctx uiTy
+          (.foralls ra.binders (.appN (.const types[ra.typeIdx].name (VLevel.params c.lparams.length))
+            (VExpr.bvars pfvs.length (k + ra.binders.length) ++ ra.indices))) := by
+        rw [huiTy]
+        refine TrExprS.instantiateTop henv.ordered k hMkT hMkWF (by simp; omega)
+          (by simp; omega) hk_le ?_
+        rw [hMk_drop, hlenp]
+        exact htr_cd
+      have hrecUi : recArgIdx? stats uiTy = some ra.typeIdx := by
+        rw [huiTy, recArgIdx?_instantiateRev hpar hRS.indConsts
+          (fun x hx => hdisjF x (List.mem_of_mem_take hx)), hrec_cd]
+      have hPA : ParamsAt (Mf.dropN (fvs.length - k) hk').vlctx k pfvs := by
+        have hndMk := hMkWF.tr.wf.fvars_nodup
+        rw [hMkT.fvars, List.nodup_reverse] at hndMk
+        intro i hi
+        have hi' : i < (pfvs ++ fvs.take k).length := by simp; omega
+        have hfv := hMkT.find?_fvar hndMk hi'
+        have hget' : (pfvs ++ fvs.take k)[i]'hi' = pfvs[i] := List.getElem_append_left hi
+        have hpos' : (pfvs ++ fvs.take k).length - 1 - i = k + (pfvs.length - 1 - i) := by
+          simp; omega
+        rw [hget', hpos'] at hfv
+        exact ⟨_, hfv⟩
+      have hHead : ∀ args, mkAppN recApps[ra.typeIdx]! args =
+          mkAppN (mkAppN (mkAppN (mkAppN (.const (mkRecName types[ra.typeIdx].name)
+            (getRecLevels elimLevel stats.levels))
+            (pfvs.map .fvar).toArray) (motfvs.map .fvar).toArray) (minfvs.map .fvar).toArray)
+            args := by
+        intro args
+        rw [getElem!_pos recApps ra.typeIdx (by simp [recApps]; exact hti_lt)]
+        simp [recApps, hparArr, hmotArr, hminArr]
       have hconst : ∀ Δ, TrExprS envR (pre ++ c.lparams) Δ
-          (.const (mkRecName types.toArray[ih.itIdx]!.name) (getRecLevels elimLevel stats.levels))
+          (.const (mkRecName types[ra.typeIdx].name) (getRecLevels elimLevel stats.levels))
           (d.recConst (VLevel.params d.recUVars) ra.typeIdx) := by
         intro Δ
         have hlv := getRecLevels_tr hRS.levels hpnd hpre'
         have hc := VEnv.addConstList_constants_of_mem h4 <| List.mem_map.2
           ⟨(_, ra.typeIdx), List.mem_zipIdx_iff_getElem?.2 hT, rfl⟩
-        rw [hP.itIdx, show types.toArray[ra.typeIdx]! = t by
-          rw [getElem!_pos types.toArray ra.typeIdx (by
-            simpa using (List.getElem?_eq_some_iff.1 ht).1)]
-          simpa using (List.getElem?_eq_some_iff.1 ht).2]
+        rw [hti_eq]
         simp only [VInductDecl.recConst]
-        rw [hUV, show mkRecName t.name = d.recName ra.typeIdx from
+        rw [hUV, show mkRecName t'.name = d.recName ra.typeIdx from
           (VInductDecl.recName_of_types (hdAllT ▸ hT)).symm]
         refine .const hc hlv ?_
         rw [Lean4Lean.List.Forall₂.length_eq (List.mapM_eq_some.1 hlv), VLevel.params_length, hUV]
       have hwf : (ihRhs (VLevel.shift pre.length c.lparams.length) pfvs.length motfvs.length
-          minfvs.length kd.fvs.length k (d.recConst (VLevel.params d.recUVars) ra.typeIdx) ra).WF
+          minfvs.length fvs.length k (d.recConst (VLevel.params d.recUVars) ra.typeIdx) ra).WF
           envR (pre ++ c.lparams).length V.vlctx.toCtx :=
         appN_arg_wf h5.ordered hΓ.toCtx ⟨_, hRty⟩ _ (List.mem_append_right _
           (List.mem_map_of_mem (f := fun (p : Nat × VRecArg) =>
             ihRhs (VLevel.shift pre.length c.lparams.length) pfvs.length motfvs.length
-              minfvs.length kd.fvs.length p.1 (d.recConst (VLevel.params d.recUVars) p.2.typeIdx)
+              minfvs.length fvs.length p.1 (d.recConst (VLevel.params d.recUVars) p.2.typeIdx)
               p.2) hmem))
-      have WV' : VLCtx.FVLift' (kd.Mf.instL (VLevel.shift pre.length c.lparams.length)).vlctx
-          V.vlctx 0 ((Lift.skipN .refl (motfvs.length + minfvs.length)).consN kd.fvs.length) 0 := by
+      have WV' : VLCtx.FVLift' (Mf.instL (VLevel.shift pre.length c.lparams.length)).vlctx
+          V.vlctx 0 ((Lift.skipN .refl (motfvs.length + minfvs.length)).consN fvs.length) 0 := by
         rw [hmotl, hminl]; exact WV
-      exact ihRhs_tr h5 wfVR hpre rfl (hVCle.trans hRle) teleV' hok.tele (by simp [hfl]) WV' hp hk'
-        hP hconst hwf
+      rw [hui]
+      exact ihRhs_tr h5 wfVR hpre rfl (hVCle.trans hRle) hpar hRS.levels hRS.indConsts hUs
+        teleV' hMfT (by simp [hfl']) WV' hkf hk' hPA hti_lt htrUi hrecUi hHead hconst hwf
     have hargs := (Lean4Lean.List.Forall₂.append_of_left (Lean4Lean.List.Forall₂.length_eq hFs)).2
       ⟨hFs, hih⟩
     have hbodyTr := TrExprS.mkAppN_of_wf h5.ordered hΓ.toCtx (.fvar hmq) hargs ⟨_, hRty⟩
-    -- abstracted over the segments the kernel opened
-    have hag : ∀ x ∈ [pfvs, motfvs, minfvs, kd.fvs].flatten,
-        (cb₂.lctx.find? x).map LocalDecl.erase = (V.lctx.find? x).map LocalDecl.erase := by
+    -- abstracted over the segments in `cb₃`
+    have hag : ∀ x ∈ [pfvs, motfvs, minfvs, fvs].flatten,
+        (cb₃.lctx.find? x).map LocalDecl.erase = (V.lctx.find? x).map LocalDecl.erase := by
       intro x hx
-      simp only [List.flatten_cons, List.flatten_nil, List.append_nil, List.mem_append] at hx
-      have hM (hxM : x ∈ Mmin.vlctx.fvars) : (cb₂.lctx.find? x).map LocalDecl.erase =
-          (V.lctx.find? x).map LocalDecl.erase := by
-        rw [agBV x hxM]; exact hI₂.ext.lctx x hxM
-      rcases hx with hx | hx | hx | hx
-      · exact hM (by rw [hI₂.tele.fvars]; simp [hx])
-      · exact hM (by rw [hI₂.tele.fvars]; simp [hx])
-      · exact hM (by rw [hI₂.tele.fvars]; simp [hx])
-      · rw [agV x hx, TypeChecker.MLCtx.lctx_instL]
-        exact hok.agree x (by rw [hok.tele.fvars]; simp [hx])
-    have hT0 : V.IsTele [pfvs, motfvs, minfvs, kd.fvs].flatten
+      refine hEV.lctx x ?_
+      rw [teleV'.fvars, List.mem_reverse]
+      simpa [List.append_assoc] using hx
+    have hT0 : V.IsTele [pfvs, motfvs, minfvs, fvs].flatten
         [params.map (·.instL (VLevel.shift pre.length c.lparams.length)),
           d.motiveTypes (VLevel.shift pre.length c.lparams.length) ml,
           d.minorTypes (VLevel.shift pre.length c.lparams.length),
@@ -1665,8 +1905,8 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
             (cv.fields.map (·.type.instL (VLevel.shift pre.length c.lparams.length)))].flatten := by
       simpa [VInductDecl.recBinders, List.append_assoc, show d.params = params from rfl]
         using teleV'
-    obtain ⟨hkall, trAll, -⟩ := mkLambda_nest h5 (lctx := cb₂.lctx)
-      [pfvs, motfvs, minfvs, kd.fvs]
+    obtain ⟨hkall, trAll, -⟩ := mkLambda_nest h5 (lctx := cb₃.lctx)
+      [pfvs, motfvs, minfvs, fvs]
       [params.map (·.instL (VLevel.shift pre.length c.lparams.length)),
         d.motiveTypes (VLevel.shift pre.length c.lparams.length) ml,
         d.minorTypes (VLevel.shift pre.length c.lparams.length),
@@ -1674,12 +1914,12 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
           (cv.fields.map (·.type.instL (VLevel.shift pre.length c.lparams.length)))]
       (Bfvs := []) (Btys := []) wfVR (by simpa using hT0)
       (.cons (by simp [hlenp]) <| .cons (by simp [VInductDecl.motiveTypes, hdAllT, hmotl, hdlen]) <|
-        .cons (by simp [VInductDecl.minorTypes, hdAllC, hminl, hdctors]) <| .cons (by simp [hfl]) .nil)
+        .cons (by simp [VInductDecl.minorTypes, hdAllC, hminl, hdctors]) <| .cons (by simp [hfl']) .nil)
       hag hbodyTr hRty
     obtain ⟨hk0, h0⟩ := hT0.dropN_all
     rw [TypeChecker.MLCtx.dropN_congr hT0.length_eq hkall hk0, h0] at trAll
     -- which is what the kernel built
-    rw [iotaRule_rhs, hdAllT, hdAllC, hn, hTl, hCl, ← hfl]
+    rw [iotaRule_rhs, hdAllT, hdAllC, hn, hTl, hCl, ← hfl']
     rw [hTl, hCl] at trAll
     simp only [List.flatten_cons, List.flatten_nil, List.append_nil, ← List.append_assoc] at trAll
     rw [show d.recBinders (VLevel.shift pre.length c.lparams.length) ml =
@@ -1689,11 +1929,11 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
     have hmin : (minfvs.map Expr.fvar).toArray[q]! = .fvar minfvs[q] := by
       rw [getElem!_pos _ q (by simpa using hqm)]; simp
     simp only [List.foldr_cons, List.foldr_nil] at trAll
-    have harr : ∀ (l : List Expr) (a : Array IHInfo) (g : IHInfo → Expr),
-        (l ++ a.toList.map g).toArray = l.toArray ++ a.map g := fun l a g =>
+    have harr : ∀ (l : List Expr) (a : List (Expr × Expr)) (g : Expr × Expr → Expr),
+        (l ++ a.map g).toArray = l.toArray ++ a.toArray.map g := fun l a g =>
       Array.toList_inj.1 (by simp)
     simp only [harr] at trAll
-    simpa [ruleRhs, hparArr, hmotArr, hminArr, MinorKD.info, hmin, mkAppN_append] using trAll
+    simpa [ruleExpr, recApps, hparArr, hmotArr, hminArr, hmin, mkAppN_append] using trAll
   have hnotDefnC : ∀ t ∈ types, ∀ v, c.env.find? t.name ≠ some (.defnInfo v) := by
     intro t ht v hv
     by_cases hX : X t.name
@@ -1715,7 +1955,8 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
         have hjc : j < css.length := by omega
         obtain rfl := Option.some.inj ((List.getElem?_eq_getElem hjc).symm.trans hcs)
         obtain rfl : types[j] = t := Option.some.inj ((List.getElem?_eq_getElem hj).symm.trans h1)
-        refine ⟨rfl, Lean4Lean.List.Forall₂.imp (fun ct cv hcd => ?_) (hcss j hj hjc)⟩
+        refine ⟨rfl, Lean4Lean.List.Forall₂.imp (fun ct cv hcd => ?_) (hcss_ct j hj hjc)⟩
+        obtain ⟨_, hcd⟩ := hcd
         obtain ⟨h1, h2, ps, Ds, h3, h4, h5, h6, h8, h7, h9⟩ := hcd.elab hPT rfl rfl htys
           (hdlen.trans hd₀len.symm) hnotDefnC
         refine ⟨h1, h2, ps, Ds, by rw [h3, hT.nparams], h4, ?_, h6, h8, h7,
@@ -1728,8 +1969,8 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
       have hjc : j < css.length := by omega
       obtain rfl := Option.some.inj ((List.getElem?_eq_getElem hjc).symm.trans hcs)
       obtain rfl : types[j] = t := Option.some.inj ((List.getElem?_eq_getElem hj).symm.trans h1)
-      refine Lean4Lean.List.Forall₂.imp (fun ct cv hcd => ?_) (hcss j hj hjc)
-      obtain ⟨_, _, _, _, -, hout⟩ := hcd
+      refine Lean4Lean.List.Forall₂.imp (fun ct cv hcd => ?_) (hcss_ct j hj hjc)
+      obtain ⟨_, _, _, _, _, -, hout⟩ := hcd
       exact hout.first (by rw [show params = [] from hn0]; rfl)
     uvars := rfl
     params := rfl
@@ -1753,7 +1994,7 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
       have hjc : j < css.length := by omega
       obtain rfl := Option.some.inj ((List.getElem?_eq_getElem hjc).symm.trans hcs)
       obtain rfl : types[j] = t := Option.some.inj ((List.getElem?_eq_getElem hjt).symm.trans h1)
-      obtain ⟨ct, hct, hcd⟩ := Lean4Lean.List.Forall₂.forall_exists_r (hcss j hjt hjc) cv hcv
+      obtain ⟨ct, hct, _, hcd⟩ := Lean4Lean.List.Forall₂.forall_exists_r (hcss_ct j hjt hjc) cv hcv
       obtain ⟨C', ps, Ds, idx, ⟨htr, -⟩, hout⟩ := hcd
       refine hout.recFree ?_ f hf
       rw [headTypes_names hT.typeTr_length htdlen]
@@ -1795,11 +2036,18 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
         Array.toList_flatMap, List.flatMap_def, hI₂.minors]
       simp [hI₂.minlen]
     major := fun i T info hT hinfo => (hrecTy i T info hT hinfo).2
-    infoCount := List.forall₂_of_getElem? (by simp [hI₂.size, hdlen]) fun t info T h1 h2 => by
-      obtain ⟨T₀, cs, -, hcs, rfl⟩ := withCtors_getElem? h2
-      have ht : t < recInfos.size := by simpa using (List.getElem?_eq_some_iff.1 h1).1
-      obtain rfl : recInfos[t] = info := by simpa [Array.getElem?_eq_getElem ht] using h1
-      rw [hI₂.infoCount t ht, flatCtors_filter_length, hcs]; rfl
+    ctorDataCount := List.forall₂_of_getElem? (by simp [hctorsLen, hdlen]) fun t cs T h1 h2 => by
+      obtain ⟨T₀, cs', -, hcs, rfl⟩ := withCtors_getElem? h2
+      have ht : t < types.length := by
+        have := (List.getElem?_eq_some_iff.1 h1).1; simp [hctorsLen] at this; exact this
+      have htc : t < css.length := by omega
+      have hst : t < stats.ctors.size := by omega
+      obtain rfl : stats.ctors[t] = cs := by simpa [Array.getElem?_eq_getElem hst] using h1
+      obtain rfl : css[t] = cs' := Option.some.inj ((List.getElem?_eq_getElem htc).symm.trans hcs)
+      have h1 := List.Forall₂.length_eq (hcss_ct t ht htc)
+      have h2 := hctorsSubLen t ht
+      rw [getElem!_pos stats.ctors t hst] at h2
+      dsimp only; omega
     rules := fun q j cv hq => by rw [hrl, hrecL.1, hrecL.2]; exact hrules q j cv hq }
   refine H recInfos cb₂ d hR fun hSE T hT => ?_
   obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT
@@ -1818,6 +2066,7 @@ theorem mkRecInfos.WF [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : Nat} 
     (hc : c.mlctx = c₁.mlctx) (hU : c.lparams = c₁.lparams) (hle : c₀.venv ≤ c.venv)
     (henv : c.venv.WF) {isUnsafe : Bool}
     (hp : c.allowPrimitive = false) (hsafety : c.safety = inductSafety isUnsafe)
+    (hCD : CtorDataFor c₁ c params types stats)
     (hC : ∀ d, Compat c.lparams params level isUnsafe types stats.nindices d →
       ∀ (j : Nat) (t : InductiveType), types[j]? = some t → ∀ ct ∈ t.ctors, ∀ nidx,
         stats.nindices[j]? = some nidx → CtorChecked c.venv c.lparams d t nidx ct)
@@ -1910,7 +2159,7 @@ theorem mkRecInfos.WF [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : Nat} 
     obtain rfl := TrExprS.unique (TrExprS.IsUnique.all _) htr htr₁
     exact hmem
   refine mkRecInfos.WF_core hT hc hU hle henv
-    (hB.notMentionsOK (by have := hT.indConsts; rwa [List.take_length] at this)) hC hCt hconst hB.wf₀ hB.prim₀ hB.fresh hnames
+    (hB.notMentionsOK (by have := hT.indConsts; rwa [List.take_length] at this)) hCD hC hCt hconst hB.wf₀ hB.prim₀ hB.fresh hnames
     hclosed hUs hdummy (fun _ _ _ _ _ _ t ht => hB.nonPrim t ht)
     (fun _ _ _ _ _ _ n ci h hn => henvB n ci h hn) (fun _ l hl => ?_) hVC (VEnv.addConstList_le hadd)
     (X := (· ∈ (types.flatMap (·.ctors)).map (·.name))) hXenv (fun n v hv hX => ?_)
