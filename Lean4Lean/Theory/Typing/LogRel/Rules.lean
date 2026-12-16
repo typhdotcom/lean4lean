@@ -166,7 +166,7 @@ theorem WF.rule_shape {env : VEnv} (henv : env.WF) {df : VDefEq} (h : env.defeqs
   | @iota s d t _ _ hdf =>
     simp only [VInductDecl.iotaRules, List.mem_map] at hdf
     obtain ⟨⟨⟨j, c⟩, q⟩, -, rfl⟩ := hdf
-    simp only [VInductDecl.iotaRule, VInductDecl.recConst, VInductDecl.ctorAppAt] at hls ⊢
+    simp only [VInductDecl.iotaRule, VInductDecl.recConst, VInductDecl.ctorAppAt, List.getOpt_eq_getElem?] at hls ⊢
     obtain ⟨lsC, psC, hC⟩ := ((d.allTypes[j]?).getD default).ctorApp_const c d.recLevels
       (VExpr.bvars d.params.length (d.allTypes.length + d.allCtors.length + c.fields.length))
       (VExpr.bvars c.fields.length 0)

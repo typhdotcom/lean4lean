@@ -358,8 +358,9 @@ theorem IndSpec.of_wf (hwf : LModel.env.WF) {s d t T} (hs : LModel.env.inducts s
 
 theorem IndFacts.of_wf (hwf : LModel.env.WF) : IndFacts :=
   ⟨IndSpec.of_wf hwf, fun hΓ hs ht hc hf hls hlen hls' heq hA hI hA' hI' W hS he hP =>
-    VEnv.projType_congr henv hΓ hs ht hc (VEnv.WF.projFacts hwf hs ht hc) hls hlen hls' heq hA hI
-      hA' hI' W hS he hf hP⟩
+    VEnv.projType_congr henv hΓ hs (by rw [List.getOpt_eq_getElem?]; exact ht) hc
+      (VEnv.WF.projFacts hwf hs (by rw [List.getOpt_eq_getElem?]; exact ht) hc) hls hlen hls' heq
+      hA hI hA' hI' W hS he (by rw [List.getOpt_eq_getElem?]; exact hf) hP⟩
 
 /-- **Projection types along a chain**, discharged: the chain is sound, so the two inductive
 applications have equivalent levels and related arguments (`indLabel_of_soundEq`), and the

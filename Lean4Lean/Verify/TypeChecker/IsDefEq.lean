@@ -351,7 +351,8 @@ theorem tryEtaStructCore.WF [VEnv.Injective] {c : VContext} {s : VState}
   have WP := c.Ewf.projArgs hΓ hs ht hls hlen hA hI hx₁'
   simp only [List.append_nil, hi, List.map_nil] at WP
   obtain ⟨_, hS⟩ := hx₁'.isType c.Ewf.ordered hΓ
-  have hPF := c.Ewf.projFacts hs ht hc
+  have ht' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hPF := c.Ewf.projFacts hs ht' hc
   -- the structure's sort
   have hlev : u' ≈ d.level.inst ls := by
     obtain ⟨-, -, -, -, -, -, T', hT', hname⟩ := c.Ewf.inducts hs
@@ -386,8 +387,8 @@ theorem tryEtaStructCore.WF [VEnv.Injective] {c : VContext} {s : VState}
       rw [← congrFun hlev ns]
       exact ofLevel_isNeverZero hu' h1 ns
     | true =>
-      exact ⟨fun f hf => hlv j (Nat.le_refl _) rfl f hf,
-        fun j' hj' f hf => .inl (hlv j' (Nat.le_of_lt hj') rfl f hf)⟩
+      exact ⟨fun f hf => hlv j (Nat.le_refl _) rfl f (by rwa [← List.getOpt_eq_getElem?]),
+        fun j' hj' f hf => .inl (hlv j' (Nat.le_of_lt hj') rfl f (by rwa [← List.getOpt_eq_getElem?]))⟩
   refine (RecM.WF.forIn'_range
     (Inv := fun a st _ => st = (none, ()) ∧ ∀ j, fInfo.numParams + j < a → P j)
     (Done := fun st _ => st.1 = some false ∨ (st.1 = none ∧ ∀ j < c'.fields.length, P j))
@@ -427,8 +428,8 @@ theorem tryEtaStructCore.WF [VEnv.Injective] {c : VContext} {s : VState}
         · obtain rfl : j' = j := by omega
           cases hf.symm.trans hf'; exact hlv hm
       have hP := hPA j hj hlv'
-      have hPC := (VEnv.projCongr c.Ewf.ordered hΓ hs ht hc hPF hls hlen hA hI hA hI WP hS hx₁' j f
-        hf hP).2
+      have hPC := (VEnv.projCongr c.Ewf.ordered hΓ hs ht' hc hPF hls hlen hA hI hA hI WP hS hx₁' j f
+        (by rwa [List.getOpt_eq_getElem?]) hP).2
       refine (isDefEq.WF (.proj he₁ ⟨_, hPC⟩) harg).bind fun b _ _ hb => ?_
       split
       · refine .pure ⟨fun b' e => ?_, nofun⟩

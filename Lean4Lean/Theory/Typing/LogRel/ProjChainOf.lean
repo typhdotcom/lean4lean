@@ -189,15 +189,17 @@ theorem projChain_of (henvW : env.WF)
   have W := hSRp.substEq hOnP
   have Wl := hSRp.left.substEq hOnP
   -- the earlier projections at both sides are the same terms, typed at the left side
-  have hF := henvW.projFacts hs ht hc
-  have W2 := VEnv.keptSubstEq hF hls W hf hP fun j _ fj hfj hPj =>
-    (VEnv.projCongr henvW.ordered hΓ hs ht hc hF hls hlen hA hI hA hI Wl hX he j fj hfj hPj).2
-  obtain ⟨hFt, hFk⟩ := hF.fields k f hf
+  have ht' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hf' : List.getOpt c.fields k = some f := by rwa [List.getOpt_eq_getElem?]
+  have hF := henvW.projFacts hs ht' hc
+  have W2 := VEnv.keptSubstEq hF hls W hf' hP fun j _ fj hfj hPj =>
+    (VEnv.projCongr henvW.ordered hΓ hs ht' hc hF hls hlen hA hI hA hI Wl hX he j fj hfj hPj).2
+  obtain ⟨hFt, hFk⟩ := hF.fields k f hf'
   have hΓk := hFt.onCtx (by simpa using hF.params.onCtx trivial)
   have H := VEnv.IsDefEq.instL_r henvW.ordered hΓk hls hls' heq hFk
   simp only [List.map_append, List.map_reverse] at H
   have H := VEnv.IsDefEq.substDF henvW.ordered W2.wf hΓ W2 H
-  rw [← VEnv.projType_eq hf, ← VEnv.projType_eq hf] at H
+  rw [← VEnv.projType_eq hf', ← VEnv.projType_eq hf'] at H
   exact .base H
 
 /-- Chain inversion at projections holds in every well-formed environment whose adequacy cases

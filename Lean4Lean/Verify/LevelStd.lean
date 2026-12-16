@@ -522,7 +522,7 @@ theorem eval_ofLevel (h : VLevel.ofLevel Us l = some l') :
   | param n =>
     simp [VLevel.ofLevel] at h
     obtain ⟨hidx, rfl⟩ := h
-    simp [VLevel.eval, eval]
+    simp [VLevel.eval, eval, List.getOr_eq_getD]
   | mvar n => simp [VLevel.ofLevel] at h
 
 theorem isEquiv_wf (h : isEquiv u v)

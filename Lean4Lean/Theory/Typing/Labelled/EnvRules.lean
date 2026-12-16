@@ -211,14 +211,16 @@ theorem WF'.soundOn_of_rules {ds : List VDecl} {env : VEnv} (h : WF' ds env) (U 
 theorem projIotaSound : ProjIotaSound := by
   intro ds env h U Γ s d t T c k f fs a ls As I hΓ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 _
   letI := chainModel h U
-  exact (VEnv.IsDefEq.projIota h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 |>.soundOn
+  exact (VEnv.IsDefEq.projIota h1 (by rwa [List.getOpt_eq_getElem?]) h3
+    (by rwa [List.getOpt_eq_getElem?]) (by rwa [List.getOpt_eq_getElem?])
+    h6 h7 h8 h9 h10 h11 h12 h13 h14 |>.soundOn
     (h.soundOn_of_rules hq U) (VEnv.WF.ordered ⟨_, h⟩) hΓ hΓ).eq
 
 /-- **`projEta` is sound at every chain's model.** -/
 theorem projEtaSound : ProjEtaSound := by
   intro ds env h U Γ s d t T c ls As e u hΓ h1 h2 h3 h4 h5 h6 h7 h8 h9 _ _ he hr _ _ _ _
   letI := chainModel h U
-  exact (VEnv.IsDefEq.projEta h1 h2 h3 h4 h5 h6 h7 h8 h9 he hr |>.soundOn
+  exact (VEnv.IsDefEq.projEta h1 (by rwa [List.getOpt_eq_getElem?]) h3 h4 h5 h6 h7 h8 h9 he hr |>.soundOn
     (h.soundOn_of_rules hq U) (VEnv.WF.ordered ⟨_, h⟩) hΓ hΓ).eq
 
 end

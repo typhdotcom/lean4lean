@@ -918,7 +918,7 @@ theorem iotaRuleA_instL (hTj : d.allTypes[j]? = some Tj) {n : VNested} (hn : Tj.
     rw [← List.append_assoc (bvars d.allTypes.length _), VExpr.bvars_append,
       ← List.append_assoc, VExpr.bvars_append, ← Nat.add_assoc]
   refine ⟨?_, ?_, ?_⟩ <;>
-  simp [hd, e1, VInductDecl.iotaRule, VInductDecl.ctorAppAt, hTj, VInductiveType.ctorApp, hn, iotaCtx,
+  simp [hd, e1, VInductDecl.iotaRule, VInductDecl.ctorAppAt, List.getOpt_eq_getElem?, hTj, VInductiveType.ctorApp, hn, iotaCtx,
     instL_lams, instL_foralls, instL_appN, VExpr.instL, VLevel.inst_map_id hlen, iotaArgsA,
     iotaTyA, iotaMajorA, iotaHeadArgs, headLvls, headPs, instL_bvars, instL_subst,
     VExpr.Subst.consList_instL, instL_instL, VLevel.inst_inst, Function.comp_def,

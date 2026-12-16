@@ -1367,7 +1367,7 @@ theorem only_ctorAppAt (d : VInductDecl) (j c) :
     (d.only j c).ctorAppAt = d.ctorAppAt := by
   funext j' c' ls ps fs
   have := only_allTypes_getElem? d j c j'
-  simp only [ctorAppAt]
+  simp only [ctorAppAt, List.getOpt_eq_getElem?]
   cases h1 : (d.only j c).allTypes[j']? <;> cases h2 : d.allTypes[j']? <;>
     rw [h1, h2] at this <;> simp at this <;>
     first | rfl | (simp only [Option.getD_some]; unfold VInductiveType.ctorApp; rw [this.2.2])
@@ -1375,7 +1375,7 @@ theorem only_ctorAppAt (d : VInductDecl) (j c) :
 theorem ctorAppAt_of_none {d : VInductDecl} {j : Nat} {T : VInductiveType}
     (h : d.allTypes[j]? = some T) (hno : T.nested = none) (c ls ps fs) :
     d.ctorAppAt j c ls ps fs = .appN (.const c.name ls) (ps ++ fs) := by
-  simp [ctorAppAt, h, VInductiveType.ctorApp_of_none hno]
+  simp [ctorAppAt, List.getOpt_eq_getElem?, h, VInductiveType.ctorApp_of_none hno]
 
 theorem recName_of_types {d : VInductDecl} {t : Nat} {T : VInductiveType}
     (h : d.types[t]? = some T) : d.recName t = Lean.mkRecName T.name := by
@@ -1386,7 +1386,7 @@ constant applied to the parameters and fields. -/
 theorem ctorAppAt_flat {d : VInductDecl} (hno : ∀ T ∈ d.allTypes, T.nested = none) (j c ls ps fs) :
     d.ctorAppAt j c ls ps fs = .appN (.const c.name ls) (ps ++ fs) := by
   cases h : d.allTypes[j]? with
-  | none => simp [ctorAppAt, h, VInductiveType.ctorApp]; rfl
+  | none => simp [ctorAppAt, List.getOpt_eq_getElem?, h, VInductiveType.ctorApp]; rfl
   | some T => exact ctorAppAt_of_none h (hno T (List.mem_of_getElem? h)) c ls ps fs
 
 /-- The facts the recursor is built from, for a block without nested occurrences, from their

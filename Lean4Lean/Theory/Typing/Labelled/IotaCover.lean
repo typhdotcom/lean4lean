@@ -169,7 +169,7 @@ theorem WF'.iota_classify {ds : List VDecl} {env : VEnv} (h : WF' ds env) (U : N
     · have hnz : ¬f.level ≈ .zero := fun e => by
         have := VLevel.inst_congr_l (ls := d.recLevels.map (·.inst ls)) e
         rw [VLevel.isZero_iff.2 this] at h0; cases h0
-      obtain ⟨i, hi'⟩ := idxOfBVar_of_mem (hfk k f hf hnz)
+      obtain ⟨i, hi'⟩ := idxOfBVar_of_mem (hfk k f (by rwa [List.getOpt_eq_getElem?]) hnz)
       obtain ⟨u, D⟩ := fieldKind_of_block hdW hT (VEnv.WF.ordered ⟨_, hTc⟩)
         (WF.typingInv_of_rules hq ⟨_, hTc⟩) hj (by rw [hc]; simp) hf hi'
       exact .inr ⟨i, u, hi', D.mono hleT⟩

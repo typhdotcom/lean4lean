@@ -433,12 +433,12 @@ theorem replaceConst_projType {c : VConstructor}
     (ls : List VLevel) (s : Name) (k : Nat) (As : List VExpr) (e : VExpr) :
     (c.projType ls s k As e).replaceConst F =
       c.projType ls s k (As.map (·.replaceConst F)) (e.replaceConst F) := by
-  have hX : (((c.fields[k]?.map VField.type).getD default).instL ls).replaceConst F =
-      ((c.fields[k]?.map VField.type).getD default).instL ls := by
+  have hX : (((List.getOpt c.fields k |>.map VField.type).getD default).instL ls).replaceConst F =
+      ((List.getOpt c.fields k |>.map VField.type).getD default).instL ls := by
     rw [replaceConst_instL]; congr 1
-    cases h : c.fields[k]? with
+    cases h : List.getOpt c.fields k with
     | none => rfl
-    | some f => exact replaceConst_of_constsSat (hc f (List.mem_of_getElem? h))
+    | some f => exact replaceConst_of_constsSat (hc f (List.mem_of_getOpt h))
   simp only [VConstructor.projType, replaceConst_subst hF, hX, replaceConst_consList,
     List.map_append, replaceConst_projs]
   rfl
@@ -504,21 +504,21 @@ theorem IsDefEq.replaceConst {F : Name → Option VExpr} {E₁ E₀ : VEnv} (H�
       replaceConst_of_constsSat ht]
     exact .extra h1' h2 h3
   | projDF h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 _ _ h13 _ ih1 ih2 ih3 =>
-    obtain ⟨hs, hcs⟩ := hS.block _ _ _ _ h1 h2
+    obtain ⟨hs, hcs⟩ := hS.block _ _ _ _ h1 (List.getOpt_eq_getElem? .. ▸ h2)
     have hc := (hcs _ h3).2
     simp only [replaceConst_appN, VExpr.replaceConst, hs, replaceConst_projType hF hc,
       List.map_append] at ih1 ih2 ih3 ⊢
     exact .projDF (hS.inducts _ _ h1) h2 h3 h4 h5 h6 (by simpa using h7) (by simpa using h8)
       (by simpa using h9) (by simpa using h10) ih1 ih2 h13 ih3
   | projIota h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 _ h12 _ _ ih1 ih2 ih3 =>
-    obtain ⟨hs, hcs⟩ := hS.block _ _ _ _ h1 h2
+    obtain ⟨hs, hcs⟩ := hS.block _ _ _ _ h1 (List.getOpt_eq_getElem? .. ▸ h2)
     obtain ⟨hcn, hc⟩ := hcs _ h3
     simp only [replaceConst_appN, VExpr.replaceConst, hs, hcn, replaceConst_projType hF hc,
       List.map_append] at ih1 ih2 ih3 ⊢
     refine .projIota (hS.inducts _ _ h1) h2 h3 h4 (by simp [h5]) h6 h7 (by simpa using h8)
       (by simpa using h9) (by simpa using h10) ih1 h12 ih2 ih3
   | projEta h1 h2 h3 h4 h5 h6 h7 h8 hPA _ _ ih1 ih2 =>
-    obtain ⟨hs, hcs⟩ := hS.block _ _ _ _ h1 h2
+    obtain ⟨hs, hcs⟩ := hS.block _ _ _ _ h1 (List.getOpt_eq_getElem? .. ▸ h2)
     have hcn := (hcs _ h3).1
     simp only [replaceConst_appN, VExpr.replaceConst, hs, hcn, List.map_append,
       replaceConst_projs] at ih1 ih2 ⊢

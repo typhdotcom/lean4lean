@@ -133,7 +133,7 @@ theorem primCtor_checked {venv : VEnv} {I : Name}
     refine .cons ⟨.succ .zero, by rw [hdu]; exact primConst_isType hI,
       .inr fun ls => by rw [show d.level.eval ls = (VLevel.succ .zero).eval ls from
         congrFun hlev ls]; exact Nat.le_refl _⟩ (fun _ => ?_) .nil
-    refine .app (j := 0) (is := []) (VInductDecl.allTypes_getElem?_of_types hdT) (by simp [hTi]) ?_
+    refine .app (j := 0) (is := []) (by rw [List.getOpt_eq_getElem?]; exact VInductDecl.allTypes_getElem?_of_types hdT) (by simp [hTi]) ?_
       (by simp)
     simpa [VInductiveType.typeApp_of_none hTno, hTn, hdp, hdu, VExpr.bvars, VLevel.params,
       VExpr.appN] using hII
@@ -456,7 +456,7 @@ theorem elaborates_prim [VEnv.Injective] {venvT venvAx : VEnv} {I : Name} (hle :
               obtain ⟨T', hT', hil, -⟩ := hraA
               have hb := hrab I [] hax.choose ra rfl hax.choose_spec hra
               obtain rfl : T' = T := by
-                rw [VInductDecl.allTypes_of_aux hda, hT] at hT'
+                rw [List.getOpt_eq_getElem?, VInductDecl.allTypes_of_aux hda, hT] at hT'
                 simpa using (List.getElem?_eq_some_iff.1 hT').2.symm
               have hri : ra.indices = [] := List.eq_nil_of_length_eq_zero (by rw [hil, hTi]; rfl)
               refine ⟨T', hT', hil, ?_, by rw [hb]; rfl, by rw [hri]; rfl⟩

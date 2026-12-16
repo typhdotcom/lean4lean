@@ -362,17 +362,22 @@ theorem _root_.Lean4Lean.VEnv.IsDefEqStrong.soundOn' {E : VEnv} (hS : SoundOn E)
       (ihr0 trivial).1).of_nil (h6.md hS) (h7.md hS), (ihl hΓ).1.ty, (ihl hΓ).1.pin,
       (ihr hΓ).1.pin⟩, (ihl hΓ).2.1, (ihr hΓ).2.1⟩
   | projDF h1 h2 h3 h4 h5 h6 h7 h8 _ _ _ _ _ _ he hPT _ ihe ihPT =>
-    exact ⟨sound_projDF hΓ (hS.le.inducts h1) h2 h3 h4 h5 h6 h7 h8 (he.md hS) (hPT.md hS)
+    exact ⟨sound_projDF hΓ (hS.le.inducts h1) ((List.getOpt_eq_getElem? _ _).symm.trans h2) h3
+      ((List.getOpt_eq_getElem? _ _).symm.trans h4) h5 h6 h7 h8 (he.md hS) (hPT.md hS)
       (ihe hΓ).1 (ihPT hΓ).1, CtorSF.of_head (fun _ _ h => by cases h) (fun _ _ h => by cases h), CtorSF.of_head (fun _ _ h => by cases h) (fun _ _ h => by cases h)⟩
   | projIota h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 _ h12 h13 _ h15 h16 h17 _ ihX ihP iha =>
-    have hty := soundTy_proj hΓ (hS.le.inducts h1) h2 h3 h4 h6 h7 h8 h10 (h15.md hS) (h16.md hS)
+    have h2' := (List.getOpt_eq_getElem? _ _).symm.trans h2
+    have h4' := (List.getOpt_eq_getElem? _ _).symm.trans h4
+    have h5' := (List.getOpt_eq_getElem? _ _).symm.trans h5
+    have hty := soundTy_proj hΓ (hS.le.inducts h1) h2' h3 h4' h6 h7 h8 h10 (h15.md hS) (h16.md hS)
       (ihX hΓ).1.ty (ihP hΓ).1.ty (ihP hΓ).1.pin
     refine ⟨⟨?_, hty, (ihX hΓ).1.pin, (iha hΓ).1.pin⟩, CtorSF.of_head (fun _ _ h => by cases h) (fun _ _ h => by cases h), (iha hΓ).2.1⟩
-    exact hS.projIota_eq h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h12 h13 (h15.md hS) (h16.md hS)
+    exact hS.projIota_eq h1 h2' h3 h4' h5' h6 h7 h8 h9 h10 h12 h13 (h15.md hS) (h16.md hS)
       (h17.md hS) (ihP hΓ).1.ty hty (iha hΓ).1.ty (ihX hΓ).2.1
   | projEta h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 hT he hr ihT ihe ihr =>
-    obtain ⟨hc, hδ, hi, hpin⟩ := hS.ctor h1 h2 (by rw [h3]; exact List.mem_singleton_self _)
-    exact ⟨⟨projEta_soundEq hΓ (hS.le.inducts h1) h2 h3 h4 h5 h6 h7 h8 h9 (he.md hS)
+    have h2' := (List.getOpt_eq_getElem? _ _).symm.trans h2
+    obtain ⟨hc, hδ, hi, hpin⟩ := hS.ctor h1 h2' (by rw [h3]; exact List.mem_singleton_self _)
+    exact ⟨⟨projEta_soundEq hΓ (hS.le.inducts h1) h2' h3 h4 h5 h6 h7 h8 h9 (he.md hS)
       (ihe hΓ).1.ty hc hδ hi (ctorPi_entries_pinned (hpin h6 h7)) (ihr hΓ).2.1,
       (ihe hΓ).1.ty, (ihe hΓ).1.pin, (ihr hΓ).1.pin⟩, (ihe hΓ).2.1, (ihr hΓ).2.1⟩
 

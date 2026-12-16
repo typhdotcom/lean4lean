@@ -195,8 +195,9 @@ theorem TNeRed.proj (henv : env.Ordered) (hU : StepUniq env) (hΓ : OnCtx Γ (en
     (H : TNeRed env U Γ M (.appN (.const s ls) (As ++ I))) :
     TNeRed env U Γ (.proj s k M) (c.projType ls s k As M) := by
   obtain ⟨M₁, tM, wM, nM⟩ := H
-  have hty := VEnv.projType_congr henv hΓ h1 h2 h3 hF h5 h6 h5
-    (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) h7 h8 h7 h8 W hT tM.2 h4 hP
+  have hty := VEnv.projType_congr henv hΓ h1 (by rwa [List.getOpt_eq_getElem?]) h3 hF h5 h6 h5
+    (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) h7 h8 h7 h8 W hT tM.2
+    (by rwa [List.getOpt_eq_getElem?]) hP
   exact ⟨_, TRed.proj h1 h2 h3 h4 h5 h6 h7 h8 hT.hasType.1 tM hP hty,
     Neutral.whnf_proj hU wM nM, .proj nM⟩
 

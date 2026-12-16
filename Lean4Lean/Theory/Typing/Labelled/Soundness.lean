@@ -677,18 +677,22 @@ theorem _root_.Lean4Lean.VEnv.IsDefEqStrong.sound [LabelledSound] {Γ : List VEx
       · exact h
     exact ⟨heq.of_nil h6.defeq h7.defeq, (ihl hΓ).ty, (ihl hΓ).pin, (ihr hΓ).pin⟩
   | projDF h1 h2 h3 h4 h5 h6 h7 h8 _ _ _ _ _ _ he hPT _ ihe ihPT =>
-    exact sound_projDF hΓ h1 h2 h3 h4 h5 h6 h7 h8 he.defeq hPT.defeq (ihe hΓ) (ihPT hΓ)
+    exact sound_projDF hΓ h1 ((List.getOpt_eq_getElem? _ _).symm.trans h2) h3
+      ((List.getOpt_eq_getElem? _ _).symm.trans h4) h5 h6 h7 h8 he.defeq hPT.defeq (ihe hΓ) (ihPT hΓ)
   | projIota h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 _ h12 h13 _ h15 h16 h17 _ ihX ihP iha =>
-    have hty := soundTy_proj hΓ h1 h2 h3 h4 h6 h7 h8 h10 h15.defeq h16.defeq (ihX hΓ).ty
+    have h2' := (List.getOpt_eq_getElem? _ _).symm.trans h2
+    have h4' := (List.getOpt_eq_getElem? _ _).symm.trans h4
+    have h5' := (List.getOpt_eq_getElem? _ _).symm.trans h5
+    have hty := soundTy_proj hΓ h1 h2' h3 h4' h6 h7 h8 h10 h15.defeq h16.defeq (ihX hΓ).ty
       (ihP hΓ).ty (ihP hΓ).pin
     refine ⟨?_, hty, (ihX hΓ).pin, (iha hΓ).pin⟩
-    rcases LabelledSound.projIota hΓ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h15.defeq h13 h16.defeq
+    rcases LabelledSound.projIota hΓ h1 h2' h3 h4' h5' h6 h7 h8 h9 h10 h15.defeq h13 h16.defeq
       h17.defeq with h0 | h
     · exact sound_of_proofs h12 h0 h16.defeq (ihP hΓ).ty hty (iha hΓ).ty
     · exact h
   | projEta h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 hT he hr ihT ihe ihr =>
     refine ⟨?_, (ihe hΓ).ty, (ihe hΓ).pin, (ihr hΓ).pin⟩
-    rcases LabelledSound.projEta hΓ h1 h2 h3 h4 h5 h6 h7 h8 h9 he.defeq hr.defeq with h0 | h
+    rcases LabelledSound.projEta hΓ h1 ((List.getOpt_eq_getElem? _ _).symm.trans h2) h3 h4 h5 h6 h7 h8 h9 he.defeq hr.defeq with h0 | h
     · exact sound_of_proofs h10 (h0 _ hT.defeq) hT.defeq (ihT hΓ).ty (ihe hΓ).ty (ihr hΓ).ty
     · exact h
 

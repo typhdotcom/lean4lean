@@ -360,7 +360,7 @@ theorem projDom_interp (hM : ModelEnv env) {E₁ envT : VEnv} (hE₁ : E₁.WF) 
   have hw' : LE_Interp env ρ (WShape.ctor' c.name l').T e := by
     rw [← WShape.ctor_eq_ctor' (h := hf')]; exact hw
   unfold VConstructor.projType
-  rw [hf]
+  rw [List.getOpt_eq_getElem?, hf]
   refine TeleSubst.interp_subst hM (List.forall₂_append' hP1 ?_) hbv
   refine List.forall₂_of_getElem? (by simp [VExpr.projs]; omega) fun j y z hy hz => ?_
   have hj : j < k := by simpa [VExpr.projs] using (List.getElem?_eq_some_iff.1 hz).1
@@ -408,7 +408,8 @@ theorem projType_declDom (henvW : env.WF) (hΓ : OnCtx Γ (env.IsType U))
       (D.subst ((Subst.id.consList As).consList (VExpr.projs s j X))) (.sort (f.level.inst ls)) := by
   have henv := henvW.ordered
   obtain ⟨h3, hls, hlen, -, -, Ds₀, hDs₀, hDs₀l, hV, hVT⟩ := hSH
-  have hF := henvW.projFacts h1 h2 h3
+  have h2' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hF := henvW.projFacts h1 h2' h3
   have hjf : j < c.fields.length := (List.getElem?_eq_some_iff.1 hf).1
   obtain ⟨D₀, hD₀, rfl⟩ : ∃ D₀, Ds₀[j]? = some D₀ ∧ D₀.instL ls = D := by
     rw [hDs₀, List.getElem?_map] at hD
@@ -416,9 +417,10 @@ theorem projType_declDom (henvW : env.WF) (hΓ : OnCtx Γ (env.IsType U))
   have := (VEnv.declDom_projs henv hΓ hls hV hVT WP (x := X) (ms := VExpr.projs s c.fields.length X)
     (by simp [VExpr.projs]) (fun k hk => by
       have hkf : k < c.fields.length := by simpa [VExpr.projs] using hk
-      obtain ⟨fk, hfk⟩ : ∃ fk, c.fields[k]? = some fk := ⟨_, List.getElem?_eq_getElem hkf⟩
+      obtain ⟨fk, hfk⟩ : ∃ fk, List.getOpt c.fields k = some fk :=
+        ⟨_, by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem hkf⟩
       simpa [VExpr.projs] using
-        (VEnv.projCongr henv hΓ h1 h2 h3 hF hls hlen hA hI hA hI WP hS hX k fk hfk
+        (VEnv.projCongr henv hΓ h1 h2' h3 hF hls hlen hA hI hA hI WP hS hX k fk hfk
           (hPA k hkf)).2) j (by simpa [VExpr.projs] using hjf) D₀ f hD₀ hf).2.2
   rw [← Subst.consList_append, subst_consList_id_dflt (hDcl j _ hD) (by simp [hA, hPs,
     VExpr.projs])]
@@ -452,7 +454,8 @@ theorem TRed.proj_ctorVal (henvW : env.WF) (hΓ : OnCtx Γ (env.IsType U))
     TRed env U Γ (.proj s k M) a (c.projType ls s k As M) := by
   have henv := henvW.ordered
   obtain ⟨h3, hls, hlen, hPD, hPctx, Ds₀, hDs₀, hDs₀l, hV, hVT⟩ := hSH
-  have hF := henvW.projFacts h1 h2 h3
+  have h2' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hF := henvW.projFacts h1 h2' h3
   have hDl : Ds.length = c.fields.length := by rw [hDs₀]; simpa using hDs₀l
   obtain ⟨hl₁, hCl, -, hR⟩ := hCP
   subst hh
@@ -503,11 +506,13 @@ theorem TRed.proj_ctorVal (henvW : env.WF) (hΓ : OnCtx Γ (env.IsType U))
     simp [hnidx]
   have hfsT := VEnv.fields_views henv hΓ hls hV hVT WP hDs₀l (vs := ms) fun j hj D hD =>
     hmsT j hj (D.instL ls) (by rw [hDs₀]; simp [hD])
-  have hι := VEnv.projIota_ctor henv hΓ h1 h2 h3 hF hls hlen hA hidl hms WP hS₂ hXX.hasType.1
-    hfsT k f a hf ha hP
-  have pc := VEnv.projCongr henv hΓ h1 h2 h3 hF hls hlen hA hidl hA hidl WP hS₂ hXX.symm k f hf hP
-  have hty := VEnv.projType_congr henv hΓ h1 h2 h3 hF hls hlen hls
-    (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS hM.2 hf hP
+  have hf' : List.getOpt c.fields k = some f := by rwa [List.getOpt_eq_getElem?]
+  have ha' : List.getOpt ms k = some a := by rwa [List.getOpt_eq_getElem?]
+  have hι := VEnv.projIota_ctor henv hΓ h1 h2' h3 hF hls hlen hA hidl hms WP hS₂ hXX.hasType.1
+    (fun k hk f hf => hfsT k hk f (by rwa [← List.getOpt_eq_getElem?])) k f a hf' ha' hP
+  have pc := VEnv.projCongr henv hΓ h1 h2' h3 hF hls hlen hA hidl hA hidl WP hS₂ hXX.symm k f hf' hP
+  have hty := VEnv.projType_congr henv hΓ h1 h2' h3 hF hls hlen hls
+    (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS hM.2 hf' hP
   have pM := TRed.proj h1 h2 h3 hf hls hlen hA hI hS.hasType.1 hM hP hty
   exact ⟨pM.1.trans (.single (.projIota h1 h2 h3 hqs hms ha)),
     pM.2.trans (.defeqDF hty.symm (pc.2.trans (.defeqDF pc.1.symm hι)))⟩
@@ -558,7 +563,8 @@ theorem indVal_fields (henvW : env.WF) (hΓ₀ : OnCtx Γ₀ (env.IsType U))
   have henv' := henvW.ordered
   have hSH' := hSH
   obtain ⟨h3, hls, hlen, -, -, -⟩ := hSH'
-  have hF := henvW.projFacts h1 h2 h3
+  have h2' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hF := henvW.projFacts h1 h2' h3
   have hte : ctorTeleAt ⟨d.uvars, c.type⟩ c.fields.length ls (As ++ I) =
       (VExpr.foralls Ds (ctorCod s c Ps.length Ds.length ls)).subst (Subst.id.consList As) := by
     rw [ctorTeleAt, ← piCount_instL c.type ls, hcty, piCount_foralls, ctorCod,
@@ -573,8 +579,9 @@ theorem indVal_fields (henvW : env.WF) (hΓ₀ : OnCtx Γ₀ (env.IsType U))
       TRed env U Γ₀ p q (D.subst ((Subst.id.consList As).consList (VExpr.projs s j X))) := by
     intro X Y p q hXY j hj D hD tr
     obtain ⟨f, hf⟩ : ∃ f, c.fields[j]? = some f := ⟨_, List.getElem?_eq_getElem hj⟩
-    have e1 := VEnv.projType_congr henv' hΓ₀ h1 h2 h3 hF hls hlen hls
-      (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS hXY hf (hPA j hj)
+    have e1 := VEnv.projType_congr henv' hΓ₀ h1 h2' h3 hF hls hlen hls
+      (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS hXY
+      (by rwa [List.getOpt_eq_getElem?]) (hPA j hj)
     have e2 := projType_declDom henvW hΓ₀ h1 h2 hSH hPs hDcl hA hI WP hS hPA hXY.hasType.1 hD hf
     exact tr.defeqDF (e1.symm.trans e2)
   have red : ∀ {X Y : VExpr} {qs : List VExpr}, env.IsDefEq U Γ₀ X Y (.appN (.const s ls) (As ++ I)) →
@@ -615,18 +622,18 @@ theorem indVal_fields (henvW : env.WF) (hΓ₀ : OnCtx Γ₀ (env.IsType U))
           Option.some.injEq] at hq
         subst hq
         exact TRed.proj h1 h2 h3 hf hls hlen hA hI hS.hasType.1 tM (hPA j hj)
-          (VEnv.projType_congr henv' hΓ₀ h1 h2 h3 hF hls hlen hls
-            (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS tM.2 hf
-            (hPA j hj))
+          (VEnv.projType_congr henv' hΓ₀ h1 h2' h3 hF hls hlen hls
+            (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS tM.2
+            (by rwa [List.getOpt_eq_getElem?]) (hPA j hj))
       · refine red hMN (by simp [VExpr.projs]) fun j hj q hq => ?_
         obtain ⟨f, hf⟩ : ∃ f, c.fields[j]? = some f := ⟨_, List.getElem?_eq_getElem hj⟩
         simp only [VExpr.projs, List.getElem?_map, List.getElem?_range hj, Option.map_some,
           Option.some.injEq] at hq
         subst hq
         exact TRed.proj h1 h2 h3 hf hls hlen hA hI hS.hasType.1 tN (hPA j hj)
-          (VEnv.projType_congr henv' hΓ₀ h1 h2 h3 hF hls hlen hls
-            (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS tN.2 hf
-            (hPA j hj))
+          (VEnv.projType_congr henv' hΓ₀ h1 h2' h3 hF hls hlen hls
+            (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS tN.2
+            (by rwa [List.getOpt_eq_getElem?]) (hPA j hj))
     · obtain ⟨-, hInC, hIT, i, k', ci, lsA, AsA, ls₁, qs, ms, ls₁', qs', ns, hi', hk', hci', hA', tM,
         tN, hfl, hFR, hCP, hCP'⟩ := H
       rw [hi] at hi'; cases hi'
@@ -722,14 +729,16 @@ theorem projPair_rel (hM : ModelEnv env) (henvW : env.WF) (hΓ₀ : OnCtx Γ₀ 
   have henv' := henvW.ordered
   have hSH' := hSH
   obtain ⟨h3, hls, hlen, -, -, -⟩ := hSH'
-  have hF := henvW.projFacts h1 h2 h3
+  have h2' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hf' : List.getOpt c.fields k = some f := by rwa [List.getOpt_eq_getElem?]
+  have hF := henvW.projFacts h1 h2' h3
   have hkf : k < c.fields.length := (List.getElem?_eq_some_iff.1 hf).1
   obtain ⟨D, hD⟩ : ∃ D, Ds[k]? = some D := ⟨_, List.getElem?_eq_getElem (by omega)⟩
   have tyQ : ∀ {Y}, env.IsDefEq U Γ₀ X Y (.appN (.const s ls) (As ++ I)) →
       env.IsDefEq U Γ₀ (c.projType ls s k As Y) (c.projType ls s k As X)
         (.sort (f.level.inst ls)) := fun h =>
-    (VEnv.projType_congr henv' hΓ₀ h1 h2 h3 hF hls hlen hls
-      (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS h hf
+    (VEnv.projType_congr henv' hΓ₀ h1 h2' h3 hF hls hlen hls
+      (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hA hI hA hI WP hS h hf'
       (hPA k hkf)).symm
   rcases indVal_fields henvW hΓ₀ h1 h2 hSH hcC hcty hPs hDl hDcl hnidx hInS hA hI WP hS hPA hIn hIc
     hIa hMN HMN with ⟨-, hM1, hN1⟩ | ⟨hl, hnot, TR, FMN⟩
@@ -759,7 +768,7 @@ theorem projPair_rel (hM : ModelEnv env) (henvW : env.WF) (hΓ₀ : OnCtx Γ₀ 
       ⟨_, eD.hasType.2⟩
     rw [← Subst.consList_append, subst_consList_id_dflt (hDcl k D hD) hlen'] at hW ⊢
     have := hview k D f _ hD hf hW
-    simpa [VConstructor.projType, hf] using this
+    simpa [VConstructor.projType, hf'] using this
   have hE : TyEq env U Γ₀
       (D.subst ((Subst.id.consList As).consList ((VExpr.projs s c.fields.length M).take k)))
       (c.projType ls s k As X) := by
@@ -896,7 +905,7 @@ theorem indProjDFNew : IndProjDFNew := by
     exact .bot hma.isType
   by_cases hnz : (d.level.inst ls).IsNeverZero
   case neg =>
-    have hf0 := (hP hnz).1 f h4
+    have hf0 := (hP hnz).1 f (by rwa [List.getOpt_eq_getElem?])
     exact hbot (hSpr.left.proof_le_bot' hSP.left (by rw [levelRel_congr hf0, levelRel_zero]) hW'
       hm)
   have hPA : ∀ j < c.fields.length, d.ProjAllowed c ls j := fun _ _ h => absurd hnz h
@@ -916,7 +925,7 @@ theorem indProjDFNew : IndProjDFNew := by
   have hIc : Ih.ctors = [c.name] := by rw [hIh, h3]; rfl
   have hIa : Ih.arities = [c.fields.length] := by rw [hIh, h3]; rfl
   have ad := ihe hw haI hwa
-  have hF := henvW.projFacts hs h2 h3
+  have hF := henvW.projFacts hs (by rwa [List.getOpt_eq_getElem?]) h3
   have hpar : OnCtx (d.params.map (·.instL ls)).reverse (env.IsType U) := by
     simpa using (hF.params.instL hls).onCtx (Γ := []) trivial
   have key : ∀ {σ : VExpr.Subst} {M' N' : VExpr},
@@ -1052,7 +1061,8 @@ theorem indProjEtaNew : IndProjEtaNew := by
     (fun hdf e => henvW.rule_lhs_params hdf e) (.ctor hs h2 hcm rfl)
     (fun _ h => nomatch h) (fun _ _ h => nomatch h) (fun h => nomatch h)
   have hIS : IsStruct c.name = true := hMX.structOf _ ⟨_, d, t, T, c, hs, h2, h3, hidx, hrec, rfl⟩
-  have hF := henvW.projFacts hs h2 h3
+  have h2' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hF := henvW.projFacts hs h2' h3
   have hpar : OnCtx (d.params.map (·.instL ls)).reverse (env.IsType U) := by
     simpa using (hF.params.instL hls).onCtx (Γ := []) trivial
   have hnd : ¬X.dom T.name := fun hx => by
@@ -1152,9 +1162,9 @@ theorem indProjEtaNew : IndProjEtaNew := by
       TRed env U Γ₀ p q (D.subst ((Subst.id.consList Asσ).consList (VExpr.projs T.name j X))) := by
     intro X Y p q hXY j hj D hD tr
     obtain ⟨f, hf⟩ : ∃ f, c.fields[j]? = some f := ⟨_, List.getElem?_eq_getElem hj⟩
-    have e1 := VEnv.projType_congr henv hΓ₀ hs h2 h3 hF hls hlen hls
-      (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hAσ hI0 hAσ hI0 WP hS' (tyX hXY) hf
-      (hPA j hj)
+    have e1 := VEnv.projType_congr henv hΓ₀ hs h2' h3 hF hls hlen hls
+      (List.forall₂_refl' fun _ => (rfl : VLevel.Equiv _ _)) hAσ hI0 hAσ hI0 WP hS' (tyX hXY)
+      (by rwa [List.getOpt_eq_getElem?]) (hPA j hj)
     have e2 := projType_declDom henvW hΓ₀ hs h2 hSH hPl hDcl hAσ hI0 WP hS' hPA
       (tyX hXY).hasType.1 hD hf
     exact tr.defeqDF (e1.symm.trans e2)
@@ -1184,15 +1194,15 @@ theorem indProjEtaNew : IndProjEtaNew := by
     simp only [VExpr.projs, List.getElem?_map, List.getElem?_range hj, Option.map_some,
       Option.some.injEq] at hq
     subst hq
-    exact TRed.refl (VEnv.projCongr henv hΓ₀ hs h2 h3 hF hls hlen hAσ hI0 hAσ hI0 WP hS'
-      (tyX hM'A) j f hf (hPA j hj)).2.hasType.1
+    exact TRed.refl (VEnv.projCongr henv hΓ₀ hs h2' h3 hF hls hlen hAσ hI0 hAσ hI0 WP hS'
+      (tyX hM'A) j f (by rwa [List.getOpt_eq_getElem?]) (hPA j hj)).2.hasType.1
   · obtain ⟨f, hf⟩ : ∃ f, c.fields[j]? = some f := ⟨_, List.getElem?_eq_getElem hj⟩
     simp only [VExpr.projs, List.getElem?_map, List.getElem?_range hj, Option.map_some,
       Option.some.injEq] at hq
     subst hq
     refine ⟨(StepS.single (.projIota hs h2 h3 hAσ (by simp [VExpr.projs]) ?_)).trans
-      (StepS.proj tM.1), (VEnv.projCongr henv hΓ₀ hs h2 h3 hF hls hlen hAσ hI0 hAσ hI0 WP hS'
-        (tyX (hx.symm.trans tM.2)) j f hf (hPA j hj)).2⟩
+      (StepS.proj tM.1), (VEnv.projCongr henv hΓ₀ hs h2' h3 hF hls hlen hAσ hI0 hAσ hI0 WP hS'
+        (tyX (hx.symm.trans tM.2)) j f (by rwa [List.getOpt_eq_getElem?]) (hPA j hj)).2⟩
     simp [VExpr.projs, List.getElem?_range hj]
 
 /-- A block's projection cases. -/

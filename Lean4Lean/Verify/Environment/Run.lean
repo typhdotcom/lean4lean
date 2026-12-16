@@ -1211,17 +1211,16 @@ inductive FieldsChecked (venv : VEnv) (d : VInductDecl) : List VExpr → Nat →
 
 /-- The types `tys` of the fields before the `k`th that are not `P`, each with the earlier ones
 that are removed: `VConstructor.keptFieldsBy` for a list of field types. -/
-noncomputable def keptTysBy (tys : List VExpr) (P : Nat → Prop) (k : Nat) : List VExpr :=
+def keptTysBy (tys : List VExpr) (P : Nat → Bool) (k : Nat) : List VExpr :=
   (VConstructor.keptIdxBy P k).map fun j => VConstructor.strippedTypeBy P j (tys[j]?.getD default)
 
-open Classical in
-theorem keptTysBy_succ (tys : List VExpr) (P : Nat → Prop) (k : Nat) :
+theorem keptTysBy_succ (tys : List VExpr) (P : Nat → Bool) (k : Nat) :
     keptTysBy tys P (k + 1) = keptTysBy tys P k ++
       if P k then [] else [VConstructor.strippedTypeBy P k (tys[k]?.getD default)] := by
   simp only [keptTysBy, VConstructor.keptIdxBy_succ, List.map_append]
-  split <;> simp
+  cases P k <;> simp
 
-theorem keptTysBy_append {tys : List VExpr} {P : Nat → Prop} {k : Nat} (h : k ≤ tys.length)
+theorem keptTysBy_append {tys : List VExpr} {P : Nat → Bool} {k : Nat} (h : k ≤ tys.length)
     (more : List VExpr) : keptTysBy (tys ++ more) P k = keptTysBy tys P k := by
   simp only [keptTysBy]
   refine List.map_congr_left fun j hj => ?_
@@ -1229,8 +1228,8 @@ theorem keptTysBy_append {tys : List VExpr} {P : Nat → Prop} {k : Nat} (h : k 
   rw [List.getElem?_append_left (by omega)]
 
 theorem _root_.Lean4Lean.VConstructor.keptFieldsBy_eq_keptTysBy (c : VConstructor)
-    (P : Nat → Prop) (k : Nat) : c.keptFieldsBy P k = keptTysBy (c.fields.map (·.type)) P k := by
-  simp [VConstructor.keptFieldsBy_eq, keptTysBy, List.getElem?_map]
+    (P : Nat → Bool) (k : Nat) : c.keptFieldsBy P k = keptTysBy (c.fields.map (·.type)) P k := by
+  simp [VConstructor.keptFieldsBy_eq, keptTysBy, List.getOpt_eq_getElem?, List.getElem?_map]
 
 /-- What the kernel's checks of a constructor's `k`th field establish without the earlier fields
 `P` that no field up to the `k`th mentions: its view, the `k`th of `Vs`, is still a type over the
@@ -1238,10 +1237,10 @@ parameters and the views kept, and its declared domain `D`, if it mentions none 
 still that type. -/
 def FieldKept (venv : VEnv) (U : Nat) (params : List VExpr) (D : VExpr) (Vs : List VExpr)
     (k : Nat) : Prop :=
-  ∀ P : Nat → Prop, (∀ i ≤ k, ∀ j < i, P j → (Vs[i]?.getD default).Skips 1 (i - 1 - j)) →
+  ∀ P : Nat → Bool, (∀ i ≤ k, ∀ j < i, P j = true → (Vs[i]?.getD default).Skips 1 (i - 1 - j)) →
     (∃ u, venv.HasType U ((keptTysBy Vs P k).reverse ++ params.reverse)
       (VConstructor.strippedTypeBy P k (Vs[k]?.getD default)) (.sort u)) ∧
-    ((∀ j < k, P j → D.Skips 1 (k - 1 - j)) →
+    ((∀ j < k, P j = true → D.Skips 1 (k - 1 - j)) →
       venv.IsDefEqU U ((keptTysBy Vs P k).reverse ++ params.reverse)
         (VConstructor.strippedTypeBy P k D) (VConstructor.strippedTypeBy P k (Vs[k]?.getD default)))
 
@@ -1270,14 +1269,16 @@ theorem _root_.Lean4Lean.VInductDecl.FieldsKeptWF.of_fieldKept [VEnv.Injective] 
   have hD : Ds[k]? = some Ds[k] := List.getElem?_eq_getElem (by omega)
   have hget : ∀ i (hi : i < c.fields.length),
       (c.fields.map VField.type)[i]?.getD default = c.fields[i].type := fun i hi => by simp [hi]
-  have hs' : ∀ i ≤ k, ∀ j < i, P j →
+  have hs' : ∀ i ≤ k, ∀ j < i, P j = true →
       ((c.fields.map VField.type)[i]?.getD default).Skips 1 (i - 1 - j) := by
     intro i hi j hj hPj
-    rw [hget i (by omega)]; exact hs i hi _ (List.getElem?_eq_getElem (by omega)) j hj hPj
+    rw [hget i (by omega)]
+    exact hs i hi _ (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem (by omega)) j hj hPj
   obtain ⟨⟨u, hu⟩, hDK⟩ := hK k Ds[k] hD P hs'
   rw [← c.keptFieldsBy_eq_keptTysBy, hget k hk] at hu hDK
   refine ⟨fun f hf => ?_, fun D f hD' hf hDS => ?_⟩
-  · obtain rfl : c.fields[k] = f := Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hf)
+  · obtain rfl : c.fields[k] = f :=
+      Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans (List.getOpt_eq_getElem? .. ▸ hf))
     -- the earlier fields kept are typed, which lifts the context kept to all the fields'
     have hlow : VInductDecl.FieldsKept venv d c P k := fun i hi _ fi hfi =>
       (IH i hi (by omega) fun i' hi' => hs i' (by omega)).1 fi hfi
@@ -1290,7 +1291,7 @@ theorem _root_.Lean4Lean.VInductDecl.FieldsKeptWF.of_fieldKept [VEnv.Injective] 
       have := hFW.tele.1
       rw [← List.take_append_drop k c.fields, List.map_append] at this
       exact (VEnv.IsTele.append_inv this).1.onCtx hPc
-    have hl := hFW.level k _ hf
+    have hl := hFW.level k _ (List.getOpt_eq_getElem? .. ▸ hf)
     have hlift := hu.weak' henv.ordered W
     rw [← VConstructor.strippedTypeBy_lift' fun j hj hq => hs k (Nat.le_refl _) _ hf j hj hq]
       at hlift
@@ -1298,8 +1299,9 @@ theorem _root_.Lean4Lean.VInductDecl.FieldsKeptWF.of_fieldKept [VEnv.Injective] 
     have hlWF := (hl.isType henv.ordered hctx).sort_inv henv.ordered
     have huWF := (hu.isType henv.ordered hΓk).sort_inv henv.ordered
     exact hu.defeqU_r henv hΓk ⟨_, .sortDF huWF hlWF huv⟩
-  · obtain rfl := Option.some.inj (hD.symm.trans hD')
-    obtain rfl : c.fields[k] = f := Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hf)
+  · obtain rfl := Option.some.inj (hD.symm.trans (List.getOpt_eq_getElem? .. ▸ hD'))
+    obtain rfl : c.fields[k] = f :=
+      Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans (List.getOpt_eq_getElem? .. ▸ hf))
     exact hDK hDS
 
 /-- What `checkConstructors` establishes about constructor `ct` of type `t`, for any translation
@@ -1563,12 +1565,14 @@ theorem ctor_WF [VEnv.Injective] {venv : VEnv} (henv : venv.WF) {U : List Name} 
         List.getElem?_eq_getElem hkN]
       rfl
     · rw [List.getElem?_eq_none (by simp; omega), List.getElem?_eq_none (by simp; omega)]
-  refine ⟨⟨hT, ⟨ps, Ds, ?_, htele, hFW, hfe.within,
+  refine ⟨⟨hT, ⟨ps, Ds, ?_, htele, hFW,
+      fun k D f hD hf => hfe.within k D f (by rwa [← List.getOpt_eq_getElem?]) (by rwa [← List.getOpt_eq_getElem?]),
       VInductDecl.FieldsKeptWF.of_fieldKept henv hparams hFW fun k D h => by
         rw [hU, ← hVs]; exact hKC k D h⟩,
     ⟨hidx.trans hnidx, hmen⟩, ?_⟩, by rw [har, hps, hDs], by rw [← hps, ← hDs]; exact hCD⟩
   · rw [hty, VInductiveType.typeApp_of_none hno, hname, hU, hnp, hDs]
   · intro ps' Ds' B' hty' hps' k D f hD hf
+    rw [List.getOpt_eq_getElem?] at hD hf
     have hk : k < Ds'.length := (List.getElem?_eq_some_iff.1 hD).1
     have hkf : k < c.fields.length := (List.getElem?_eq_some_iff.1 hf).1
     have hk' : k < Ds.length := by omega

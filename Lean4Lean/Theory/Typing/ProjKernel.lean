@@ -138,7 +138,7 @@ theorem VEnv.WF.ctorShape {env : VEnv} (henv : env.WF) {s : Name} {d : VInductDe
     obtain ⟨T, hT, rfl⟩ := List.mem_map.1 hp
     exact (hd.types T hT).1) hT
   exact ⟨envT, ps, Ds, hTwf, hle, hd.params.mono (VEnv.addConstList_le hT), hty, htele, hFW,
-    hwithin, hK⟩
+    fun k D f hD hf => hwithin k D f (by rwa [List.getOpt_eq_getElem?]) (by rwa [List.getOpt_eq_getElem?]), hK⟩
 
 /-- The `k`th projection's declared domain, at the parameters and the earlier projections, is its
 type, when the earlier fields whose projections are not typed (`Q`) are mentioned by no declared
@@ -154,10 +154,10 @@ theorem VEnv.WF.declDomain_defeq [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : L
     {ls : List VLevel} {As I : List VExpr} {x : VExpr} (hls : ∀ l ∈ ls, l.WF U)
     (hlen : ls.length = d.uvars) (hA : As.length = d.params.length)
     (hI : I.length = T.indices.length) (hx : env.HasType U Γ x (.appN (.const s ls) (As ++ I)))
-    {Q : Nat → Prop} {k : Nat} {D : VExpr} {f : VField} (hD : Ds[k]? = some D)
+    {Q : Nat → Bool} {k : Nat} {D : VExpr} {f : VField} (hD : Ds[k]? = some D)
     (hf : c.fields[k]? = some f)
-    (hQ : ∀ j < k, Q j → ∀ i, j < i → i ≤ k → ∀ Di, Ds[i]? = some Di → Di.Skips 1 (i - 1 - j))
-    (hkept : ∀ j < k, ¬Q j → d.ProjAllowed c ls j)
+    (hQ : ∀ j < k, Q j = true → ∀ i, j < i → i ≤ k → ∀ Di, Ds[i]? = some Di → Di.Skips 1 (i - 1 - j))
+    (hkept : ∀ j < k, Q j = false → d.ProjAllowed c ls j)
     (hlow : VInductDecl.FieldsKept envT d c Q k)
     (hlowF : envT.HasType d.uvars ((c.keptFieldsBy Q k).reverse ++ d.params.reverse)
       (VConstructor.strippedTypeBy Q k f.type) (.sort f.level))
@@ -168,14 +168,14 @@ theorem VEnv.WF.declDomain_defeq [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : L
   have hk : k < c.fields.length := (List.getElem?_eq_some_iff.1 hf).1
   have hlenD := hFW.length
   have hskipF : ∀ i ≤ k, ∀ fi : VField, c.fields[i]? = some fi →
-      ∀ j < i, Q j → fi.type.Skips 1 (i - 1 - j) := by
+      ∀ j < i, Q j = true → fi.type.Skips 1 (i - 1 - j) := by
     intro i hi fi hfi j hj hq
     have hiD : i < Ds.length := by rw [hlenD]; exact (List.getElem?_eq_some_iff.1 hfi).1
     exact hwithin i _ fi (List.getElem?_eq_getElem hiD) hfi _
       (hQ j (by omega) hq i hj hi _ (List.getElem?_eq_getElem hiD))
   have hPc : OnCtx d.params.reverse (envT.IsType d.uvars) := by simpa using hP0.onCtx trivial
   obtain ⟨-, htele⟩ := hFW.keptTele (P := Q) (Nat.le_of_lt hk)
-    (fun i hi _ fi hfi j hj hq => hskipF i (Nat.le_of_lt hi) fi hfi j hj hq)
+    (fun i hi _ fi hfi j hj hq => hskipF i (Nat.le_of_lt hi) fi (by rwa [← List.getOpt_eq_getElem?]) j hj hq)
     hlow
   -- the declared domain and the field's view, without the removed fields
   have hDF' := hlowD
@@ -186,7 +186,9 @@ theorem VEnv.WF.declDomain_defeq [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : L
   have WA := henv.projArgs hΓ hs ht hls hlen hA hI hx
   rw [List.reverse_append, Subst.consList_append] at WA
   have WP := Ctx.SubstEq.dropList (by simp [hI]) (by simp [hI]) WA
-  have hF := henv.projFacts hs ht hc
+  have ht' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hf' : List.getOpt c.fields k = some f := by rwa [List.getOpt_eq_getElem?]
+  have hF := henv.projFacts hs ht' hc
   have WP' := WP
   have hx' : env.HasType U Γ x (.appN (.const s ls) (As ++ I)) := hx
   have ⟨_, hS⟩ := hx.isType henv.ordered hΓ
@@ -205,12 +207,13 @@ theorem VEnv.WF.declDomain_defeq [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : L
     generalize hj' : (VConstructor.keptIdxBy Q k)[r] = j at hjk hjq
     have hfj := List.getElem?_eq_getElem (Nat.lt_trans hjk hk)
     generalize c.fields[j] = fj at hfj
-    have := (VEnv.projCongr henv.ordered hΓ hs ht hc hF hls hlen hA hI hA hI WP' hS hx' j fj hfj
+    have hfj' : List.getOpt c.fields j = some fj := by rwa [List.getOpt_eq_getElem?]
+    have := (VEnv.projCongr henv.ordered hΓ hs ht' hc hF hls hlen hA hI hA hI WP' hS hx' j fj hfj'
       (hkept j hjk hjq)).2
-    simp only [List.getElem_map, hj', VConstructor.keptFieldsBy_eq, hfj, Option.map_some,
+    simp only [List.getElem_map, hj', VConstructor.keptFieldsBy_eq, hfj', Option.map_some,
       Option.getD_some, ← List.map_take, VConstructor.keptIdxBy_take _ _ _ h,
       ← Subst.consList_append]
-    rwa [VConstructor.projType, hfj, Option.map_some, Option.getD_some, VExpr.projs,
+    rwa [VConstructor.projType, hfj', Option.map_some, Option.getD_some, VExpr.projs,
       VConstructor.subst_strippedTypeBy (P := Q)
         (fun j' hj' hq => hskipF j (Nat.le_of_lt hjk) fj hfj j' hj' hq)] at this
   have H2 := IsDefEq.substDF henv.ordered Wk.wf hΓ Wk H
@@ -218,7 +221,7 @@ theorem VEnv.WF.declDomain_defeq [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : L
       (fun j hj hq => hQ j hj hq k hj (Nat.le_refl _) D hD),
     ← VConstructor.subst_strippedTypeBy (P := Q)
       (fun j hj hq => hskipF k (Nat.le_refl _) f hf j hj hq)] at H2
-  simpa [VConstructor.projType, hf, VExpr.projs, VExpr.instL, VExpr.subst] using H2
+  simpa [VConstructor.projType, hf', VExpr.projs, VExpr.instL, VExpr.subst] using H2
 
 /-- What `inferProj` establishes about the `k`th projection of `x`, having let it past the earlier
 fields that are `P`, of whose declared domains no later one mentions them, and having checked,
@@ -235,8 +238,8 @@ theorem VEnv.WF.projKernel [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VE
     {ls : List VLevel} {As I : List VExpr} {x : VExpr} (hls : ∀ l ∈ ls, l.WF U)
     (hlen : ls.length = d.uvars) (hA : As.length = d.params.length)
     (hI : I.length = T.indices.length) (hx : env.HasType U Γ x (.appN (.const s ls) (As ++ I)))
-    {mp : Bool} (hmp : mp = false → (d.level.inst ls).IsNeverZero) {P : Nat → Prop}
-    (hP : ∀ j i, P j → j < i → ∀ Di, Ds[i]? = some Di → Di.Skips 1 (i - 1 - j))
+    {mp : Bool} (hmp : mp = false → (d.level.inst ls).IsNeverZero) {P : Nat → Bool}
+    (hP : ∀ j i, P j = true → j < i → ∀ Di, Ds[i]? = some Di → Di.Skips 1 (i - 1 - j))
     (hlowF : ∀ k (f : VField), c.fields[k]? = some f →
       envT.HasType d.uvars ((c.keptFieldsBy P k).reverse ++ d.params.reverse)
         (VConstructor.strippedTypeBy P k f.type) (.sort f.level))
@@ -244,7 +247,7 @@ theorem VEnv.WF.projKernel [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VE
       envT.IsDefEqU d.uvars ((c.keptFieldsBy P k).reverse ++ d.params.reverse)
         (VConstructor.strippedTypeBy P k D) (VConstructor.strippedTypeBy P k f.type)) :
     ∀ k (D : VExpr) (f : VField), Ds[k]? = some D → c.fields[k]? = some f →
-      (∀ j ≤ k, ∀ Dj, Ds[j]? = some Dj → (j = k ∨ ¬P j) → mp = true →
+      (∀ j ≤ k, ∀ Dj, Ds[j]? = some Dj → (j = k ∨ P j = false) → mp = true →
         env.HasType U Γ ((Dj.instL ls).subst (Subst.dflt.consList (As ++ VExpr.projs s j x)))
           (.sort .zero)) →
       d.ProjAllowed c ls k ∧
@@ -259,14 +262,14 @@ theorem VEnv.WF.projKernel [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VE
   have hfield : ∀ j < k, ∃ Dj fj, Ds[j]? = some Dj ∧ c.fields[j]? = some fj := fun j hj => by
     have hk : k < c.fields.length := (List.getElem?_eq_some_iff.1 hf).1
     exact ⟨_, _, List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem (by omega)⟩
-  have IH' : ∀ j < k, ∀ Dj fj, Ds[j]? = some Dj → c.fields[j]? = some fj → ¬P j → _ :=
+  have IH' : ∀ j < k, ∀ Dj fj, Ds[j]? = some Dj → c.fields[j]? = some fj → P j = false → _ :=
     fun j hj Dj fj hDj hfj hPj => IH j hj Dj fj hDj hfj fun j' hj' Dj' hDj' h mp =>
       hprop j' (by omega) Dj' hDj' (h.elim (fun e => .inr (e ▸ hPj)) .inr) mp
-  have hkept : ∀ j < k, ¬P j → d.ProjAllowed c ls j := fun j hj hPj =>
+  have hkept : ∀ j < k, P j = false → d.ProjAllowed c ls j := fun j hj hPj =>
     let ⟨_, _, hDj, hfj⟩ := hfield j hj; (IH' j hj _ _ hDj hfj hPj).1
   have hdf := henv.declDomain_defeq hΓ hs ht hc hTwf hle hP0 hFW hwithin hls hlen hA hI hx
     (Q := P) hD hf (fun j _ hq i hji _ Di hDi => hP j i hq hji Di hDi) hkept
-    (fun i _ _ fi hfi => hlowF i fi hfi) (hlowF k f hf) (hlowD k D f hD hf)
+    (fun i _ _ fi hfi => hlowF i fi (by rwa [← List.getOpt_eq_getElem?])) (hlowF k f hf) (hlowD k D f hD hf)
   -- a field whose declared domain is a proposition is a proof
   have hzero : ∀ {j Dj} {fj : VField}, Ds[j]? = some Dj → c.fields[j]? = some fj →
       env.IsDefEq U Γ ((Dj.instL ls).subst (Subst.dflt.consList (As ++ VExpr.projs s j x)))
@@ -280,22 +283,27 @@ theorem VEnv.WF.projKernel [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VE
     | false => exact (hnz (hmp rfl)).elim
     | true =>
       refine ⟨fun f' hf' => ?_, fun j hj fj hfj => ?_⟩
-      · cases hf.symm.trans hf'
+      · cases hf.symm.trans (List.getOpt_eq_getElem? .. ▸ hf')
         exact hzero hD hf hdf (hprop k (Nat.le_refl _) D hD (.inl rfl) rfl)
-      · by_cases hPj : P j
-        · refine .inr fun i fi hji hik hfi => ?_
-          have hiD : i < Ds.length := by rw [hlenD]; exact (List.getElem?_eq_some_iff.1 hfi).1
-          exact hwithin i _ fi (List.getElem?_eq_getElem hiD) hfi _
+      · cases hPj : P j with
+        | true =>
+          refine .inr fun i fi hji hik hfi => ?_
+          have hfi' : c.fields[i]? = some fi := by rwa [← List.getOpt_eq_getElem?]
+          have hiD : i < Ds.length := by rw [hlenD]; exact (List.getElem?_eq_some_iff.1 hfi').1
+          exact hwithin i _ fi (List.getElem?_eq_getElem hiD) hfi' _
             (hP j i hPj hji _ (List.getElem?_eq_getElem hiD))
-        · obtain ⟨Dj, fj', hDj, hfj'⟩ := hfield j hj
-          cases hfj.symm.trans hfj'
-          exact .inl (hzero hDj hfj (IH' j hj Dj fj hDj hfj hPj).2.1
+        | false =>
+          obtain ⟨Dj, fj', hDj, hfj'⟩ := hfield j hj
+          cases (List.getOpt_eq_getElem? .. ▸ hfj).symm.trans hfj'
+          exact .inl (hzero hDj hfj' (IH' j hj Dj fj hDj hfj' hPj).2.1
             (hprop j (Nat.le_of_lt hj) Dj hDj (.inr hPj) rfl))
   have WA := henv.projArgs hΓ hs ht hls hlen hA hI hx
   rw [List.reverse_append, Subst.consList_append] at WA
   have WP := Ctx.SubstEq.dropList (by simp [hI]) (by simp [hI]) WA
   have ⟨_, hS⟩ := hx.isType henv.ordered hΓ
-  exact ⟨hPk, hdf, (VEnv.projCongr henv.ordered hΓ hs ht hc (henv.projFacts hs ht hc) hls hlen
-    hA hI hA hI WP hS hx k f hf hPk).2⟩
+  have ht' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hf' : List.getOpt c.fields k = some f := by rwa [List.getOpt_eq_getElem?]
+  exact ⟨hPk, hdf, (VEnv.projCongr henv.ordered hΓ hs ht' hc (henv.projFacts hs ht' hc) hls hlen
+    hA hI hA hI WP hS hx k f hf' hPk).2⟩
 
 end Lean4Lean

@@ -214,7 +214,7 @@ theorem ofLevel_substLevelParams {Us ps : List Name} {ls : List Level} {ls' : Li
     have hF := List.mapM_eq_some.1 hls
     have hl' : ps.idxOf p < ls'.length := by
       rw [← Lean4Lean.List.Forall₂.length_eq hF]; exact h1
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hl', Option.getD_some]
+    rw [List.getOr_eq_getD, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hl', Option.getD_some]
     exact forall₂_getElem hF _ h1 hl'
   | .mvar _, _, h => by cases h
 

@@ -99,10 +99,11 @@ theorem iotaRule_adeq_eta (henvW : env.WF) (hM : ModelEnv env) {E E₂ : VEnv} (
     simp only [List.length_map, VInductDecl.recLevels]; split <;> simp
   have hlsBe : d.recLevels.map (·.inst ls) = d.blockLevels ls := recLevels_inst d hlen
   have hj : d.allTypes[j]? = some T := VInductDecl.allTypes_getElem? hT
+  have hj' : List.getOpt d.allTypes j = some T := by rwa [List.getOpt_eq_getElem?]
   have hcI : c.indices = [] := List.eq_nil_of_length_eq_zero (by rw [hcidx, hTi]; rfl)
   have hmaj (σ : VExpr.Subst) : iotaMajor d (d.recLevels.map (·.inst ls)) j c σ =
       (VExpr.const c.name (d.recLevels.map (·.inst ls))).appN (iotaPs d c σ ++ iotaFs c σ) := by
-    simp only [iotaMajor, VInductDecl.ctorAppAt, hj, Option.getD_some, VInductiveType.ctorApp_of_none hTn,
+    simp only [iotaMajor, VInductDecl.ctorAppAt, hj', Option.getD_some, VInductiveType.ctorApp_of_none hTn,
       VExpr.subst_appN, List.map_append]; rfl
   have hPA' : ∀ k < c.fields.length, d.ProjAllowed c (d.recLevels.map (·.inst ls)) k := by
     obtain ⟨T', c', h1, h2, -, -, -, h6⟩ := hER
@@ -205,7 +206,9 @@ theorem iotaRule_adeq_eta (henvW : env.WF) (hM : ModelEnv env) {E E₂ : VEnv} (
       (Hps W0) hu (TRed.refl (Hmaj W0)) (Hmaj W0) (fun k h f hf => Hfs W0 k h f hf)
       (List.getElem?_eq_getElem hk')
       (List.getElem?_eq_getElem (by simp [length_iotaFs]; exact hk')) (hPA' k hk')
-    simp only [VConstructor.projType, List.getElem?_eq_getElem hk', Option.map_some,
+    have hfk' : List.getOpt c.fields k = some c.fields[k] := by
+      rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem hk'
+    simp only [VConstructor.projType, hfk', Option.map_some,
       Option.getD_some] at H
     rwa [ClosedN.subst_consList_base (τ := .id) (by
       simpa [length_iotaPs] using
@@ -333,7 +336,7 @@ theorem iotaEtaCase : IotaEtaCase := by
       ((d.iotaRule d.recLevels d.motiveLevel (VLevel.params d.recUVars) q j c').type.instL ls) :=
     iotaRule_adeq_eta henvW hMX hRE' hle hOR hE'W.ordered hXR hX₂ hΓ₀ IHR hIR henvW.kClosed hsT hT
       hTc hq (hd.types _ (List.mem_of_getElem? hT)).2 hTi hcW.indices.1
-      (VEnv.WF.projFacts henvW hsT hT hTc) hrecR hdf₂ hB hΓ hls hlen' hPA hER
+      (VEnv.WF.projFacts henvW hsT (by rwa [List.getOpt_eq_getElem?]) hTc) hrecR hdf₂ hB hΓ hls hlen' hPA hER
   exact @key
 
 /-- A block's iota rules. -/

@@ -514,10 +514,10 @@ theorem headProjAllowed_own {E : VEnv} {d : VInductDecl} (hdW : d.WF E) (hl : d.
       · simp [hc] at hcm
       simp only [hc, List.mem_singleton] at hcm
       subst hcm
-      have := hfk i f hf fun e => by rw [VLevel.isZero_iff.2 e] at h0; cases h0
+      have := hfk i f (by rwa [List.getOpt_eq_getElem?]) fun e => by rw [VLevel.isZero_iff.2 e] at h0; cases h0
       rw [hci] at this; cases this
     · exact VLevel.inst_congr_l (VLevel.isZero_iff.1 h0)
-  exact ⟨fun f hf => hz k f hf, fun i _ f hf => .inl (hz i f hf)⟩
+  exact ⟨fun f hf => hz k f (by rwa [← List.getOpt_eq_getElem?]), fun i _ f hf => .inl (hz i f (by rwa [← List.getOpt_eq_getElem?]))⟩
 
 /-- **A structure with η at an auxiliary type's head has its projections allowed**: a block with
 auxiliary types that eliminates into every sort is never a proposition, and the head's sort is the
@@ -691,7 +691,7 @@ theorem blockIota {ds : List VDecl} {E E' envT envC envR : VEnv} {d : VInductDec
       · have hnz : ¬f.level ≈ .zero := fun e => by
           have := VLevel.inst_congr_l (ls := d.recLevels.map (·.inst ls)) e
           rw [VLevel.isZero_iff.2 this] at h0; cases h0
-        obtain ⟨i, hi⟩ := idxOfBVar_of_mem (hfk k f hf hnz)
+        obtain ⟨i, hi⟩ := idxOfBVar_of_mem (hfk k f (by rwa [List.getOpt_eq_getElem?]) hnz)
         obtain ⟨u, D⟩ := fieldKind_of_block hdW hT henvT hinvT hj (by rw [hc]; simp) hf hi
         exact .inr ⟨i, u, hi, D.mono hleTM⟩
       · exact .inl (VLevel.isZero_iff.1 h0)

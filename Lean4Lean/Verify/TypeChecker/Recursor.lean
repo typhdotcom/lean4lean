@@ -404,7 +404,7 @@ theorem ruleCtorInfo [VEnv.Injective] {c : VContext} {s : Name} {d : VInductDecl
     obtain ⟨⟨dI, tI, TI, hind, hTI, -, -, hargslen, -, -, hctors⟩⟩ := hAux envT hT
     obtain ⟨cI, hcI, hname, -⟩ := Lean4Lean.List.Forall₂.forall_exists_r hctors c' hcm
     obtain ⟨lp, -, -, hCs⟩ := c.trenv.blockConsts (hle.inducts hind)
-    obtain ⟨w, hw, hwc⟩ := hCs tI cI (VInductDecl.mem_ctors_iff.2 ⟨TI, hTI, hcI⟩)
+    obtain ⟨w, hw, hwc⟩ := hCs tI cI (VInductDecl.mem_ctors_iff.2 ⟨TI, List.getOpt_eq_getElem? .. ▸ hTI, hcI⟩)
     obtain ⟨-, -, -, -, -, -, hwnp, -⟩ := hwc
     refine ⟨w, ?_, by simp [hno, hwnp, hargslen]⟩
     rw [Kernel.Environment.find?, hname]; exact hw

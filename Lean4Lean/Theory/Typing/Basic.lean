@@ -133,7 +133,7 @@ levels `ls`: the field's type at the parameters `As` and the earlier projections
 type mentions nothing else, so the variables beyond them can go anywhere; sending them to a closed
 term makes the type commute with substitutions syntactically. -/
 def projType (ls : List VLevel) (s : Name) (k : Nat) (As : List VExpr) (e : VExpr) : VExpr :=
-  (((c.fields[k]?.map VField.type).getD default).instL ls).subst
+  (((List.getOpt c.fields k).map VField.type).getD default).instL ls |>.subst
     (VExpr.Subst.dflt.consList (As ++ VExpr.projs s k e))
 
 theorem _root_.Lean4Lean.VExpr.Subst.consList_comp (σ σ' : VExpr.Subst) :
@@ -230,7 +230,7 @@ theorem projType_instL (ls ls' : List VLevel) (s : Name) (k : Nat) (As : List VE
 /-- No field from the `j`th to the `k`th mentions the `j`th: the `k`th projection's type does not
 depend on it, directly or through the fields in between. -/
 def Unused (k j : Nat) : Prop :=
-  ∀ i (f : VField), j < i → i ≤ k → c.fields[i]? = some f → f.type.Skips 1 (i - 1 - j)
+  ∀ i (f : VField), j < i → i ≤ k → List.getOpt c.fields i = some f → f.type.Skips 1 (i - 1 - j)
 
 end VConstructor
 
@@ -250,8 +250,8 @@ stricter than soundness needs. -/
 def VInductDecl.ProjAllowed (d : VInductDecl) (c : VConstructor) (ls : List VLevel)
     (k : Nat) : Prop :=
   ¬(d.level.inst ls).IsNeverZero →
-    (∀ f, c.fields[k]? = some f → f.level.inst ls ≈ .zero) ∧
-    ∀ j < k, ∀ f, c.fields[j]? = some f → f.level.inst ls ≈ .zero ∨ c.Unused k j
+    (∀ f, List.getOpt c.fields k = some f → f.level.inst ls ≈ .zero) ∧
+    ∀ j < k, ∀ f, List.getOpt c.fields j = some f → f.level.inst ls ≈ .zero ∨ c.Unused k j
 
 theorem VInductDecl.ProjAllowed.congr {d : VInductDecl} {c : VConstructor} {ls ls' : List VLevel}
     {k : Nat} (H : d.ProjAllowed c ls k) (heq : List.Forall₂ (· ≈ ·) ls ls') :
@@ -331,8 +331,8 @@ inductive IsDefEq : List VExpr → VExpr → VExpr → VExpr → Prop where
   strengthening that variable away. `VInductDecl.ProjAllowed` says why the rule is sound when the
   instance may be a proposition, and why the fields after the `k`th do not matter for that. -/
   | projDF :
-    env.inducts s = some (d, t) → d.types[t]? = some T → T.ctors = [c] →
-    c.fields[k]? = some f → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
+    env.inducts s = some (d, t) → List.getOpt d.types t = some T → T.ctors = [c] →
+    List.getOpt c.fields k = some f → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
     As.length = d.params.length → I.length = T.indices.length →
     As'.length = d.params.length → I'.length = T.indices.length →
     Γ ⊢ .appN (.const s ls) (As ++ I) ≡ .appN (.const s ls) (As' ++ I') : .sort u →
@@ -342,8 +342,8 @@ inductive IsDefEq : List VExpr → VExpr → VExpr → VExpr → Prop where
     Γ ⊢ .proj s k e ≡ .proj s k e' : c.projType ls s k As e
   /-- A projection of the constructor applied to fields is the field (`reduceProj`). -/
   | projIota :
-    env.inducts s = some (d, t) → d.types[t]? = some T → T.ctors = [c] →
-    c.fields[k]? = some f → fs[k]? = some a → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
+    env.inducts s = some (d, t) → List.getOpt d.types t = some T → T.ctors = [c] →
+    List.getOpt c.fields k = some f → List.getOpt fs k = some a → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
     As.length = d.params.length → fs.length = c.fields.length → I.length = T.indices.length →
     Γ ⊢ .appN (.const c.name ls) (As ++ fs) : .appN (.const s ls) (As ++ I) →
     d.ProjAllowed c ls k →
@@ -355,7 +355,7 @@ inductive IsDefEq : List VExpr → VExpr → VExpr → VExpr → Prop where
   constructor applied to its projections (`tryEtaStruct`), where each of those projections is
   allowed at the type's levels. -/
   | projEta :
-    env.inducts s = some (d, t) → d.types[t]? = some T → T.ctors = [c] → T.indices = [] →
+    env.inducts s = some (d, t) → List.getOpt d.types t = some T → T.ctors = [c] → T.indices = [] →
     d.isRec = false → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
     As.length = d.params.length → (∀ k < c.fields.length, d.ProjAllowed c ls k) →
     Γ ⊢ e : .appN (.const s ls) As →

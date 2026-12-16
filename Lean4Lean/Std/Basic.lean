@@ -25,6 +25,82 @@ resolves to it, so such opens are written `_root_.List`.
 namespace Lean4Lean
 open List Lean4Lean
 
+/-- Choice-free `l[i]?` (avoids `List.get?Internal._sparseCasesOn_1` → `WellFounded.fixF`). -/
+def List.getOpt : _root_.List α → Nat → Option α
+  | [], _ => none
+  | a :: _, 0 => some a
+  | _ :: l, n + 1 => List.getOpt l n
+
+/-- Choice-free `l.getD i d`. -/
+def List.getOr (l : _root_.List α) (i : Nat) (d : α) : α :=
+  match List.getOpt l i with
+  | some a => a
+  | none => d
+
+@[simp] theorem List.getOpt_nil {i : Nat} : List.getOpt ([] : _root_.List α) i = none := rfl
+@[simp] theorem List.getOpt_cons_zero {a : α} {l : _root_.List α} :
+    List.getOpt (a :: l) 0 = some a := rfl
+@[simp] theorem List.getOpt_cons_succ {a : α} {l : _root_.List α} {i : Nat} :
+    List.getOpt (a :: l) (i + 1) = List.getOpt l i := rfl
+
+@[simp] theorem List.getOr_nil {i : Nat} {d : α} : List.getOr ([] : _root_.List α) i d = d := rfl
+@[simp] theorem List.getOr_cons_zero {a : α} {l : _root_.List α} {d : α} :
+    List.getOr (a :: l) 0 d = a := rfl
+@[simp] theorem List.getOr_cons_succ {a : α} {l : _root_.List α} {i : Nat} {d : α} :
+    List.getOr (a :: l) (i + 1) d = List.getOr l i d := rfl
+
+@[simp] theorem List.getOpt_map {f : α → β} : ∀ (l : _root_.List α) (i : Nat),
+    List.getOpt (l.map f) i = (List.getOpt l i).map f
+  | [], _ => rfl
+  | _ :: _, 0 => rfl
+  | _ :: l, i + 1 => List.getOpt_map l i
+
+theorem List.mem_of_getOpt : ∀ {l : _root_.List α} {i : Nat} {a : α},
+    List.getOpt l i = some a → a ∈ l
+  | [], _, _, h => nomatch h
+  | _ :: _, 0, _, h => by cases h; exact .head _
+  | _ :: _, _ + 1, _, h => .tail _ (List.mem_of_getOpt h)
+
+theorem List.getOpt_eq_none_of_le : ∀ {l : _root_.List α} {i : Nat},
+    l.length ≤ i → List.getOpt l i = none
+  | [], _, _ => rfl
+  | _ :: _, 0, h => nomatch h
+  | _ :: l, i + 1, h => List.getOpt_eq_none_of_le (l := l) (i := i) (Nat.le_of_succ_le_succ h)
+
+theorem List.getOpt_of_lt : ∀ {l : _root_.List α} {i : Nat} (h : i < l.length),
+    List.getOpt l i = some (l[i]'h)
+  | [], _, h => nomatch h
+  | _ :: _, 0, _ => rfl
+  | _ :: l, i + 1, h => List.getOpt_of_lt (l := l) (i := i) (Nat.lt_of_succ_lt_succ h)
+
+theorem List.getOpt_range' : ∀ (s n step i : Nat),
+    List.getOpt (_root_.List.range' s n step) i = if i < n then some (s + step * i) else none
+  | _, 0, _, _ => by simp [_root_.List.range']
+  | s, n + 1, step, 0 => by simp [_root_.List.range']
+  | s, n + 1, step, i + 1 => by
+    simp only [_root_.List.range', List.getOpt_cons_succ, List.getOpt_range']
+    by_cases h : i < n
+    · have h' : i + 1 < n + 1 := Nat.succ_lt_succ h
+      simp only [h, h', ite_true, Option.some.injEq]
+      rw [Nat.mul_succ, Nat.add_assoc, Nat.add_comm step]
+    · have h' : ¬i + 1 < n + 1 := fun h1 => h (Nat.lt_of_succ_lt_succ h1)
+      simp only [h, h', ite_false]
+
+theorem List.getOpt_range (n i : Nat) :
+    List.getOpt (_root_.List.range n) i = if i < n then some i else none := by
+  rw [_root_.List.range_eq_range', List.getOpt_range']
+  simp
+
+theorem List.getOpt_eq_getElem? : ∀ (l : _root_.List α) (i : Nat), List.getOpt l i = l[i]?
+  | [], _ => rfl
+  | _ :: _, 0 => rfl
+  | _ :: l, i + 1 => List.getOpt_eq_getElem? l i
+
+theorem List.getOr_eq_getD (l : _root_.List α) (i : Nat) (d : α) :
+    List.getOr l i d = l.getD i d := by
+  rw [List.getOr, List.getOpt_eq_getElem?, _root_.List.getD_eq_getElem?_getD]
+  cases l[i]? <;> rfl
+
 attribute [simp] Option.bind_eq_some_iff List.filterMap_cons
 
 theorem Option.beq_some_iff [BEq α] {a : Option α} {b : α} :

@@ -199,13 +199,13 @@ theorem restore_fields_getElem? (i : Nat) :
     (c.restore R ren cname).fields[i]? = c.fields[i]?.map (·.restore R ren) := by
   simp [VConstructor.restore]
 
-theorem strippedTypeBy_restore (P : Nat → Prop) (i : Nat) (A : VExpr) :
+theorem strippedTypeBy_restore (P : Nat → Bool) (i : Nat) (A : VExpr) :
     (strippedTypeBy P i A).restore R ren = strippedTypeBy P i (A.restore R ren) :=
   VExpr.restore_subst fun _ => Lift.inv_constsSat _ _
 
-theorem keptFieldsBy_restore (P : Nat → Prop) (k : Nat) :
+theorem keptFieldsBy_restore (P : Nat → Bool) (k : Nat) :
     (c.restore R ren cname).keptFieldsBy P k = (c.keptFieldsBy P k).map (·.restore R ren) := by
-  simp only [keptFieldsBy_eq, List.map_map, Function.comp_def, restore_fields_getElem?]
+  simp only [keptFieldsBy_eq, List.map_map, Function.comp_def, List.getOpt_eq_getElem?, restore_fields_getElem?]
   refine List.map_congr_left fun j _ => ?_
   rw [strippedTypeBy_restore]
   cases c.fields[j]? <;> rfl
@@ -215,7 +215,7 @@ variable (hF : ∀ i (f : VField), c.fields[i]? = some f → f.type.AuxAt R ls�
 include hF hcl
 
 theorem restore_unused (k j : Nat) : (c.restore R ren cname).Unused k j ↔ c.Unused k j := by
-  simp only [Unused, restore_fields_getElem?]
+  simp only [Unused, List.getOpt_eq_getElem?, restore_fields_getElem?]
   refine forall_congr' fun i => ⟨fun H f hj hi hf => ?_, fun H f' hj hi hf' => ?_⟩
   · have := H (f.restore R ren) hj hi (by rw [hf]; rfl)
     exact (VExpr.AuxAt.restore_skips hcl (hF i f hf) (by omega)).1 this
@@ -225,37 +225,52 @@ theorem restore_unused (k j : Nat) : (c.restore R ren cname).Unused k j ↔ c.Un
 theorem restore_skipped (k : Nat) : (c.restore R ren cname).Skipped k = c.Skipped k := by
   funext j; simp only [Skipped, restore_unused c hF hcl]
 
+theorem restore_skippedB (k : Nat) : (c.restore R ren cname).skippedB k = c.skippedB k := by
+  funext j
+  cases h1 : (c.restore R ren cname).skippedB k j <;> cases h2 : c.skippedB k j
+  · rfl
+  · exfalso
+    have h2' := (skippedB_eq_true (c := c)).1 h2
+    have h1' : (c.restore R ren cname).Skipped k j := ⟨h2'.1, (restore_unused c hF hcl k j).2 h2'.2⟩
+    rw [(skippedB_eq_true (c := c.restore R ren cname)).2 h1'] at h1; cases h1
+  · exfalso
+    have h1' := (skippedB_eq_true (c := c.restore R ren cname)).1 h1
+    have h2' : c.Skipped k j := ⟨h1'.1, (restore_unused c hF hcl k j).1 h1'.2⟩
+    rw [(skippedB_eq_true (c := c)).2 h2'] at h2; cases h2
+  · rfl
+
 theorem restore_keptFields (k : Nat) :
     (c.restore R ren cname).keptFields k = (c.keptFields k).map (·.restore R ren) := by
-  rw [keptFields, keptFields, restore_skipped c hF hcl, keptFieldsBy_restore]
+  rw [keptFields, keptFields, restore_skippedB c hF hcl, keptFieldsBy_restore]
 
 theorem restore_strippedType (k i : Nat) (A : VExpr) :
     (c.restore R ren cname).strippedType k i (A.restore R ren) =
       (c.strippedType k i A).restore R ren := by
-  rw [strippedType, strippedType, restore_skipped c hF hcl, strippedTypeBy_restore]
+  rw [strippedType, strippedType, restore_skippedB c hF hcl, strippedTypeBy_restore]
 
 end VConstructor
 
 namespace VConstructor
-open Classical
 variable {R : Name → Option VAuxHead} {ls₀ : List VLevel}
 
 /-- The lift that keeps the fields that are not `P` sends the parameters, above the fields before
 the `i`th, to the parameters above the kept ones. -/
-theorem keptLiftBy_inv_params (P : Nat → Prop) : ∀ (i p : Nat),
+theorem keptLiftBy_inv_params (P : Nat → Bool) : ∀ (i p : Nat),
     (keptLiftBy P i).inv (p + i) = .bvar (p + (keptIdxBy P i).length)
   | 0, p => by simp [keptLiftBy, keptIdxBy, Lift.inv, Subst.id]
   | i + 1, p => by
     rw [keptLiftBy_succ, keptIdxBy_succ, show p + (i + 1) = (p + i) + 1 by omega]
-    by_cases hP : P i
-    · simp only [if_pos hP, Lift.inv, Subst.cons, List.append_nil]
+    cases hP : P i with
+    | true =>
+      simp only [ite_true, Lift.inv, Subst.cons, List.append_nil]
       exact keptLiftBy_inv_params P i p
-    · simp only [if_neg hP, Lift.inv, Subst.lift, List.length_append, List.length_singleton]
+    | false =>
+      simp only [Bool.false_eq_true, ite_false, Lift.inv, Subst.lift, List.length_append, List.length_singleton]
       rw [keptLiftBy_inv_params P i p]
-      simp only [VExpr.lift, liftN, liftVar, Nat.not_lt_zero, if_false]
+      simp only [VExpr.lift, liftN, liftVar, Nat.not_lt_zero, ite_false]
       congr 1; omega
 
-theorem strippedTypeBy_auxAt {np : Nat} (hnp : ∀ c h, R c = some h → h.n = np) (P : Nat → Prop)
+theorem strippedTypeBy_auxAt {np : Nat} (hnp : ∀ c h, R c = some h → h.n = np) (P : Nat → Bool)
     {i : Nat} {A : VExpr} (hA : A.AuxAt R ls₀ i) :
     (strippedTypeBy P i A).AuxAt R ls₀ (keptIdxBy P i).length :=
   VExpr.AuxAt.subst hnp (fun _ => Lift.inv_constsSat _ _)
@@ -264,7 +279,7 @@ theorem strippedTypeBy_auxAt {np : Nat} (hnp : ∀ c h, R c = some h → h.n = n
 /-- The kept fields, as a context above the parameters, have their auxiliary constants at the
 parameters. -/
 theorem keptFieldsBy_ctxAuxAt (c : VConstructor) {np : Nat}
-    (hnp : ∀ c h, R c = some h → h.n = np) (P : Nat → Prop)
+    (hnp : ∀ c h, R c = some h → h.n = np) (P : Nat → Bool)
     (hF : ∀ i (f : VField), c.fields[i]? = some f → f.type.AuxAt R ls₀ i) :
     ∀ k, VExpr.CtxAuxAt R ls₀ (c.keptFieldsBy P k).reverse ∧
       (c.keptFieldsBy P k).length = (keptIdxBy P k).length
@@ -273,13 +288,14 @@ theorem keptFieldsBy_ctxAuxAt (c : VConstructor) {np : Nat}
     obtain ⟨ih, hl⟩ := keptFieldsBy_ctxAuxAt c hnp P hF k
     rw [keptFieldsBy_eq] at ih hl ⊢
     rw [keptIdxBy_succ]
-    by_cases hP : P k
-    · rw [if_pos hP, List.append_nil]; exact ⟨ih, hl⟩
-    · simp only [if_neg hP, List.map_append, List.map_singleton, List.reverse_append,
+    cases hP : P k with
+    | true => simp only [ite_true, List.append_nil]; exact ⟨ih, hl⟩
+    | false =>
+      simp only [Bool.false_eq_true, ite_false, List.map_append, List.map_singleton, List.reverse_append,
         List.reverse_singleton, List.singleton_append, List.length_append,
         List.length_singleton, VExpr.CtxAuxAt]
       refine ⟨⟨?_, ih⟩, by rw [hl]⟩
-      rw [List.length_reverse, hl]
+      rw [List.length_reverse, hl, List.getOpt_eq_getElem?]
       cases hf : c.fields[k]? with
       | none => trivial
       | some f => exact strippedTypeBy_auxAt hnp P (hF k f hf)
@@ -331,7 +347,7 @@ theorem VInductDecl.RecArgWF.auxAt {R : Name → Option VAuxHead} {d : VInductDe
   obtain ⟨T, hT, -, ⟨_, hdef⟩, hbm, him⟩ := H
   have hcs := (VEnv.IsDefEq.constsSat hE hdef (VEnv.OnCtx.constsSat hE hΓ)).2.1
   rw [VExpr.ConstsSat.foralls, VInductiveType.typeApp_of_none
-    (hnone T (List.mem_of_getElem? hT)), ConstsSat.appN] at hcs
+    (hnone T (List.mem_of_getOpt hT)), ConstsSat.appN] at hcs
   obtain ⟨hcb, -, hcis⟩ := hcs
   have hfree {b : VExpr} (h1 : b.ConstsSat (E₁.constants · |>.isSome))
       (h2 : b.mentions d.names = false) : b.ConstsSat (R · = none) :=
@@ -473,12 +489,13 @@ theorem RestoreSpec.fieldsWF [VEnv.Injective] (hdom : ∀ c, F c ≠ none ∨ R 
               · exact absurd h h2
               · simp [h] at h1
         obtain ⟨_, hdef₀⟩ := id hdef
+        rw [List.getOpt_eq_getElem?] at hT
         have hcs := (VEnv.IsDefEq.constsSat hO hdef₀ (VEnv.OnCtx.constsSat hO hΓ)).2.1
         rw [VExpr.ConstsSat.foralls, VInductiveType.typeApp_of_none
           (H.nested T (List.mem_of_getElem? hT)), ConstsSat.appN] at hcs
         obtain ⟨hcb, -, hcis⟩ := hcs
         refine ⟨T.restore R ren cname (nestedAt n ns ra.typeIdx), ?_, ?_, ?_, ?_, ?_⟩
-        · rw [restoreNested_allTypes_getElem? H]
+        · rw [List.getOpt_eq_getElem?, restoreNested_allTypes_getElem? H]
           simp only [VRecArg.restore, allTypes_of_aux H.flat, hT, Option.map_some]
         · simp [VRecArg.restore, VInductiveType.restore, hTl]
         · have hX : (VExpr.foralls ra.binders (T.typeApp (VLevel.params d.uvars)
@@ -846,9 +863,9 @@ theorem RestoreSpec.wf [VEnv.Injective] (henv : venv.WF) (H : d.RestoreSpec R re
         (fun i D hD => by simpa using hDA i D hD) (fun i f hf => by simpa using hF.fields i f hf)
       rw [hparams]; simpa [VConstructor.restore] using this
     · intro k D' f' hD' hf' j hSk'
-      rw [List.getElem?_map] at hD'
+      rw [List.getOpt_eq_getElem?, List.getElem?_map] at hD'
       obtain ⟨D, hD, rfl⟩ := Option.map_eq_some_iff.1 hD'
-      rw [VConstructor.restore_fields_getElem?] at hf'
+      rw [List.getOpt_eq_getElem?, VConstructor.restore_fields_getElem?] at hf'
       obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.1 hf'
       exact (hF.strips ps Ds _ hty₀ hpsl k D f hD hf).restore.skips hSk'
     · -- the fields kept past earlier ones that none of them mentions
@@ -858,12 +875,13 @@ theorem RestoreSpec.wf [VEnv.Injective] (henv : venv.WF) (H : d.RestoreSpec R re
       have hlenc : (c.restore R ren cname).fields.length = c.fields.length := by
         simp [VConstructor.restore]
       rw [hlenc] at hk
-      have hskip₀ : ∀ i ≤ k, ∀ f : VField, c.fields[i]? = some f → ∀ j < i, P j →
+      have hskip₀ : ∀ i ≤ k, ∀ f : VField, List.getOpt c.fields i = some f → ∀ j < i, P j = true →
           f.type.Skips 1 (i - 1 - j) := by
         intro i hi f hf j hj hPj
+        have hf' : c.fields[i]? = some f := by rwa [← List.getOpt_eq_getElem?]
         have := hskip i hi (f.restore R ren)
-          (by rw [VConstructor.restore_fields_getElem?, hf]; rfl) j hj hPj
-        exact (VExpr.AuxAt.restore_skips hcl (hFA i f hf) (by omega)).1 this
+          (by rw [List.getOpt_eq_getElem?, VConstructor.restore_fields_getElem?, hf']; rfl) j hj hPj
+        exact (VExpr.AuxAt.restore_skips hcl (hFA i f hf') (by omega)).1 this
       obtain ⟨hK1, hK2⟩ := hK P k hk hskip₀
       obtain ⟨hctx, hklen⟩ := c.keptFieldsBy_ctxAuxAt hnp P hFA k
       obtain ⟨-, hTk⟩ := hFW.keptTele (P := P) (Nat.le_of_lt hk)
@@ -884,22 +902,22 @@ theorem RestoreSpec.wf [VEnv.Injective] (henv : venv.WF) (H : d.RestoreSpec R re
         rw [List.length_reverse, hklen]
         exact VConstructor.strippedTypeBy_auxAt hnp P hA
       refine ⟨fun f' hf' => ?_, fun D' f' hD' hf' hD'k => ?_⟩
-      · rw [VConstructor.restore_fields_getElem?] at hf'
+      · rw [List.getOpt_eq_getElem?, VConstructor.restore_fields_getElem?] at hf'
         obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.1 hf'
-        have hT2 := hK1 f hf
+        have hT2 := hK1 f (by rwa [List.getOpt_eq_getElem?])
         have := HE.hasType (A := .sort f.level) hΓk hctx (hsA (hFA k f hf)) trivial hT2
         have hsren := VExpr.restore_ren_none (R := R) (hE₁ren hΓk hT2).1
         rw [← hsren, VConstructor.strippedTypeBy_restore] at this
         rw [hparams, hctxk]
         exact this
-      · rw [List.getElem?_map] at hD'
+      · rw [List.getOpt_eq_getElem?, List.getElem?_map] at hD'
         obtain ⟨D, hD, rfl⟩ := Option.map_eq_some_iff.1 hD'
-        rw [VConstructor.restore_fields_getElem?] at hf'
+        rw [List.getOpt_eq_getElem?, VConstructor.restore_fields_getElem?] at hf'
         obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.1 hf'
         have hDA' : D.AuxAt R (VLevel.params d.uvars) k := by simpa using hDA k D hD
-        have hDk : ∀ j < k, P j → D.Skips 1 (k - 1 - j) := fun j hj hPj =>
+        have hDk : ∀ j < k, P j = true → D.Skips 1 (k - 1 - j) := fun j hj hPj =>
           (VExpr.AuxAt.restore_skips hcl hDA' (by omega)).1 (hD'k j hj hPj)
-        obtain ⟨_, hDF⟩ := hK2 D f hD hf hDk
+        obtain ⟨_, hDF⟩ := hK2 D f (by rwa [List.getOpt_eq_getElem?]) (by rwa [List.getOpt_eq_getElem?]) hDk
         have := HE.isDefEqU hΓk hctx (hsA hDA') (hsA (hFA k f hf)) ⟨_, hDF⟩
         obtain ⟨h1, h2, -⟩ := hE₁ren hΓk hDF
         rw [← VExpr.restore_ren_none (R := R) h1, ← VExpr.restore_ren_none (R := R) h2,
@@ -925,6 +943,7 @@ theorem RestoreSpec.wf [VEnv.Injective] (henv : venv.WF) (H : d.RestoreSpec R re
       simpa using VExpr.mentions_mono restoreNested_names_sub hmx
     · -- the annotations each field's view strips
       intro ps' Ds' B' hty' hps' k D' f' hD' hf'
+      rw [List.getOpt_eq_getElem?] at hD' hf'
       rw [VConstructor.restore_fields_getElem?] at hf'
       obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.1 hf'
       have hk : k < Ds.length := by
@@ -934,7 +953,9 @@ theorem RestoreSpec.wf [VEnv.Injective] (henv : venv.WF) (H : d.RestoreSpec R re
         (by rw [List.getElem?_map, List.getElem?_eq_getElem hk]; rfl) hD'
       subst e
       have hS := (hF.strips ps Ds _ hty₀ hpsl k _ f (List.getElem?_eq_getElem hk) hf).and
-        (hcW.strips ps Ds _ hty₀ (by rw [hpsl]) k _ f (List.getElem?_eq_getElem hk) hf)
+        (hcW.strips ps Ds _ hty₀ (by rw [hpsl]) k _ f
+          (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem hk)
+          (by rwa [List.getOpt_eq_getElem?]))
       exact (hS.mono fun c ⟨h1, h2⟩ => ⟨h1, (h2.of_addConstList hE₁).mono hle₀⟩).restore'
   · intro hr T' hT' c' hc' f' hf'
     rw [restoreNested_allTypes] at hT'
@@ -960,9 +981,9 @@ theorem RestoreSpec.wf [VEnv.Injective] (henv : venv.WF) (H : d.RestoreSpec R re
         · left; simp [VInductiveType.restore, hc]
         · right
           refine ⟨c.restore R ren cname, by simp [VInductiveType.restore, hc], fun k f' hf' hz => ?_⟩
-          rw [VConstructor.restore_fields_getElem?] at hf'
+          rw [List.getOpt_eq_getElem?, VConstructor.restore_fields_getElem?] at hf'
           obtain ⟨f, hfk, rfl⟩ := Option.map_eq_some_iff.1 hf'
-          have := hf k f hfk hz
+          have := hf k f (by rwa [List.getOpt_eq_getElem?]) hz
           simp only [VConstructor.restore, List.length_map, List.mem_map]
           exact ⟨_, this, by simp [VExpr.restore]⟩
 

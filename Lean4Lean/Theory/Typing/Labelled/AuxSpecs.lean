@@ -221,7 +221,7 @@ theorem WF.allCtorNames_nodup {env : VEnv} (hwf : env.WF) {s d t}
   obtain ⟨env₀, envT, -, hdW, hTc, hleT, -⟩ := hwf.inducts hs
   obtain ⟨n, -, hAux⟩ := hdW.aux T hT
   obtain ⟨⟨dI, tI, TI, hind, hTI, -, -, -, -, -, hctors⟩⟩ := hAux envT hTc
-  have hnd := hwf.ctorNames_nodup (hleT.inducts hind) (List.mem_of_getElem? hTI)
+  have hnd := hwf.ctorNames_nodup (hleT.inducts hind) (List.mem_of_getOpt hTI)
   rwa [forall₂_names' (fun _ _ h => h.1) hctors]
 
 theorem recName_inj' {d : VInductDecl} (h : (d.recConsts.map (·.1)).Nodup) {j j' : Nat}
@@ -745,9 +745,9 @@ theorem RecSpecA0.of_env {E env₀ envT : VEnv} (hE : E.Ordered) (hI : ∀ U, E.
   have hargs := fun i a P h1 h2 => (hargs i a P h1 h2).mono hleT
   obtain ⟨envI₀, envTI, -, hdIW, hTIc, hleTI0, TI', hTI', hTIn⟩ := henv₀.inducts hind0
   have hleTI : envTI ≤ E := hleTI0.trans hle0
-  cases hTI.symm.trans hTI'
+  cases (List.getOpt_eq_getElem? .. ▸ hTI).symm.trans hTI'
   have hleI0 : envI₀ ≤ E := (VEnv.addConstList_le hTIc).trans hleTI
-  have hTImem : TI ∈ dI.types := List.mem_of_getElem? hTI
+  have hTImem : TI ∈ dI.types := List.mem_of_getOpt hTI
   have hTInone : TI.nested = none := (hdIW.types TI hTImem).2
   obtain ⟨hTIW, hcIsW⟩ := hdIW.ctors envTI hTIc TI (List.mem_append_left _ hTImem)
   have hTIW := hTIW.mono hleTI
@@ -759,14 +759,16 @@ theorem RecSpecA0.of_env {E env₀ envT : VEnv} (hE : E.Ordered) (hI : ∀ U, E.
       .nil n.args.length (As := dI.params.map (·.instL n.lvls)) rfl
       (by simpa using hPI.instL hlvwf (Γ := [])) (by simp [hargslen]) (fun r h h' => by
         have hr' : r < dI.params.length := by simpa using h'
-        have := hargs r _ _ (List.getElem?_eq_getElem h) (List.getElem?_eq_getElem hr')
+        have := hargs r _ _ (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem h)
+          (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem hr')
         simpa using this)
     simpa using this
   have hargsC : ∀ a ∈ n.args, a.ClosedN d.params.length := by
     intro a ha
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 ha
     have hi' : i < dI.params.length := hargslen ▸ (List.getElem?_eq_some_iff.1 hi).1
-    have := hargs i a _ hi (List.getElem?_eq_getElem hi')
+    have := hargs i a _ (by rwa [List.getOpt_eq_getElem?])
+      (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem hi')
     simpa using this.closedN hE (VEnv.CtxWF.closed hE hPP)
   -- each constructor: the earlier constructor, and their fields' agreement
   have hdat : ∀ {q : Nat} {c : VConstructor}, d.allCtors[q]? = some (j, c) →
@@ -785,7 +787,7 @@ theorem RecSpecA0.of_env {E env₀ envT : VEnv} (hE : E.Ordered) (hI : ∀ U, E.
       obtain ⟨T, hT', hcm⟩ := VInductDecl.mem_allCtors_iff.1 (List.mem_of_getElem? hq')
       cases hj.symm.trans hT'; exact hcm
     obtain ⟨cI, hcI, hcn, hcorr⟩ := Lean4Lean.List.Forall₂.forall_exists_r hctors c hcm
-    have hcs := hcspec hind0 hTI hcI
+    have hcs := hcspec hind0 (List.getOpt_eq_getElem? .. ▸ hTI) hcI
     rw [← hcn] at hcs
     have hcW := (hcsW c hcm).mono hleT
     have hcIW := (hcIsW cI hcI).mono hleTI
@@ -855,10 +857,10 @@ theorem RecSpecA0.of_env {E env₀ envT : VEnv} (hE : E.Ordered) (hI : ∀ U, E.
     intro q c hq' ls hls hlen
     obtain ⟨cI, hcI, hcs, hlenF, -, -, -⟩ := hdat hq'
     have hcIc : E.constants c.name = some ⟨dI.uvars, cI.type⟩ := by
-      have hm : (tI, cI) ∈ dI.ctors := VInductDecl.mem_ctors_iff.2 ⟨_, hTI, hcI⟩
+      have hm : (tI, cI) ∈ dI.ctors := VInductDecl.mem_ctors_iff.2 ⟨_, List.getOpt_eq_getElem? .. ▸ hTI, hcI⟩
       have := hle0.constants (henv₀.ctor_constant hind0 hm)
       rwa [hcs.1.name] at this
-    have hcId := hcdef hind0 hTI hcI
+    have hcId := hcdef hind0 (List.getOpt_eq_getElem? .. ▸ hTI) hcI
     have hlsH : ∀ l ∈ headLvls Tj (d.recLevels.map (·.inst ls)), l.WF LModel.U := by
       intro l hl
       simp only [headLvls, hn, List.mem_map] at hl
@@ -915,12 +917,12 @@ theorem RecSpecA0.of_env {E env₀ envT : VEnv} (hE : E.Ordered) (hI : ∀ U, E.
     intro q c hq'
     obtain ⟨cI, hcI, hcs, hlenF, -, hidx, -⟩ := hdat hq'
     have hcIc : E.constants c.name = some ⟨dI.uvars, cI.type⟩ := by
-      have hm : (tI, cI) ∈ dI.ctors := VInductDecl.mem_ctors_iff.2 ⟨_, hTI, hcI⟩
+      have hm : (tI, cI) ∈ dI.ctors := VInductDecl.mem_ctors_iff.2 ⟨_, List.getOpt_eq_getElem? .. ▸ hTI, hcI⟩
       have := hle0.constants (henv₀.ctor_constant hind0 hm)
       rwa [hcs.1.name] at this
-    have hcId := hcdef hind0 hTI hcI
+    have hcId := hcdef hind0 (List.getOpt_eq_getElem? .. ▸ hTI) hcI
     have hTIc' : E.constants TI.name = some ⟨dI.uvars, TI.type⟩ := by
-      have := (henv₀.type_constant hind0 hTI)
+      have := (henv₀.type_constant hind0 (List.getOpt_eq_getElem? .. ▸ hTI))
       rw [← this.1] at this; exact hle0.constants this.2
     refine ⟨dI, tI, TI, cI, hcs, fun {ls} hls hlen => ?_⟩
     have hlsH : ∀ l ∈ headLvls Tj (d.recLevels.map (·.inst ls)), l.WF LModel.U := by

@@ -79,8 +79,8 @@ theorem AuxWF.apps [VEnv.Injective] {env : VEnv} (henv : env.WF) {d : VInductDec
   obtain ⟨⟨dI, tI, TI, hind, hTI, hlvlen, hlvwf, hargslen, hargs,
     ⟨psJ, BJ, hTIty, hpsJ, ps', Y, hTD, hTty, hY⟩, hctors⟩⟩ := hA
   obtain ⟨env₀, envTI, h₀, hdI, hTI', hleI, TI', hTI'', hname⟩ := henv.inducts hind
-  cases hTI.symm.trans hTI''
-  have hTIW := hdI.ctors envTI hTI' TI (List.mem_append_left _ (List.mem_of_getElem? hTI))
+  cases (List.getOpt_eq_getElem? .. ▸ hTI).symm.trans hTI''
+  have hTIW := hdI.ctors envTI hTI' TI (List.mem_append_left _ (List.mem_of_getOpt hTI))
   have hdIP0 : envTI.IsTele dI.uvars [] dI.params := hdI.params.mono (VEnv.addConstList_le hTI')
   have hdIP : env.IsTele d.uvars [] (dI.params.map (·.instL o.lvls)) := by
     simpa using (hdIP0.instL hlvwf).mono hleI
@@ -90,7 +90,8 @@ theorem AuxWF.apps [VEnv.Injective] {env : VEnv} (henv : env.WF) {d : VInductDec
     VEnv.Ctx.SubstEq.ofGetElem .nil o.args.length rfl hdIP (by simp [hargslen])
       fun r h h' => by
         have h'' : r < dI.params.length := by simpa using h'
-        simpa using hargs r _ _ (List.getElem?_eq_getElem h) (List.getElem?_eq_getElem h'')
+        simpa using hargs r _ _ (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem h)
+          (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem h'')
   -- a constant of the earlier block, applied to the occurrence's parameters
   have happ {name : Name} {psX : List VExpr} {B : VExpr}
       (hc : env.constants name = some ⟨dI.uvars, .foralls psX B⟩)
@@ -112,22 +113,23 @@ theorem AuxWF.apps [VEnv.Injective] {env : VEnv} (henv : env.WF) {d : VInductDec
     intro a ha
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 ha
     have hi' : i < dI.params.length := hargslen ▸ (List.getElem?_eq_some_iff.1 hi).1
-    have := hargs i a _ hi (List.getElem?_eq_getElem hi')
+    have := hargs i a _ (by rwa [List.getOpt_eq_getElem?])
+      (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem hi')
     simpa using this.closedN henv.ordered (VEnv.CtxWF.closed henv.ordered hPP)
   refine ⟨hargsC, ?_, fun c hc => ?_⟩
   · have hcTI : env.constants TI.name = some ⟨dI.uvars, .foralls psJ BJ⟩ := by
       rw [← hTIty]
       exact hleI.constants (VEnv.addConstList_constants_of_mem hTI'
-        (List.mem_map.2 ⟨TI, List.mem_of_getElem? hTI, rfl⟩))
+        (List.mem_map.2 ⟨TI, List.mem_of_getOpt hTI, rfl⟩))
     have hG := happ hcTI hpsJ
-      (hTIty ▸ ((hdI.types TI (List.mem_of_getElem? hTI)).1.mono
+      (hTIty ▸ ((hdI.types TI (List.mem_of_getOpt hTI)).1.mono
         ((VEnv.addConstList_le hTI').trans hleI)))
     rw [hname] at hG
     have ⟨_, hX⟩ := hG.isType henv.ordered hPP
     exact ⟨ps', _, hTty, hTD, .defeqDF (hX.eqUpToLevels henv.ordered hPP hY.symm) hG⟩
   · obtain ⟨cI, hcI, hcn, psI, BcI, hcIty, hpsIlen, -⟩ :=
       Lean4Lean.List.Forall₂.forall_exists_r hctors c hc
-    have hjc : (tI, cI) ∈ dI.ctors := VInductDecl.mem_ctors_iff.2 ⟨TI, hTI, hcI⟩
+    have hjc : (tI, cI) ∈ dI.ctors := VInductDecl.mem_ctors_iff.2 ⟨TI, List.getOpt_eq_getElem? .. ▸ hTI, hcI⟩
     have hcIc := henv.ctor_constant hind hjc
     rw [hcIty] at hcIc
     have hcIW := hTIW.2 cI hcI

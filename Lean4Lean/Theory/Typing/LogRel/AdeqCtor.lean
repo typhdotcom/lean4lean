@@ -621,7 +621,8 @@ theorem ctorSpine_core (hM : ModelEnv env) (henvW : env.WF) (hΓ₀ : OnCtx Γ�
   · rename_i hso
     obtain ⟨hone, hlsWF, hlslen, hPD, hPctx, Ds₀, hDs₀, hDs₀l, hV, hVT⟩ := hstr hso.1
     have hEo := henvW.ordered
-    have hF := henvW.projFacts hs hT hone
+    have hT' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+    have hF := henvW.projFacts hs hT' hone
     have hqsl : ((VExpr.bvars Ps.length Ds.length).map (·.subst σ)).length = d.params.length := by
       simp [VExpr.bvars, hPs]
     have hqsl' : ((VExpr.bvars Ps.length Ds.length).map (·.subst σ')).length = d.params.length := by
@@ -691,11 +692,13 @@ theorem ctorSpine_core (hM : ModelEnv env) (henvW : env.WF) (hΓ₀ : OnCtx Γ�
               (VExpr.bvars Ds.length 0).map (·.subst σ)))) := by
       intro k h
       have hkf : k < c.fields.length := by omega
-      obtain ⟨f, hf⟩ : ∃ f, c.fields[k]? = some f := ⟨_, List.getElem?_eq_getElem hkf⟩
-      have pc := VEnv.projCongr hEo hΓ₀ hs hT hone hF hlsWF hlslen hqsl hidxl hqsl hidxl Wq3 hAu
+      obtain ⟨f, hf⟩ : ∃ f, List.getOpt c.fields k = some f :=
+        ⟨_, by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem hkf⟩
+      have pc := VEnv.projCongr hEo hΓ₀ hs hT' hone hF hlsWF hlslen hqsl hidxl hqsl hidxl Wq3 hAu
         hM0' k f hf (hPA k hkf)
-      have pi := VEnv.projIota_ctor hEo hΓ₀ hs hT hone hF hlsWF hlslen hqsl hidxl hmsl Wq3 hAu
-        hM0'.hasType.2 hfsT k f _ hf (List.getElem?_eq_getElem h) (hPA k hkf)
+      have pi := VEnv.projIota_ctor hEo hΓ₀ hs hT' hone hF hlsWF hlslen hqsl hidxl hmsl Wq3 hAu
+        hM0'.hasType.2 (fun k hk f hf => hfsT k hk f (by rwa [← List.getOpt_eq_getElem?])) k f _ hf
+        (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem h) (hPA k hkf)
       exact pc.2.trans (.defeqDF pc.1.symm pi)
     have DP := VEnv.declDom_projs hEo hΓ₀ hlsWF hV hVT Wq3 hmsl hP
     -- the type's arguments, and the type's telescopes
@@ -739,8 +742,8 @@ theorem ctorSpine_core (hM : ModelEnv env) (henvW : env.WF) (hΓ₀ : OnCtx Γ�
       have hD0 : Ds₀[j]? = some (Ds₀[j]'(by omega)) := List.getElem?_eq_getElem _
       obtain ⟨ha, hb, hc'⟩ := DP j h2' _ f hD0 hf
       rw [eD j h3 _ (by simp; omega), VEnv.projs_take' _ _ (by omega)]
-      have pc := VEnv.projCongr hEo hΓ₀ hs hT hone hF hlsWF hlslen hqsl hidxl hqsl hidxl Wq3 hAu
-        hMN' j f hf (hPA j hjf)
+      have pc := VEnv.projCongr hEo hΓ₀ hs hT' hone hF hlsWF hlslen hqsl hidxl hqsl hidxl Wq3 hAu
+        hMN' j f (by rwa [List.getOpt_eq_getElem?]) (hPA j hjf)
       have e3 := fields_lookup WS hDcl j h3
       rw [← hms_get σ j h2', ← hms_get σ' j h2, hDsget j h3] at e3
       have key := (VEnv.IsDefEq.defeqDF hc' pc.2.symm).trans (hb.trans (.defeqDF ha.symm e3))

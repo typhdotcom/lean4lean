@@ -445,6 +445,28 @@ theorem inferProj.WF'_doms [VEnv.Injective] {c : VContext} {s : VState} {e ety :
       (by omega)]
   -- what the theory's projection lemma is told about each earlier field
   let Qs (j : Nat) : Prop := ∀ i' (D : VExpr), j < i' → Ds[i']? = some D → D.Skips 1 (i' - 1 - j)
+  let QsB (j : Nat) : Bool :=
+    (List.range Ds.length).all fun i' =>
+      if j < i' then
+        match Ds[i']? with
+        | some D => D.skipsB 1 (i' - 1 - j)
+        | none => true
+      else true
+  have hQsB : ∀ j, QsB j = true ↔ Qs j := fun j => by
+    simp only [QsB, List.all_eq_true, List.mem_range]
+    constructor
+    · intro h i' D hji hD
+      have hi' : i' < Ds.length := (List.getElem?_eq_some_iff.1 hD).1
+      have h1 := h i' hi'
+      simp only [hji, ↓reduceIte, hD] at h1
+      exact VExpr.skips_iff.2 ((VExpr.skipsB_eq_true ..).1 h1)
+    · intro h i' hi'
+      split
+      · rename_i hji
+        cases hD : Ds[i']? with
+        | none => rfl
+        | some D => exact (VExpr.skipsB_eq_true ..).2 (VExpr.skips_iff.1 (h i' D hji hD))
+      · rfl
   let kdom (j : Nat) (Dj : VExpr) : VExpr :=
     (Dj.instL lsT').subst (VExpr.Subst.dflt.consList (As ++ VExpr.projs T.name j e'))
   let kprop (j : Nat) : Prop := ∀ Dj, Ds[j]? = some Dj → mp = true →
@@ -454,22 +476,27 @@ theorem inferProj.WF'_doms [VEnv.Injective] {c : VContext} {s : VState} {e ety :
     intro k hk hall hk'
     have hf : c'.fields[k]? = some c'.fields[k] := List.getElem?_eq_getElem hk
     obtain ⟨-, hdf, hproj⟩ := c.Ewf.projKernel hΓ hs ht hc' hTwf hle hP0 hFW hwithin hlsW hlenT'
-      hA hI hx hmp (P := Qs) (fun j i' hq hji Di hDi => hq i' Di hji hDi)
-      (fun k f hf => (hK _ k
+      hA hI hx hmp (P := QsB) (fun j i' hq hji Di hDi => (hQsB j).1 hq i' Di hji hDi)
+      (fun k f hf => (hK QsB k
         (List.getElem?_eq_some_iff.1 hf).1 fun i _ fi hfi j hj hq => by
-          have hiD : i < Ds.length := by rw [hDsl]; exact (List.getElem?_eq_some_iff.1 hfi).1
-          exact hwithin i _ fi (List.getElem?_eq_getElem hiD) hfi _
-            (hq i _ hj (List.getElem?_eq_getElem hiD))).1 f hf)
-      (fun k D f hD hf => (hK _ k
+          have hfi' : c'.fields[i]? = some fi := by rwa [← List.getOpt_eq_getElem?]
+          have hiD : i < Ds.length := by rw [hDsl]; exact (List.getElem?_eq_some_iff.1 hfi').1
+          exact hwithin i _ fi (List.getElem?_eq_getElem hiD) hfi' _
+            ((hQsB j).1 hq i _ hj (List.getElem?_eq_getElem hiD))).1 f (by rwa [List.getOpt_eq_getElem?]))
+      (fun k D f hD hf => (hK QsB k
         (List.getElem?_eq_some_iff.1 hf).1 fun i _ fi hfi j hj hq => by
-          have hiD : i < Ds.length := by rw [hDsl]; exact (List.getElem?_eq_some_iff.1 hfi).1
-          exact hwithin i _ fi (List.getElem?_eq_getElem hiD) hfi _
-            (hq i _ hj (List.getElem?_eq_getElem hiD))).2 D f hD hf
-        fun j hj hq => hq k D hj hD)
+          have hfi' : c'.fields[i]? = some fi := by rwa [← List.getOpt_eq_getElem?]
+          have hiD : i < Ds.length := by rw [hDsl]; exact (List.getElem?_eq_some_iff.1 hfi').1
+          exact hwithin i _ fi (List.getElem?_eq_getElem hiD) hfi' _
+            ((hQsB j).1 hq i _ hj (List.getElem?_eq_getElem hiD))).2 D f
+        (by rwa [List.getOpt_eq_getElem?]) (by rwa [List.getOpt_eq_getElem?])
+        fun j hj hq => (hQsB j).1 hq k D hj hD)
       k _ _
       (List.getElem?_eq_getElem (by rw [hDsl]; exact hk)) hf fun j hj Dj hDj h hm => by
         rcases Nat.lt_or_ge j k with hjk | hjk
-        · exact ((hall j hjk).resolve_left (h.resolve_left (by omega))) Dj hDj hm
+        · exact ((hall j hjk).resolve_left fun hq => by
+            have hqf := h.resolve_left (by omega)
+            rw [(hQsB j).2 hq] at hqf; cases hqf) Dj hDj hm
         · obtain rfl : j = k := by omega
           exact hk' Dj hDj hm
     exact hproj.defeqU_r c.Ewf hΓ ⟨_, hdf.symm⟩

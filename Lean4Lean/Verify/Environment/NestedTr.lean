@@ -221,6 +221,7 @@ theorem LeadFreeParts.ctorAppAt {j : Nat} (c : VConstructor) (ps fs : List VExpr
     (hps : ∀ x ∈ ps, x.AuxFree R ren) (hfs : ∀ x ∈ fs, x.AuxFree R ren) :
     (d.ctorAppAt j c ls ps fs).LeadFree R ren := by
   unfold VInductDecl.ctorAppAt
+  rw [List.getOpt_eq_getElem?]
   have : ((d.allTypes[j]?).getD default).nested = none := by
     cases h : d.allTypes[j]? with
     | none => rfl
@@ -1205,7 +1206,7 @@ theorem VInductDecl.WF.recFields_lt {venv : VEnv} {d : VInductDecl} (hd : d.WF v
   unfold VInductDecl.RecArgWF at this
   rw [hra] at this
   obtain ⟨_, h, -⟩ := this
-  exact (List.getElem?_eq_some_iff.1 h).1
+  exact (List.getElem?_eq_some_iff.1 (by rwa [← List.getOpt_eq_getElem?])).1
 
 /-- Constructors, type by type, related to a block's constructors. -/
 theorem forall₂_ctors {β : Type _} {Q : Nat → VConstructor → β → Prop} :

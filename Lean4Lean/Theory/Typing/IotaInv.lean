@@ -98,11 +98,11 @@ theorem VEnv.WF.iotaHead [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VExp
     obtain ⟨⟨dI, tI, TI, hind, hTI, hlvlen, hlvwf, hargslen, -, -, hctors⟩⟩ := hAux envT hT
     have hindE : env.inducts o.ind = some (dI, tI) := hle.inducts hind
     obtain ⟨env₀I, envTI, -, hdI, hTI', -, TI', hTI'', hname⟩ := henv.inducts hindE
-    cases hTI.symm.trans hTI''
+    cases (List.getOpt_eq_getElem? .. ▸ hTI).symm.trans hTI''
     rw [hno] at hpsC; simp only [Option.map_some, Option.getD_some] at hpsC
     obtain ⟨cI, hcI, hcorr⟩ := Lean4Lean.List.Forall₂.forall_exists_r hctors c hcm
-    have hTIno : TI.nested = none := (hdI.types TI (List.mem_of_getElem? hTI)).2
-    have hcIW := (hdI.ctors envTI hTI' TI (List.mem_append_left _ (List.mem_of_getElem? hTI))).2
+    have hTIno : TI.nested = none := (hdI.types TI (List.mem_of_getOpt hTI)).2
+    have hcIW := (hdI.ctors envTI hTI' TI (List.mem_append_left _ (List.mem_of_getOpt hTI))).2
       cI hcI
     have hcW := (hd.ctors envT hT Ti (List.mem_append_right _ hTa)).2 c hcm
     obtain ⟨hfl, hil⟩ := VInductDecl.auxCounts hno hcW hTIno hcIW hargslen hcorr.2
@@ -117,11 +117,11 @@ theorem VEnv.WF.iotaHead [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VExp
     simp only [VInductiveType.ctorApp, hno]
     rw [hcorr.1] at hmaj0 ⊢
     obtain ⟨hlsC, hlenC, As, fs', hasfs, hAs, -, W0, hX0T⟩ :=
-      henv.ctorApp hΓ hindE hTI hcI (args := psC ++ fs) (by simp [hpsC, hfs, hargslen, hfl])
+      henv.ctorApp hΓ hindE (List.getOpt_eq_getElem? .. ▸ hTI) hcI (args := psC ++ fs) (by simp [hpsC, hfs, hargslen, hfl])
         ⟨_, hmaj0.hasType.2⟩ .id
     obtain ⟨rfl, rfl⟩ := List.append_inj hasfs (hpsC.trans (hargslen.trans hAs.symm))
     have hmajC := hX0T.defeqU_l henv hΓ ⟨_, hmaj0.symm⟩
-    obtain ⟨hlsBC, Wpi⟩ := VEnv.IsDefEqU.indApp_inv henv hΓ hindE hTI hlvB hlvB' hlsC hlenC hA₁
+    obtain ⟨hlsBC, Wpi⟩ := VEnv.IsDefEqU.indApp_inv henv hΓ hindE (List.getOpt_eq_getElem? .. ▸ hTI) hlvB hlvB' hlsC hlenC hA₁
       (by rw [hidx, ← hcil, hil, hcIil]) (hpsC.trans hargslen) (by simp [hcIil])
       (hmajT.isType henv.ordered hΓ) (hmajC.isType henv.ordered hΓ) (hmajT.uniqU henv hΓ hmajC)
     have hpsDF : ∀ r (h : r < psC.length)
@@ -146,7 +146,7 @@ theorem VEnv.WF.iotaHead [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VExp
         (hargs (by rw [hpsC, hA₁, hargslen]) hpsDF (hfsT (by simp [hfs, hfl]) W0)) ⟨_, hmaj0.hasType.2⟩
     refine ⟨VEnv.IsDefEqU.trans henv hΓ ⟨_, hmaj0⟩ hX01, fun idx' hidx' hmaj' => ?_⟩
     simp only [VInductiveType.typeApp, hno] at hmaj'
-    obtain ⟨-, Wpi1⟩ := VEnv.IsDefEqU.indApp_inv henv hΓ hindE hTI hlvB hlvB' hlvB hlvB' hA₁
+    obtain ⟨-, Wpi1⟩ := VEnv.IsDefEqU.indApp_inv henv hΓ hindE (List.getOpt_eq_getElem? .. ▸ hTI) hlvB hlvB' hlvB hlvB' hA₁
       (by rw [hidx, ← hcil, hil, hcIil]) hA₁ (by rw [hidx', ← hcil, hil, hcIil])
       (hmajT.isType henv.ordered hΓ) (hmaj'.isType henv.ordered hΓ) (hmajT.uniqU henv hΓ hmaj')
     refine List.forall₂_of_getElem? (by simp [hidx, hidx']) fun j a b h1 h2 => ?_
@@ -413,8 +413,10 @@ theorem VEnv.WF.structEtaProjs [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : Lis
   obtain ⟨_, hS⟩ := hx'.isType henv.ordered hΓ
   have hP : ∀ j < c.fields.length, d.ProjAllowed c ls j := fun _ _ h => (h hnz).elim
   have hPW : ∀ j < c.fields.length, VExpr.WF env U Γ (.proj s j x) := fun j hj' => by
-    obtain ⟨f, hf⟩ : ∃ f, c.fields[j]? = some f := ⟨_, List.getElem?_eq_getElem hj'⟩
-    exact ⟨_, (VEnv.projCongr henv.ordered hΓ hs ht hc (henv.projFacts hs ht hc) hls hlen hA hI
+    obtain ⟨f, hf⟩ : ∃ f, List.getOpt c.fields j = some f :=
+      ⟨_, by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem hj'⟩
+    have ht' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+    exact ⟨_, (VEnv.projCongr henv.ordered hΓ hs ht' hc (henv.projFacts hs ht' hc) hls hlen hA hI
       hA hI W hS hx' j f hf (hP j hj')).2⟩
   refine ⟨hPW, henv.structEta hΓ hs ht hc hi hrec hls hlen hA (by simp [VExpr.projs]) hx hP
     fun j hj => ?_⟩

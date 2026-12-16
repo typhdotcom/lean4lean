@@ -89,8 +89,8 @@ inductive IsDefEqStrong : List VExpr → VExpr → VExpr → VExpr → Prop wher
     Γ ⊢ df.rhs.instL ls : df.type.instL ls →
     Γ ⊢ df.lhs.instL ls ≡ df.rhs.instL ls : df.type.instL ls
   | projDF :
-    env.inducts s = some (d, t) → d.types[t]? = some T → T.ctors = [c] →
-    c.fields[k]? = some f → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
+    env.inducts s = some (d, t) → List.getOpt d.types t = some T → T.ctors = [c] →
+    List.getOpt c.fields k = some f → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
     As.length = d.params.length → I.length = T.indices.length →
     As'.length = d.params.length → I'.length = T.indices.length →
     u.WF uvars → (f.level.inst ls).WF uvars → d.ProjAllowed c ls k →
@@ -99,8 +99,8 @@ inductive IsDefEqStrong : List VExpr → VExpr → VExpr → VExpr → Prop wher
     Γ ⊢ c.projType ls s k As e ≡ c.projType ls s k As' e' : .sort (f.level.inst ls) →
     Γ ⊢ .proj s k e ≡ .proj s k e' : c.projType ls s k As e
   | projIota :
-    env.inducts s = some (d, t) → d.types[t]? = some T → T.ctors = [c] →
-    c.fields[k]? = some f → fs[k]? = some a → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
+    env.inducts s = some (d, t) → List.getOpt d.types t = some T → T.ctors = [c] →
+    List.getOpt c.fields k = some f → List.getOpt fs k = some a → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
     As.length = d.params.length → fs.length = c.fields.length → I.length = T.indices.length →
     u.WF uvars → (f.level.inst ls).WF uvars → d.ProjAllowed c ls k →
     Γ ⊢ .appN (.const s ls) (As ++ I) : .sort u →
@@ -110,7 +110,7 @@ inductive IsDefEqStrong : List VExpr → VExpr → VExpr → VExpr → Prop wher
     Γ ⊢ .proj s k (.appN (.const c.name ls) (As ++ fs)) ≡ a :
       c.projType ls s k As (.appN (.const c.name ls) (As ++ fs))
   | projEta :
-    env.inducts s = some (d, t) → d.types[t]? = some T → T.ctors = [c] → T.indices = [] →
+    env.inducts s = some (d, t) → List.getOpt d.types t = some T → T.ctors = [c] → T.indices = [] →
     d.isRec = false → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
     As.length = d.params.length → (∀ k < c.fields.length, d.ProjAllowed c ls k) → u.WF uvars →
     Γ ⊢ .appN (.const s ls) As : .sort u →
@@ -163,8 +163,8 @@ inductive HasTypeStrong : List VExpr → VExpr → VExpr → Bool → Prop where
     A::Γ ⊢ body : .sort v →
     Γ ⊢ .forallE A body :! .sort (.imax u v)
   | proj :
-    env.inducts s = some (d, t) → d.types[t]? = some T → T.ctors = [c] →
-    c.fields[k]? = some f → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
+    env.inducts s = some (d, t) → List.getOpt d.types t = some T → T.ctors = [c] →
+    List.getOpt c.fields k = some f → (∀ l ∈ ls, l.WF uvars) → ls.length = d.uvars →
     As.length = d.params.length → I.length = T.indices.length →
     u.WF uvars → (f.level.inst ls).WF uvars → d.ProjAllowed c ls k →
     Γ ⊢ .appN (.const s ls) (As ++ I) : .sort u →
@@ -1047,8 +1047,8 @@ theorem _root_.Lean4Lean.VExpr.WF.const_inv (H : VExpr.WF env U Γ (.const c ls)
 
 variable! (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U)) in
 theorem HasType.proj_inv (H : env.HasType U Γ (.proj s k e) V) :
-    ∃ d t T c f ls As I, env.inducts s = some (d, t) ∧ d.types[t]? = some T ∧ T.ctors = [c] ∧
-      c.fields[k]? = some f ∧ (∀ l ∈ ls, l.WF U) ∧ ls.length = d.uvars ∧
+    ∃ d t T c f ls As I, env.inducts s = some (d, t) ∧ List.getOpt d.types t = some T ∧ T.ctors = [c] ∧
+      List.getOpt c.fields k = some f ∧ (∀ l ∈ ls, l.WF U) ∧ ls.length = d.uvars ∧
       As.length = d.params.length ∧ I.length = T.indices.length ∧ d.ProjAllowed c ls k ∧
       env.HasType U Γ e (.appN (.const s ls) (As ++ I)) ∧
       env.HasType U Γ (c.projType ls s k As e) (.sort (f.level.inst ls)) := by
@@ -1063,8 +1063,8 @@ theorem HasType.proj_inv (H : env.HasType U Γ (.proj s k e) V) :
 
 variable! (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U)) in
 theorem _root_.Lean4Lean.VExpr.WF.proj_inv (H : VExpr.WF env U Γ (.proj s k e)) :
-    ∃ d t T c f ls As I, env.inducts s = some (d, t) ∧ d.types[t]? = some T ∧ T.ctors = [c] ∧
-      c.fields[k]? = some f ∧ (∀ l ∈ ls, l.WF U) ∧ ls.length = d.uvars ∧
+    ∃ d t T c f ls As I, env.inducts s = some (d, t) ∧ List.getOpt d.types t = some T ∧ T.ctors = [c] ∧
+      List.getOpt c.fields k = some f ∧ (∀ l ∈ ls, l.WF U) ∧ ls.length = d.uvars ∧
       As.length = d.params.length ∧ I.length = T.indices.length ∧ d.ProjAllowed c ls k ∧
       env.HasType U Γ e (.appN (.const s ls) (As ++ I)) ∧
       env.HasType U Γ (c.projType ls s k As e) (.sort (f.level.inst ls)) :=
@@ -1115,8 +1115,8 @@ inductive HasTypeStratified : List VExpr → VExpr → VExpr → Bool → Nat �
     A::Γ ⊢ body : .sort v !! n →
     Γ ⊢ .forallE A body :! .sort (.imax u v) !! n+1
   | proj :
-    env.inducts s = some (d, t) → d.types[t]? = some T → T.ctors = [c] →
-    c.fields[k]? = some f → (∀ l ∈ ls, l.WF U) → ls.length = d.uvars →
+    env.inducts s = some (d, t) → List.getOpt d.types t = some T → T.ctors = [c] →
+    List.getOpt c.fields k = some f → (∀ l ∈ ls, l.WF U) → ls.length = d.uvars →
     As.length = d.params.length → I.length = T.indices.length →
     u.WF U → (f.level.inst ls).WF U → d.ProjAllowed c ls k →
     Γ ⊢ .appN (.const s ls) (As ++ I) : .sort u !! n →

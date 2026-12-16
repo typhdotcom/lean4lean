@@ -154,14 +154,14 @@ theorem iotaRule_lhs_eq {d : VInductDecl} {q j : Nat} {Tj : VInductiveType} {c :
     (d.iotaRule d.recLevels d.motiveLevel (VLevel.params d.recUVars) q j c).lhs =
       .lams (iotaCtx d c)
         (.appN (.const (d.recName j) (VLevel.params d.recUVars)) (iotaArgs d c)) := by
-  simp [VInductDecl.iotaRule, iotaArgs, iotaCtx, VInductDecl.ctorAppAt, hj,
+  simp [VInductDecl.iotaRule, iotaArgs, iotaCtx, VInductDecl.ctorAppAt, List.getOpt_eq_getElem?, hj,
     VInductiveType.ctorApp_of_none hn, VInductDecl.recConst, List.append_assoc]
 
 theorem iotaRule_type_eq {d : VInductDecl} {q j : Nat} {Tj : VInductiveType} {c : VConstructor}
     (hj : d.allTypes[j]? = some Tj) (hn : Tj.nested = none) :
     (d.iotaRule d.recLevels d.motiveLevel (VLevel.params d.recUVars) q j c).type =
       .foralls (iotaCtx d c) (iotaTy d j c) := by
-  simp [VInductDecl.iotaRule, iotaTy, iotaCtx, VInductDecl.ctorAppAt, hj,
+  simp [VInductDecl.iotaRule, iotaTy, iotaCtx, VInductDecl.ctorAppAt, List.getOpt_eq_getElem?, hj,
     VInductiveType.ctorApp_of_none hn]
 
 /-- A recursor's name determines its block and position: it is its type's name with `rec`

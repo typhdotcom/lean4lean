@@ -540,7 +540,7 @@ theorem soundTy_proj_at {Γ : List VExpr} (hΓ : ⊢ Γ) {s d t T c f k ls As I 
       (.refl hwi)
   have hpt : c.projType ls s k As e =
       (c.fields[k].type.instL ls).subst (Subst.dflt.consList (As ++ VExpr.projs s k e)) := by
-    simp [VConstructor.projType, List.getElem?_eq_getElem hkf]
+    simp [VConstructor.projType, List.getOpt_eq_getElem?, List.getElem?_eq_getElem hkf]
   have hPTI : Interp Δ Γ (c.projType ls s k As e) σ ρ q₀.dom := by
     rw [hpt] at hPT hPin ⊢
     refine Interp.of_substTerm' hΔ hdom₂ hΓ hPT hPin hAdm (Subst.consList_comp _ _ _).symm

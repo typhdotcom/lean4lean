@@ -383,17 +383,20 @@ theorem LR.adequacy_of (hM : ModelEnv env) {E : VEnv} (hE : E ≤ env)
     exact hH.extra hΓ h1 h2 h3 h4 (h5.mono hE) (h6.mono hE) (h7.mono hE) (h8.mono hE)
       (h9.mono hE) (ih8 hΓ) (ih9 hΓ)
   | projDF h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16 ih14 ih15 ih16 =>
-    exact hH.projDF hΓ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 (h14.mono hE) (h15.mono hE)
+    exact hH.projDF hΓ h1 ((List.getOpt_eq_getElem? _ _).symm.trans h2) h3
+      ((List.getOpt_eq_getElem? _ _).symm.trans h4) h5 h6 h7 h8 h9 h10 h11 h12 h13 (h14.mono hE) (h15.mono hE)
       (h16.mono hE)
       (ih14 hΓ) (ih15 hΓ) (ih16 hΓ) (hS h14) (hS h16) (hS h15)
       (hS (.projDF h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16))
   | projIota h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16 h17 ih14 ih15 ih16 ih17 =>
-    exact hH.projIota hΓ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 (h14.mono hE) (h15.mono hE)
+    exact hH.projIota hΓ h1 ((List.getOpt_eq_getElem? _ _).symm.trans h2) h3
+      ((List.getOpt_eq_getElem? _ _).symm.trans h4) ((List.getOpt_eq_getElem? _ _).symm.trans h5)
+      h6 h7 h8 h9 h10 h11 h12 h13 (h14.mono hE) (h15.mono hE)
       (h16.mono hE) (h17.mono hE)
       (ih14 hΓ) (ih15 hΓ) (ih16 hΓ) (ih17 hΓ)
       (hS (.projIota h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16 h17))
   | projEta h1 h2 h3 h4 h5 h6 h7 h8 hPA h9 h10 h11 h12 ih10 ih11 ih12 =>
-    exact hH.projEta hΓ h1 h2 h3 h4 h5 h6 h7 h8 hPA h9 (h10.mono hE) (h11.mono hE) (h12.mono hE)
+    exact hH.projEta hΓ h1 ((List.getOpt_eq_getElem? _ _).symm.trans h2) h3 h4 h5 h6 h7 h8 hPA h9 (h10.mono hE) (h11.mono hE) (h12.mono hE)
       (ih10 hΓ) (ih11 hΓ) (ih12 hΓ)
       (hS (.projEta h1 h2 h3 h4 h5 h6 h7 h8 hPA h9 h10 h11 h12))
   | @forallEDF Γ A A' u body body' v _ _ HA HB HB' ihA ihB _ =>

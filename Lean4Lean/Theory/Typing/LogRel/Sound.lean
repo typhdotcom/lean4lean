@@ -761,18 +761,24 @@ theorem strongSound_of (hM : ModelEnv env) (hE : E ≤ env) (hL : LevelInv env)
       · exact .proj h1 h2 h3 ((ih14.sound W).2 h4) h5 h6
     have he' : StrongSound env U _ _ _ :=
       ih14.right.retype ih13.sound (ih13.defeq.defeqDF ih14.defeq).hasType.2
-    refine ⟨hD, hS, ⟨hD.hasType.1, hP a a1 a2 a3 a4 a5 a6 a7 a12 ih13.left ih14.left ih15.left,
+    have a1' : d.types[t]? = some T := by rw [← List.getOpt_eq_getElem?]; exact a1
+    have a3' : c.fields[k]? = some f := by rw [← List.getOpt_eq_getElem?]; exact a3
+    refine ⟨hD, hS, ⟨hD.hasType.1, hP a a1' a2 a3' a4 a5 a6 a7 a12 ih13.left ih14.left ih15.left,
       .proj, .rfl⟩, ⟨hD.hasType.2, ?_, .proj, .rfl⟩⟩
-    exact (hP a a1 a2 a3 a4 a5 a8 a9 a12 ih13.right he' ih15.right).defeq_r ih15.sound.symm
+    exact (hP a a1' a2 a3' a4 a5 a8 a9 a12 ih13.right he' ih15.right).defeq_r ih15.sound.symm
   | projIota a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 _ _ a13 _ _ _ _ ih14 ih15 ih16 ih17 =>
     have hD := VEnv.IsDefEq.projIota (hE.inducts a1) a2 a3 a4 a5 a6 a7 a8 a9 a10 ih15.defeq a13 ih16.defeq
       ih17.defeq
-    exact ⟨hD, hPI a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a13 ih14.left ih15.left ih16.left ih17.left,
-      ⟨hD.hasType.1, hP a1 a2 a3 a4 a6 a7 a8 a10 a13 ih14.left ih15.left ih16.left, .proj, .rfl⟩,
+    have a2' := (List.getOpt_eq_getElem? _ _).symm.trans a2
+    have a4' := (List.getOpt_eq_getElem? _ _).symm.trans a4
+    have a5' := (List.getOpt_eq_getElem? _ _).symm.trans a5
+    exact ⟨hD, hPI a1 a2' a3 a4' a5' a6 a7 a8 a9 a10 a13 ih14.left ih15.left ih16.left ih17.left,
+      ⟨hD.hasType.1, hP a1 a2' a3 a4' a6 a7 a8 a10 a13 ih14.left ih15.left ih16.left, .proj, .rfl⟩,
       ih17.left⟩
   | projEta a a1 a2 a3 a4 a5 a6 a7 hPA _ _ _ _ ih9 ih10 ih11 =>
+    have a1' := (List.getOpt_eq_getElem? _ _).symm.trans a1
     exact ⟨.projEta (hE.inducts a) a1 a2 a3 a4 a5 a6 a7 hPA ih10.defeq ih11.defeq,
-      hPE a a1 a2 a3 a4 a5 a6 a7 ih9.left ih10.left ih11.left, ih10.left, ih11.left⟩
+      hPE a a1' a2 a3 a4 a5 a6 a7 ih9.left ih10.left ih11.left, ih10.left, ih11.left⟩
 
 end LogRel
 end Lean4Lean

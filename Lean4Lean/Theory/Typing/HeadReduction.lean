@@ -670,7 +670,7 @@ theorem InferType.exists [VEnv.Injective] (H : Γ ⊢ a : A) : ∃ A', Γ ⊢ a 
     have ⟨_, h⟩ := (hV.hasType hΓ').uniq henv hΓ' h2.hasType
     have ⟨_, rV, _⟩ := h.reduce_sort hΓ'
     exact ⟨_, .forallE hU rU hV rV⟩
-  | proj h1 h2 h3 => exact absurd h3 (noProj h1 h2)
+  | proj h1 h2 h3 => exact absurd h3 (noProj h1 (List.getOpt_eq_getElem? .. ▸ h2))
 
 def InferTypeS (Γ : List VExpr) (e A : VExpr) := ∃ A', Γ ⊢ e ▷ A' ∧ Γ ⊢ A' ⤳* A
 scoped notation:65 Γ " ⊢ " e1 " ▷* " e2:36 => InferTypeS Γ e1 e2

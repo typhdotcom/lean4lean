@@ -45,7 +45,7 @@ theorem eval_ones_of_not_isAlwaysZero (h : VLevel.ofLevel Us u = some u')
   induction u generalizing u' with
     simp [Level.isAlwaysZero, VLevel.ofLevel] at H h
   | succ => obtain ⟨_, -, rfl⟩ := h; simp [VLevel.eval]
-  | param => obtain ⟨hi, rfl⟩ := h; simp [VLevel.eval, hi]
+  | param => obtain ⟨hi, rfl⟩ := h; simp [VLevel.eval, List.getOr_eq_getD, hi]
   | max a b ih1 ih2 =>
     obtain ⟨_, h1, _, h2, rfl⟩ := h
     simp only [VLevel.eval, Nat.max_def]

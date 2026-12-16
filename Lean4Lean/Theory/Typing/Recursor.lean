@@ -22,7 +22,7 @@ open VExpr
 theorem VLevel.params_inst {ls : List VLevel} {n} (h : ls.length = n) :
     (VLevel.params n).map (VLevel.inst ls) = ls := by
   subst h; apply List.ext_getElem (by simp)
-  intro i h1 h2; simp [VLevel.params, VLevel.inst, List.getD_eq_getElem?_getD, h2]
+  intro i h1 h2; simp [VLevel.params, VLevel.inst, List.getOr_eq_getD, List.getD_eq_getElem?_getD, h2]
 
 namespace VExpr
 
@@ -362,7 +362,7 @@ theorem RecFacts.ctorApp_typing {env : VEnv} {U : Nat} {ls : List VLevel} (hF : 
 theorem ctorAppAt_eq {j : Nat} {T : VInductiveType} (hj : d.allTypes[j]? = some T)
     (c : VConstructor) (ls : List VLevel) (ps fs : List VExpr) :
     d.ctorAppAt j c ls ps fs = T.ctorApp c ls ps fs := by
-  simp [ctorAppAt, hj]
+  simp [ctorAppAt, List.getOpt_eq_getElem?, hj]
 
 section
 variable {U : Nat} {ls : List VLevel} {v : VLevel}
@@ -682,11 +682,12 @@ theorem VEnv.WF.ctorApp_fieldType {env : VEnv} {U : Nat} {Γ : List VExpr} (henv
     {j : Nat} {f : VField} (hf : c.fields[j]? = some f) :
     env.HasType U Γ ((f.type.instL ls).subst (Subst.dflt.consList (As ++ fs.take j)))
       (.sort (f.level.inst ls)) := by
-  have hF := henv.projFacts hs ht hc
+  have hF := henv.projFacts hs (by rw [List.getOpt_eq_getElem?]; exact ht) hc
   have hj : j < fs.length := hfs ▸ (List.getElem?_eq_some_iff.1 hf).1
   have WA := VEnv.Ctx.SubstEq.dropList (as := fs) (as' := fs)
     (Bs := c.fields.map (·.type.instL ls)) (by simp [hfs]) (by simp [hfs]) W
-  obtain ⟨hFt, hFk⟩ := hF.fields j f hf
+  have hf' : List.getOpt c.fields j = some f := by rw [List.getOpt_eq_getElem?]; exact hf
+  obtain ⟨hFt, hFk⟩ := hF.fields j f hf'
   have hFt := hFt.instL hls
   simp only [List.map_reverse] at hFt
   -- the kept fields, as arguments for the kept telescope
@@ -696,7 +697,7 @@ theorem VEnv.WF.ctorApp_fieldType {env : VEnv} {U : Nat} {Γ : List VExpr} (henv
   · have hFk := hFk.instL hls
     simp only [List.map_append, List.map_reverse] at hFk
     have := hFk.subst henv.ordered WK hΓ
-    rwa [← Subst.consList_append, ← c.field_subst_stripped hf (Nat.le_refl _),
+    rwa [← Subst.consList_append, ← c.field_subst_stripped hf' (Nat.le_refl _),
       List.map_range_getD_eq_take _ (Nat.le_of_lt hj)] at this
   · simp only [List.length_map] at h
     have hm := List.getElem_mem h
@@ -704,11 +705,12 @@ theorem VEnv.WF.ctorApp_fieldType {env : VEnv} {U : Nat} {Γ : List VExpr} (henv
     generalize hi : (c.keptIdx j j)[r] = i at hjk
     have hi' : i < fs.length := by omega
     obtain ⟨fi, hfi⟩ : ∃ fi, c.fields[i]? = some fi := ⟨_, List.getElem?_eq_getElem (by omega)⟩
+    have hfi' : List.getOpt c.fields i = some fi := by rw [List.getOpt_eq_getElem?]; exact hfi
     have := VEnv.Ctx.SubstEq.getElem fs.length rfl W (by simp [hfs]) i hi' (by simp; omega)
     simp only [List.getElem_map, hi, List.getElem?_eq_getElem hi', Option.getD_some,
-      VConstructor.keptFields_eq, hfi, Option.map_some, ← List.map_take,
+      VConstructor.keptFields_eq, hfi', Option.map_some, ← List.map_take,
       VConstructor.keptIdx_take _ _ _ _ h, ← Subst.consList_append]
-    rw [← c.field_subst_stripped hfi (Nat.le_of_lt hjk),
+    rw [← c.field_subst_stripped hfi' (Nat.le_of_lt hjk),
       List.map_range_getD_eq_take _ (Nat.le_of_lt hi')]
     simpa [(List.getElem?_eq_some_iff.1 hfi).2, Subst.consList_append] using this
 

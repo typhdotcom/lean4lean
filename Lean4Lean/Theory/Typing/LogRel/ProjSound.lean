@@ -312,7 +312,7 @@ theorem projSound_at (hM : ModelEnv env) {E₁ envT : VEnv} (hE₁ : E₁.WF) {d
     have hce1 : LE_Interp env ρ (WShape.ctor' c.name fs1).T e := hm1.mono hle2
     refine InterpTyped.mk (hmx.trans hxx1) (.proj hs hT hcs hce1 hx1 .rfl) ?_ (WShape.HasType.T hb1)
     unfold VConstructor.projType
-    rw [hf]
+    rw [List.getOpt_eq_getElem?, hf]
     refine TeleSubst.interp_subst hM (List.forall₂_append' hP1 ?_) hb2
     have hkl : k ≤ fs1.length := by have := (List.getElem?_eq_some_iff.1 hx1).1; omega
     refine List.forall₂_of_getElem? (by simp [VExpr.projs, hkl]) fun j y z hy hz => ?_

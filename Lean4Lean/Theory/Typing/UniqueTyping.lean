@@ -94,7 +94,7 @@ theorem IsDefEq.uniq [VEnv.Injective] (henv : VEnv.WF env) (hΓ : OnCtx Γ (env.
     replace le₁ := Nat.sub_le_sub_right le₁ 1
     replace le₂ := Nat.sub_le_sub_right le₂ 1
     have hS₁ := a12.hasType; have hS₂ := b12.hasType
-    obtain ⟨heq, W⟩ := IsDefEqU.indApp_inv henv hΓ a1 a2 a5 a6 b5 b6 a7 a8 b7 b8
+    obtain ⟨heq, W⟩ := IsDefEqU.indApp_inv henv hΓ a1 (List.getOpt_eq_getElem? .. ▸ a2) a5 a6 b5 b6 a7 a8 b7 b8
       ⟨_, hS₁⟩ ⟨_, hS₂⟩ ⟨_, c1⟩
     rw [List.reverse_append, VExpr.Subst.consList_append, VExpr.Subst.consList_append] at W
     have W := Ctx.SubstEq.dropList (by simp [a8]) (by simp [b8]) W

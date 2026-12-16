@@ -91,10 +91,11 @@ theorem IndSpec.projs_congr (hlen : ls.length = d.uvars) (hI : T.indices = []) {
     have HT := hE.substDF henv (hT.field_ctx h1 hls k) hΓ Wk
     have hPT : Γ ⊢ c.projType ls s k As x ≡ c.projType ls s k As' x' :
         .sort (c.fields[k].level.inst ls) := by
-      simpa [VConstructor.projType, hfk] using HT
+      simpa [VConstructor.projType, List.getOpt_eq_getElem?, hfk] using HT
     have hS' : Γ ⊢ .appN (.const s ls) (As ++ []) ≡ .appN (.const s ls) (As' ++ []) : .sort u := by
       simpa using hS
-    have H := VEnv.IsDefEq.projDF hT.inducts hT.type h1 hfk hls hlen hA (by simp [hI]) hA'
+    have H := VEnv.IsDefEq.projDF hT.inducts (by rw [List.getOpt_eq_getElem?]; exact hT.type) h1
+      (by rw [List.getOpt_eq_getElem?]; exact hfk) hls hlen hA (by simp [hI]) hA'
       (by simp [hI]) hS' (by simpa using hx) (hP k hkf) hPT
     rw [projs_concat, projs_concat, ← List.append_assoc, ← List.append_assoc,
       Subst.consList_concat, Subst.consList_concat, List.take_add_one, hfk]
@@ -103,7 +104,7 @@ theorem IndSpec.projs_congr (hlen : ls.length = d.uvars) (hI : T.indices = []) {
       List.singleton_append, List.cons_append]
     refine .cons (u := c.fields[k].level.inst ls) Wk
       (by simpa [List.map_map, Function.comp_def] using hE) ?_
-    simpa [VConstructor.projType, hfk] using H
+    simpa [VConstructor.projType, List.getOpt_eq_getElem?, hfk] using H
 
 /-- **A constructor application's projections are its fields**, as labels of the constructor at
 its parameters, when every projection is allowed. -/

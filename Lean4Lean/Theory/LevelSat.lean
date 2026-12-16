@@ -141,7 +141,8 @@ variable {ls : List Nat}
 @[simp] theorem eval_two : two.eval ls = 2 := rfl
 
 theorem eval_clauseLvl_cons {l : Lit n} {C : Clause n} :
-    (clauseLvl (l :: C)).eval ls = max (ls[rail l]?.getD 0) ((clauseLvl C).eval ls) := rfl
+    (clauseLvl (l :: C)).eval ls = max (ls[rail l]?.getD 0) ((clauseLvl C).eval ls) := by
+  simp [clauseLvl, VLevel.eval, List.getOr_eq_getD, List.getD_eq_getElem?_getD, Nat.max_eq_max]
 
 theorem eval_clauseLvl_le {C : Clause n} {c : Nat} (h : ∀ l ∈ C, ls[rail l]?.getD 0 ≤ c) :
     (clauseLvl C).eval ls ≤ c := by
@@ -212,7 +213,7 @@ theorem eval_var_eq {i : Nat} : (var i).eval ls =
     if ls[no i]?.getD 0 = 0 then ls[yes i]?.getD 0
     else if ls[yes i]?.getD 0 = 0 then ls[no i]?.getD 0
     else max 2 (max (ls[yes i]?.getD 0) (ls[no i]?.getD 0)) := by
-  simp only [var, VLevel.eval, List.getD_eq_getElem?_getD, Lean.Nat.imax, Nat.max_eq_max, eval_two]
+  simp only [var, VLevel.eval, List.getOr_eq_getD, List.getD_eq_getElem?_getD, Lean.Nat.imax, Nat.max_eq_max, eval_two]
   by_cases h2 : ls[no i]?.getD 0 = 0 <;> by_cases h1 : ls[yes i]?.getD 0 = 0 <;>
     simp only [h1, h2, ite_true, ite_false] <;> omega
 

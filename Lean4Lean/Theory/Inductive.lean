@@ -94,40 +94,108 @@ variable (c : VConstructor)
 def recFields : List (Nat × VRecArg) :=
   c.fields.zipIdx.filterMap fun (f, k) => f.recArg.map (k, ·)
 
+/-- Choice-free boolean test for `VExpr.Skips'`. -/
+def _root_.Lean4Lean.VExpr.skipsB (n : Nat) : VExpr → Nat → Bool
+  | .bvar i, k => !(k ≤ i && i < k + n)
+  | .sort _, _ => true
+  | .const _ _, _ => true
+  | .app f a, k => f.skipsB n k && a.skipsB n k
+  | .lam t b, k => t.skipsB n k && b.skipsB n (k + 1)
+  | .forallE t b, k => t.skipsB n k && b.skipsB n (k + 1)
+  | .proj _ _ e, k => e.skipsB n k
+
+theorem _root_.Lean4Lean.VExpr.skipsB_eq_true (n : Nat) :
+    ∀ (e : VExpr) (k : Nat), e.skipsB n k = true ↔ e.Skips' n k
+  | .bvar i, k => by
+    simp only [VExpr.skipsB, VExpr.Skips', Bool.not_eq_true', Bool.and_eq_false_iff,
+      decide_eq_false_iff_not]
+    constructor
+    · intro h hlt
+      rcases h with hnk | hge
+      · exact Nat.lt_of_not_le hnk
+      · exact False.elim (hge hlt)
+    · intro h
+      if hlt : i < k + n then exact .inl (Nat.not_le_of_gt (h hlt))
+      else exact .inr hlt
+  | .sort _, _ => by simp [VExpr.skipsB, VExpr.Skips']
+  | .const _ _, _ => by simp [VExpr.skipsB, VExpr.Skips']
+  | .app f a, k => by
+    simp only [VExpr.skipsB, VExpr.Skips', Bool.and_eq_true,
+      VExpr.skipsB_eq_true n f k, VExpr.skipsB_eq_true n a k]
+  | .lam t b, k => by
+    simp only [VExpr.skipsB, VExpr.Skips', Bool.and_eq_true,
+      VExpr.skipsB_eq_true n t k, VExpr.skipsB_eq_true n b (k + 1)]
+  | .forallE t b, k => by
+    simp only [VExpr.skipsB, VExpr.Skips', Bool.and_eq_true,
+      VExpr.skipsB_eq_true n t k, VExpr.skipsB_eq_true n b (k + 1)]
+  | .proj _ _ e, k => VExpr.skipsB_eq_true n e k
+
+/-- Choice-free boolean test for `VConstructor.Unused`. -/
+def unusedB (k j : Nat) : Bool :=
+  (List.range (k + 1)).all fun i =>
+    !(j < i) || match List.getOpt c.fields i with
+      | none => true
+      | some f => f.type.skipsB 1 (i - 1 - j)
+
 /-- The fields before the `k`th that its projection skips: no field from one of them to the `k`th
 mentions it (`VConstructor.Unused`). -/
 def Skipped (k j : Nat) : Prop := j < k ∧ c.Unused k j
 
-open Classical in
+/-- Choice-free boolean test for `VConstructor.Skipped`. -/
+def skippedB (k j : Nat) : Bool :=
+  decide (j < k) && c.unusedB k j
+
+theorem unusedB_eq_true {k j : Nat} : c.unusedB k j = true ↔ c.Unused k j := by
+  simp only [unusedB, List.all_eq_true, List.mem_range, Bool.or_eq_true, Bool.not_eq_true',
+    decide_eq_false_iff_not, Unused]
+  constructor
+  · intro h i f hji hik hfi
+    have hi := h i (Nat.lt_succ_of_le hik)
+    rcases hi with hnj | hsk
+    · exact False.elim (hnj hji)
+    · rw [hfi] at hsk
+      exact VExpr.skips_iff.2 ((VExpr.skipsB_eq_true 1 f.type (i - 1 - j)).1 hsk)
+  · intro h i hi
+    by_cases hji : j < i
+    · right
+      cases hfi : List.getOpt c.fields i with
+      | none => rfl
+      | some f =>
+        exact (VExpr.skipsB_eq_true 1 f.type (i - 1 - j)).2
+          (VExpr.skips_iff.1 (h i f hji (Nat.le_of_lt_succ hi) hfi))
+    · exact .inl hji
+
+theorem skippedB_eq_true {k j : Nat} : c.skippedB k j = true ↔ c.Skipped k j := by
+  simp only [skippedB, Skipped, Bool.and_eq_true, decide_eq_true_eq, unusedB_eq_true]
+
 /-- The lift from the parameters and the fields before the `i`th that are not `P`, to the
 parameters and all the fields before the `i`th. -/
-noncomputable def keptLiftBy (P : Nat → Prop) : Nat → Lift
+def keptLiftBy (P : Nat → Bool) : Nat → Lift
   | 0 => .refl
   | i + 1 => if P i then .skip (keptLiftBy P i) else .cons (keptLiftBy P i)
 
 /-- A type under the parameters and the fields before the `i`th, with the fields that are `P`
 removed. -/
-noncomputable def strippedTypeBy (P : Nat → Prop) (i : Nat) (A : VExpr) : VExpr :=
+def strippedTypeBy (P : Nat → Bool) (i : Nat) (A : VExpr) : VExpr :=
   A.subst (keptLiftBy P i).inv
 
-open Classical in
 /-- The types of the fields before the `k`th that are not `P`, each with the fields before it that
 are removed. -/
-noncomputable def keptFieldsBy (P : Nat → Prop) (k : Nat) : List VExpr :=
-  ((List.range k).filter fun j => ¬P j).map fun j =>
-    strippedTypeBy P j ((c.fields[j]?.map VField.type).getD default)
+def keptFieldsBy (P : Nat → Bool) (k : Nat) : List VExpr :=
+  ((List.range k).filter fun j => !P j).map fun j =>
+    strippedTypeBy P j (((List.getOpt c.fields j).map VField.type).getD default)
 
 /-- The lift from the parameters and the fields before the `i`th that the `k`th projection does not
 skip, to the parameters and all the fields before the `i`th. -/
-noncomputable def keptLift (k : Nat) : Nat → Lift := keptLiftBy (c.Skipped k)
+def keptLift (k : Nat) : Nat → Lift := keptLiftBy (c.skippedB k)
 
 /-- A type under the parameters and the fields before the `i`th, with the fields the `k`th
 projection skips removed. -/
-noncomputable def strippedType (k i : Nat) (A : VExpr) : VExpr := strippedTypeBy (c.Skipped k) i A
+def strippedType (k i : Nat) (A : VExpr) : VExpr := strippedTypeBy (c.skippedB k) i A
 
 /-- The types of the fields before the `k`th that its projection does not skip, each with the
 skipped fields before it removed. -/
-noncomputable def keptFields (k : Nat) : List VExpr := c.keptFieldsBy (c.Skipped k) k
+def keptFields (k : Nat) : List VExpr := c.keptFieldsBy (c.skippedB k) k
 
 end VConstructor
 
@@ -254,11 +322,19 @@ position of its type among `allTypes`. -/
 def allCtors : List (Nat × VConstructor) :=
   (d.allTypes.zipIdx.map fun (T, j) => T.ctors.map (j, ·)).flatten
 
+/-- Choice-free `Lean.Name.appendIndexAfter` (avoids `_sparseCasesOn` in `Init.Meta.Defs`). -/
+def appendIndexAfter' (n : Name) (idx : Nat) : Name :=
+  n.modifyBase fun x =>
+    match x with
+    | .str p s => p.mkStr (String.Internal.append (String.Internal.append s "_") (toString idx))
+    | .anonymous => Lean.Name.mkStr .anonymous (String.Internal.append "_" (toString idx))
+    | .num p k => Lean.Name.mkStr (.num p k) (String.Internal.append "_" (toString idx))
+
 /-- The name of the `j`th recursor: for an auxiliary type, the first type's recursor's with an
 index appended, as the kernel names it. -/
 def recName (j : Nat) : Name :=
   if h : j < d.types.length then Lean.mkRecName d.types[j].name
-  else (Lean.mkRecName ((d.types[0]?.map (·.name)).getD .anonymous)).appendIndexAfter
+  else appendIndexAfter' (Lean.mkRecName (((List.getOpt d.types 0).map (·.name)).getD .anonymous))
     (j - d.types.length + 1)
 
 /-- The recursor eliminates into every sort, not only `Prop`. -/
@@ -275,7 +351,7 @@ sound. -/
 def LargeElimOK : Prop :=
   d.level.IsNeverZero ∨
   ∃ T, d.types = [T] ∧ d.aux = [] ∧ (T.ctors = [] ∨ ∃ c, T.ctors = [c] ∧
-    ∀ k (f : VField), c.fields[k]? = some f → ¬f.level ≈ .zero →
+    ∀ k (f : VField), List.getOpt c.fields k = some f → ¬f.level ≈ .zero →
       .bvar (c.fields.length - 1 - k) ∈ c.indices)
 
 /-- The kernel's `isKTarget`: a single type in `Prop` with one constructor and no fields. The
@@ -306,7 +382,7 @@ def motiveTypes : List VExpr := d.allTypes.zipIdx.map fun (T, j) => d.motiveType
 
 /-- Constructor `c` of the `j`th of `allTypes`, applied as `ctorApp` does. -/
 def ctorAppAt (j : Nat) (c : VConstructor) (ls : List VLevel) (ps fs : List VExpr) : VExpr :=
-  ((d.allTypes[j]?).getD default).ctorApp c ls ps fs
+  ((List.getOpt d.allTypes j).getD default).ctorApp c ls ps fs
 
 /-- The minor premise for constructor `c` of the `j`th type, under the parameters, the motives,
 and the `q` minor premises before it: the fields, then an inductive hypothesis per recursive
@@ -398,7 +474,7 @@ not mention the block's types, as positivity asks of the field. A field the kern
 recursive gets no inductive hypothesis, which only weakens the recursor. -/
 def RecArgWF (env : VEnv) (Γ : List VExpr) (k : Nat) (f : VField) : Prop :=
   match f.recArg with
-  | some ra => ∃ T, d.allTypes[ra.typeIdx]? = some T ∧ ra.indices.length = T.indices.length ∧
+  | some ra => ∃ T, List.getOpt d.allTypes ra.typeIdx = some T ∧ ra.indices.length = T.indices.length ∧
     env.IsDefEqU d.uvars Γ f.type (.foralls ra.binders <| T.typeApp (VLevel.params d.uvars)
       (bvars d.params.length (k + ra.binders.length)) ra.indices) ∧
     ra.binders.all (!·.mentions d.names) ∧ ra.indices.all (!·.mentions d.names)
@@ -412,7 +488,7 @@ inductive Positive (env : VEnv) : List VExpr → Nat → VExpr → Prop
   | none : env.IsDefEqU d.uvars Γ t A → !A.mentions d.names → Positive env Γ k t
   | pi : env.IsDefEqU d.uvars Γ t (.forallE A B) → !A.mentions d.names →
     Positive env (A :: Γ) (k + 1) B → Positive env Γ k t
-  | app {T : VInductiveType} {j : Nat} {is : List VExpr} : d.allTypes[j]? = some T →
+  | app {T : VInductiveType} {j : Nat} {is : List VExpr} : List.getOpt d.allTypes j = some T →
     is.length = T.indices.length →
     env.IsDefEqU d.uvars Γ t (T.typeApp (VLevel.params d.uvars) (bvars d.params.length k) is) →
     is.all (!·.mentions d.names) → Positive env Γ k t
@@ -438,13 +514,13 @@ no field up to the `k`th mentions: the `k`th field's type is still a type of its
 parameters and the fields kept, and its declared domain, if it does not mention them either, is
 still that type. `inferProj` relies on this when it lets a projection past fields. -/
 def FieldsKeptWF (env : VEnv) (c : VConstructor) (Ds : List VExpr) : Prop :=
-  ∀ (P : Nat → Prop) k, k < c.fields.length →
-    (∀ i ≤ k, ∀ f : VField, c.fields[i]? = some f → ∀ j < i, P j → f.type.Skips 1 (i - 1 - j)) →
-    (∀ f : VField, c.fields[k]? = some f →
+  ∀ (P : Nat → Bool) k, k < c.fields.length →
+    (∀ i ≤ k, ∀ f : VField, List.getOpt c.fields i = some f → ∀ j < i, P j = true → f.type.Skips 1 (i - 1 - j)) →
+    (∀ f : VField, List.getOpt c.fields k = some f →
       env.HasType d.uvars ((c.keptFieldsBy P k).reverse ++ d.params.reverse)
         (VConstructor.strippedTypeBy P k f.type) (.sort f.level)) ∧
-    (∀ (D : VExpr) (f : VField), Ds[k]? = some D → c.fields[k]? = some f →
-      (∀ j < k, P j → D.Skips 1 (k - 1 - j)) →
+    (∀ (D : VExpr) (f : VField), List.getOpt Ds k = some D → List.getOpt c.fields k = some f →
+      (∀ j < k, P j = true → D.Skips 1 (k - 1 - j)) →
       env.IsDefEqU d.uvars ((c.keptFieldsBy P k).reverse ++ d.params.reverse)
         (VConstructor.strippedTypeBy P k D) (VConstructor.strippedTypeBy P k f.type))
 
@@ -504,14 +580,14 @@ structure VConstructor.WF (env : VEnv) (d : VInductDecl) (T : VInductiveType)
   shape : ∃ ps Ds, c.type = .foralls (ps ++ Ds) (T.typeApp (VLevel.params d.uvars)
       (VExpr.bvars d.params.length c.fields.length) c.indices) ∧
     env.TeleDefEq d.uvars [] ps d.params ∧ d.FieldsWF env d.params.reverse 0 Ds c.fields ∧
-    (∀ (k : Nat) (D : VExpr) (f : VField), Ds[k]? = some D → c.fields[k]? = some f →
+    (∀ (k : Nat) (D : VExpr) (f : VField), List.getOpt Ds k = some D → List.getOpt c.fields k = some f →
       ∀ j, D.Skips 1 j → f.type.Skips 1 j) ∧
     d.FieldsKeptWF env c Ds
   indices : c.indices.length = T.indices.length ∧ c.indices.all (!·.mentions d.names)
   /-- Each field's view is its declared domain with type annotations stripped that `env` defines
   as returning the type they annotate. -/
   strips : ∀ ps Ds B, c.type = .foralls (ps ++ Ds) B → ps.length = d.params.length →
-    ∀ (k : Nat) (D : VExpr) (f : VField), Ds[k]? = some D → c.fields[k]? = some f →
+    ∀ (k : Nat) (D : VExpr) (f : VField), List.getOpt Ds k = some D → List.getOpt c.fields k = some f →
       D.StripsToBy env.AnnotDef f.type
 
 /-- What makes `T` an auxiliary type of the block `d`, standing for the occurrence `n` in `env`,
@@ -522,9 +598,9 @@ equivalent universe levels (the kernel simplifies the levels it instantiates). T
 declared type begins with its parameters, and `T`'s with the block's. -/
 structure VInductiveType.AuxWF (env : VEnv) (d : VInductDecl) (T : VInductiveType) (n : VNested) :
     Prop where
-  ind : ∃ dI tI TI, env.inducts n.ind = some (dI, tI) ∧ dI.types[tI]? = some TI ∧
+  ind : ∃ dI tI TI, env.inducts n.ind = some (dI, tI) ∧ List.getOpt dI.types tI = some TI ∧
     n.lvls.length = dI.uvars ∧ (∀ l ∈ n.lvls, l.WF d.uvars) ∧ n.args.length = dI.params.length ∧
-    (∀ i (a P : VExpr), n.args[i]? = some a → dI.params[i]? = some P →
+    (∀ i (a P : VExpr), List.getOpt n.args i = some a → List.getOpt dI.params i = some P →
       env.HasType d.uvars d.params.reverse a
         ((P.instL n.lvls).subst (VExpr.Subst.dflt.consList (n.args.take i)))) ∧
     (∃ ps B, TI.type = .foralls ps B ∧ env.TeleDefEq dI.uvars [] ps dI.params ∧ ∃ ps' Y,

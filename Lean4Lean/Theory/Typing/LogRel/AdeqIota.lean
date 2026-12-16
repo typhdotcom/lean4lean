@@ -41,7 +41,8 @@ theorem iotaL_step {s : Name} {d : VInductDecl} {t q j : Nat} {c : VConstructor}
         d.allCtors.length + c.fields.length) 0).map (·.subst σ))) := by
   rw [iotaL_eq, VExpr.subst_appN, List.map_append, List.map_append, List.map_singleton,
     appN_append_singleton]
-  simp only [VInductDecl.ctorAppAt, hj, Option.getD_some, VInductiveType.ctorApp_subst]
+  have hj' : List.getOpt d.allTypes j = some Tj := by rwa [List.getOpt_eq_getElem?]
+  simp only [VInductDecl.ctorAppAt, hj', Option.getD_some, VInductiveType.ctorApp_subst]
   obtain ⟨ls', qs, e1, e2⟩ := Tj.ctorApp_split c (d.recLevels.map (·.inst ls))
     ((VExpr.bvars d.params.length (d.allTypes.length + d.allCtors.length + c.fields.length)).map
       (·.subst σ)) ((VExpr.bvars c.fields.length 0).map (·.subst σ))

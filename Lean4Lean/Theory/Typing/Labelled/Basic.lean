@@ -80,7 +80,7 @@ theorem _root_.Lean4Lean.VLevel.isZero_iff {l : VLevel} : l.isZero = true ↔ l 
   | param i =>
     refine ⟨fun h => (nomatch h), fun h => ?_⟩
     have := h (List.replicate (i+1) 1)
-    simp only [VLevel.eval, getD_replicate_succ] at this
+    simp only [VLevel.eval, List.getOr_eq_getD, getD_replicate_succ] at this
     exact absurd this (by decide)
 
 theorem _root_.Lean4Lean.VLevel.isZero_congr {a b : VLevel} (h : a ≈ b) : a.isZero = b.isZero :=
@@ -1160,14 +1160,15 @@ theorem IndSpec.projCongr (hlen : ls.length = d.uvars) {Γ : List VExpr}
         List.singleton_append, List.cons_append]
       refine .cons (u := c.fields[j].level.inst ls) Wj
         (by simpa [List.map_map, Function.comp_def] using hT.field_entry h1 hls hfj) ?_
-      simpa [VConstructor.projType, hfj] using H
+      simpa [VConstructor.projType, List.getOpt_eq_getElem?, hfj] using H
   have Wk := key k (Nat.le_refl _)
   have hFk := hT.field_entry h1 hls hf
   have H := hFk.substDF henv (hT.field_ctx h1 hls k) hΓ Wk
   have hPT : Γ ⊢ c.projType ls s k As x ≡ c.projType ls s k As x' : .sort (f.level.inst ls) := by
-    simpa [VConstructor.projType, hf] using H
+    simpa [VConstructor.projType, List.getOpt_eq_getElem?, hf] using H
   refine ⟨hPT, ?_⟩
-  exact .projDF hT.inducts hT.type h1 hf hls hlen hA hIs hA hIs hS hx (hP k (Nat.le_refl _)) hPT
+  exact .projDF hT.inducts (by rw [List.getOpt_eq_getElem?]; exact hT.type) h1
+    (by rw [List.getOpt_eq_getElem?]; exact hf) hls hlen hA hIs hA hIs hS hx (hP k (Nat.le_refl _)) hPT
 
 /-- **Projections that are labels make the projection type the field type**: when the first `k`
 projections of `X` are the labels `fl` at their field types, the parameters and those projections
@@ -1210,7 +1211,7 @@ theorem IndSpec.projType_field {Γ : List VExpr} (hΓ : ⊢ Γ) {X : VExpr} {As 
   have hk : k < c.fields.length := (List.getElem?_eq_some_iff.1 hf).1
   have H := (hT.field_entry h1 hls hf).substDF henv (hT.field_ctx h1 hls k) hΓ
     (hT.projs_fields h1 hls hΓ W k (Nat.le_of_lt hk) hP)
-  simpa [VConstructor.projType, VConstructor.fieldTy, hf, Nat.min_eq_left hkl] using H
+  simpa [VConstructor.projType, VConstructor.fieldTy, List.getOpt_eq_getElem?, hf, Nat.min_eq_left hkl] using H
 
 /-- Projections that are labels at their field types stay so along a definitional equality. -/
 theorem IndSpec.projLabel_congr (hlen : ls.length = d.uvars)
@@ -1260,7 +1261,8 @@ theorem IndSpec.projIota (hlen : ls.length = d.uvars) {cn t'}
         fun i hi => hP i (by omega)⟩
   have haT := (hcl.field hΓ hc ha ha).2
   rw [← hcn] at hX HT ⊢
-  exact (TyEq.step HT).defeqDF (.projIota hT.inducts hT.type h1 hf ha hls hlen hA hfl
+  exact (TyEq.step HT).defeqDF (.projIota hT.inducts (by rw [List.getOpt_eq_getElem?]; exact hT.type) h1
+    (by rw [List.getOpt_eq_getElem?]; exact hf) (by rw [List.getOpt_eq_getElem?]; exact ha) hls hlen hA hfl
     hIs hX (hP k (Nat.le_refl _)) HT.hasType.1 ((TyEq.step HT).symm.defeqDF haT))
 
 end

@@ -803,11 +803,11 @@ theorem auxHeads [VEnv.Injective] {env envT : VEnv} (hdecl : d.WF env)
   have hTW := hdecl.ctors envT hT T (List.mem_append_right _ hTa)
   -- the block of the type the occurrence is of
   obtain ⟨env₀, envTI, h₀, hdI, hTI', hleI, TI', hTI'', hname⟩ := henvT.inducts hind
-  cases hTI.symm.trans hTI''
+  cases (List.getOpt_eq_getElem? .. ▸ hTI).symm.trans hTI''
   have henvTI : envTI.WF := VEnv.WF.addConstList h₀ (fun p hp => by
     obtain ⟨T, hT, rfl⟩ := List.mem_map.1 hp
     exact (hdI.types T hT).1) hTI'
-  have hTIW := hdI.ctors envTI hTI' TI (List.mem_append_left _ (List.mem_of_getElem? hTI))
+  have hTIW := hdI.ctors envTI hTI' TI (List.mem_append_left _ (List.mem_of_getOpt hTI))
   have hdIP0 : envTI.IsTele dI.uvars [] dI.params := hdI.params.mono (VEnv.addConstList_le hTI')
   have hdIP : envT.IsTele d.uvars [] (dI.params.map (·.instL o.lvls)) := by
     simpa using (hdIP0.instL hlvwf).mono hleI
@@ -817,7 +817,8 @@ theorem auxHeads [VEnv.Injective] {env envT : VEnv} (hdecl : d.WF env)
     VEnv.Ctx.SubstEq.ofGetElem .nil o.args.length rfl hdIP (by simp [hargslen])
       fun r h h' => by
         have h'' : r < dI.params.length := by simpa using h'
-        simpa using hargs r _ _ (List.getElem?_eq_getElem h) (List.getElem?_eq_getElem h'')
+        simpa using hargs r _ _ (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem h)
+          (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem h'')
   -- a constant of the earlier block, applied to the occurrence's parameters
   have happ {name : Name} {psX : List VExpr} {B : VExpr}
       (hc : envT.constants name = some ⟨dI.uvars, .foralls psX B⟩)
@@ -839,16 +840,17 @@ theorem auxHeads [VEnv.Injective] {env envT : VEnv} (hdecl : d.WF env)
     intro a ha
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 ha
     have hi' : i < dI.params.length := hargslen ▸ (List.getElem?_eq_some_iff.1 hi).1
-    have := hargs i a _ hi (List.getElem?_eq_getElem hi')
+    have := hargs i a _ (by rwa [List.getOpt_eq_getElem?])
+      (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem hi')
     simpa using this.closedN henvT.ordered (VEnv.CtxWF.closed henvT.ordered hPP)
   refine ⟨o, hno, hargsC, ?_, fun c hc => ?_⟩
   · -- the occurrence: through `T`'s declared type, as a lambda over its parameters
     have hcTI : envT.constants TI.name = some ⟨dI.uvars, .foralls psJ BJ⟩ := by
       rw [← hTIty]
       exact hleI.constants (VEnv.addConstList_constants_of_mem hTI'
-        (List.mem_map.2 ⟨TI, List.mem_of_getElem? hTI, rfl⟩))
+        (List.mem_map.2 ⟨TI, List.mem_of_getOpt hTI, rfl⟩))
     have hG := happ hcTI hpsJ
-      (hTIty ▸ ((hdI.types TI (List.mem_of_getElem? hTI)).1.mono
+      (hTIty ▸ ((hdI.types TI (List.mem_of_getOpt hTI)).1.mono
         ((VEnv.addConstList_le hTI').trans hleI)))
     rw [hname] at hG
     -- at the body of `T`'s declared type, which agrees with it up to levels
@@ -885,7 +887,7 @@ theorem auxHeads [VEnv.Injective] {env envT : VEnv} (hdecl : d.WF env)
   · -- a constructor: the earlier type's, at the occurrence's parameters
     obtain ⟨cI, hcI, hcn, psI, BcI, hcIty, hpsIlen, ps'', Yc, hps''len, hcty, hYc⟩ :=
       Lean4Lean.List.Forall₂.forall_exists_r hctors c hc
-    have hjc : (tI, cI) ∈ dI.ctors := mem_ctors_iff.2 ⟨TI, hTI, hcI⟩
+    have hjc : (tI, cI) ∈ dI.ctors := mem_ctors_iff.2 ⟨TI, List.getOpt_eq_getElem? .. ▸ hTI, hcI⟩
     have hcIc := henvT.ctor_constant hind hjc
     rw [hcIty] at hcIc
     have hcIW := hTIW.2 cI hcI
@@ -1047,7 +1049,7 @@ theorem recFacts [VEnv.Injective] {env envT envC : VEnv} (henv : env.WF) (hdecl 
       unfold RecArgWF at this
       rw [hra] at this
       obtain ⟨T, h1, h2, h3, -⟩ := this
-      refine ⟨T, h1, h2, ?_⟩
+      refine ⟨T, List.getOpt_eq_getElem? .. ▸ h1, h2, ?_⟩
       have := (h3.instL hls).mono hle
       simp only [List.map_append, List.map_reverse, List.map_map, Function.comp_def, List.map_take,
         instL_foralls, VInductiveType.typeApp_instL, VLevel.params_inst hlen, instL_bvars,
@@ -1111,7 +1113,7 @@ theorem VExpr.WF.proj_congr [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List V
     env.IsDefEqU U Γ (.proj s k e) (.proj s k e') := by
   obtain ⟨d, t, T, c, f, ls, As, I, h1, h2, h3, h4, h5, h6, h7, h8, hP, hx, -⟩ :=
     H.proj_inv henv.ordered hΓ
-  have W := henv.projArgs hΓ h1 h2 h5 h6 h7 h8 hx
+  have W := henv.projArgs hΓ h1 (List.getOpt_eq_getElem? .. ▸ h2) h5 h6 h7 h8 hx
   rw [List.reverse_append, Subst.consList_append] at W
   have W := VEnv.Ctx.SubstEq.dropList (by simp [h8]) (by simp [h8]) W
   have ⟨_, hS⟩ := hx.isType henv.ordered hΓ
@@ -1189,8 +1191,9 @@ theorem VEnv.WF.unitLike [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VExp
   have hk'' : env.HasType U Γ (.appN (.const c.name ls) (As ++ VExpr.projs T.name c.fields.length e₂))
       (.appN (.const T.name ls) As) := by
     simpa [hf, VExpr.projs] using hk
-  have e₁η := VEnv.IsDefEq.projEta hs ht hc hi hrec hls hlen hA (by simp [hf]) h₁ hk'
-  have e₂η := VEnv.IsDefEq.projEta hs ht hc hi hrec hls hlen hA (by simp [hf]) h₂ hk''
+  have ht' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have e₁η := VEnv.IsDefEq.projEta hs ht' hc hi hrec hls hlen hA (by simp [hf]) h₁ hk'
+  have e₂η := VEnv.IsDefEq.projEta hs ht' hc hi hrec hls hlen hA (by simp [hf]) h₂ hk''
   simp only [hf, List.length_nil, VExpr.projs, List.range_zero, List.map_nil,
     List.append_nil] at e₁η e₂η
   exact e₁η.trans e₂η.symm
@@ -1250,7 +1253,7 @@ theorem VEnv.WF.proj_ctorApp [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List 
     env.IsDefEqU U Γ (.proj s k (.appN (.const c.name ls) args)) a := by
   obtain ⟨d₁, t₁, T₁, c₁, f, ls₁, As₁, I₁, h1, h2, h3, h4, h5, h6, h7, h8, hP, hx, -⟩ :=
     H.proj_inv henv.ordered hΓ
-  cases hs.symm.trans h1; cases ht.symm.trans h2
+  cases hs.symm.trans h1; cases ht.symm.trans (List.getOpt_eq_getElem? .. ▸ h2)
   obtain rfl : c = c₁ := by simpa [h3] using hcm
   obtain ⟨hls, hlenls, As, fs, rfl, hA, hfs, W, hX⟩ := henv.ctorApp hΓ hs ht hcm hlen ⟨_, hx⟩
   have WA := VEnv.Ctx.SubstEq.dropList (as := fs) (as' := fs)
@@ -1265,16 +1268,17 @@ theorem VEnv.WF.proj_ctorApp [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List 
     hT₁ hT₂ (hx.uniqU henv hΓ hX)
   have hP' := hP.congr hlseq
   obtain ⟨_, hS⟩ := hT₂
-  have hfsT : ∀ k (h : k < fs.length) (f : VField), c.fields[k]? = some f →
+  have hfsT : ∀ k (h : k < fs.length) (f : VField), List.getOpt c.fields k = some f →
       env.HasType U Γ fs[k] ((f.type.instL ls).subst (Subst.dflt.consList (As ++ fs.take k))) := by
     intro k h f hf
-    obtain ⟨hk, hfk⟩ := List.getElem?_eq_some_iff.1 hf
+    obtain ⟨hk, hfk⟩ := List.getElem?_eq_some_iff.1 (by rwa [← List.getOpt_eq_getElem?])
     have := VEnv.Ctx.SubstEq.getElem fs.length rfl W (by simp [hfs]) k h (by simp; omega)
     simpa [hfk, Subst.consList_append] using this
-  have hfa : fs[k]? = some a := by
+  have hfa : List.getOpt fs k = some a := by
+    rw [List.getOpt_eq_getElem?]
     rw [List.getElem?_append_right (by omega), hA, Nat.add_sub_cancel_left] at ha
     exact ha
-  exact ⟨_, VEnv.projIota_ctor henv.ordered hΓ hs ht h3 (henv.projFacts hs ht h3) hls hlenls hA hIl
+  exact ⟨_, VEnv.projIota_ctor henv.ordered hΓ hs h2 h3 (henv.projFacts hs h2 h3) hls hlenls hA hIl
     hfs WA hS hX hfsT k f a h4 hfa hP'⟩
 
 /-- Structure eta, from the projections: a term of a non-recursive structure type without indices
@@ -1299,7 +1303,8 @@ theorem VEnv.WF.structEta [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VEx
   have W := henv.projArgs hΓ hs ht hls hlen hA hI hx'
   simp only [List.append_nil, hi, List.map_nil] at W
   have ⟨_, hS⟩ := hx'.isType henv.ordered hΓ
-  have hPF := henv.projFacts hs ht hc
+  have ht' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hPF := henv.projFacts hs ht' hc
   -- the projections, pairwise equal to the arguments at the fields' types
   have W2 : Ctx.SubstEq env U Γ ((Subst.dflt.consList As).consList (VExpr.projs T.name
       c.fields.length x)) ((Subst.dflt.consList As).consList fs)
@@ -1309,12 +1314,13 @@ theorem VEnv.WF.structEta [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VEx
       (by simp [VExpr.projs]) (by simp [hfs]) fun r h h' h'' => ?_
     simp only [VExpr.projs, List.length_map, List.length_range] at h
     obtain ⟨f, hf⟩ : ∃ f, c.fields[r]? = some f := ⟨_, List.getElem?_eq_getElem h⟩
-    have hPC := (VEnv.projCongr henv.ordered hΓ hs ht hc hPF hls hlen hA hI hA hI W hS hx' r f hf
+    have hf' : List.getOpt c.fields r = some f := by rwa [List.getOpt_eq_getElem?]
+    have hPC := (VEnv.projCongr henv.ordered hΓ hs ht' hc hPF hls hlen hA hI hA hI W hS hx' r f hf'
       (hP r h)).2
     have := (hdf r h').of_l henv hΓ hPC.hasType.1
     simp only [VExpr.projs, List.getElem_map, List.getElem_range, List.getElem_map]
     rw [← VExpr.projs, VExpr.projs_take _ _ (Nat.le_of_lt h)]
-    simpa [VConstructor.projType, hf, Subst.consList_append,
+    simpa [VConstructor.projType, hf', Subst.consList_append,
       (List.getElem?_eq_some_iff.1 hf).2] using this
   -- the constructor at both
   obtain ⟨hil, hcty⟩ := hF.ctor hjc ht
@@ -1331,7 +1337,7 @@ theorem VEnv.WF.structEta [VEnv.Injective] {env : VEnv} {U : Nat} {Γ : List VEx
       bvars d.params.length (0 + (VExpr.projs T.name c.fields.length x).length) by
         simp [VExpr.projs],
     subst_bvars_consList_ge, ← hA, subst_bvars_consList] at hcongr
-  have hη := VEnv.IsDefEq.projEta hs ht hc hi hrec hls hlen hA hP hx hcongr.hasType.1
+  have hη := VEnv.IsDefEq.projEta hs ht' hc hi hrec hls hlen hA hP hx hcongr.hasType.1
   exact hη.trans hcongr
 
 /-- Congruence for `appN`: the arguments' typings come from the application being well formed, so

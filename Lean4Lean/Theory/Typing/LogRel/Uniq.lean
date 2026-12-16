@@ -103,7 +103,8 @@ theorem _root_.Lean4Lean.VEnv.HasTypeStrong.uniqChain (henv : env.Ordered) (hC :
     let .proj b1 b2 b3 b4 b5 b6 b7 b8 _ _ b11 b12 b13 b14 := H2
     cases a1.symm.trans b1; cases a2.symm.trans b2
     cases (List.cons.inj (a3.symm.trans b3)).1; cases a4.symm.trans b4
-    exact (hC.proj hΓ a1 a2 a3 a4 a5 a6 b5 b6 a7 a8 b7 b8 a11 b11 a12.hasType b12.hasType
+    exact (hC.proj hΓ a1 (by rw [← List.getOpt_eq_getElem?]; exact a2) a3
+      (by rw [← List.getOpt_eq_getElem?]; exact a4) a5 a6 b5 b6 a7 a8 b7 b8 a11 b11 a12.hasType b12.hasType
       a13.hasType a14.hasType b14.hasType (ih2 hΓ b13)).trans t
   | base _ ih => exact ih hΓ H2
   | defeq _ a2 _ _ _ _ _ ih => exact (TyEq.base a2.defeq).symm.trans (ih hΓ H2)

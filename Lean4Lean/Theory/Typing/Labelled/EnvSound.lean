@@ -77,9 +77,12 @@ theorem LabelledSound.of_soundOn (hS : SoundOn LModel.env) (hD : DeclFacts LMode
     have hu : (u.inst ls).WF LModel.U := VLevel.WF.inst hls
     exact .inr (.inr (hS.extra hdf hls hlen hu (hT.instL hls) (s hT) (s hl) (s hr)))
   projIota hΓ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 := .inr
-    (VEnv.IsDefEq.projIota h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 |>.soundOn hS henv hΓ hΓ).eq
+    (VEnv.IsDefEq.projIota h1 (by rwa [List.getOpt_eq_getElem?]) h3
+      (by rwa [List.getOpt_eq_getElem?]) (by rwa [List.getOpt_eq_getElem?])
+      h6 h7 h8 h9 h10 h11 h12 h13 h14 |>.soundOn hS henv hΓ hΓ).eq
   projEta hΓ h1 h2 h3 h4 h5 h6 h7 h8 h9 he hr := .inr
-    (VEnv.IsDefEq.projEta h1 h2 h3 h4 h5 h6 h7 h8 h9 he hr |>.soundOn hS henv hΓ hΓ).eq
+    (VEnv.IsDefEq.projEta h1 (by rwa [List.getOpt_eq_getElem?]) h3 h4 h5 h6 h7 h8 h9 he hr
+      |>.soundOn hS henv hΓ hΓ).eq
 
 /-- The quotient's rule, given its sides' and its type's soundness. -/
 def QuotRule : Prop :=

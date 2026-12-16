@@ -23,52 +23,52 @@ open VExpr
 
 namespace VConstructor
 variable (c : VConstructor)
-open Classical
 
 /-- The positions before `i` of the fields that are not `P`. -/
-noncomputable def keptIdxBy (P : Nat → Prop) (i : Nat) : List Nat :=
-  (List.range i).filter fun j => ¬P j
+def keptIdxBy (P : Nat → Bool) (i : Nat) : List Nat :=
+  (List.range i).filter fun j => !P j
 
 /-- The positions before `i` of the fields the `k`th projection does not skip. -/
-noncomputable def keptIdx (k i : Nat) : List Nat := keptIdxBy (c.Skipped k) i
+def keptIdx (k i : Nat) : List Nat := keptIdxBy (c.skippedB k) i
 
-theorem keptIdxBy_succ (P : Nat → Prop) (i : Nat) :
+theorem keptIdxBy_succ (P : Nat → Bool) (i : Nat) :
     keptIdxBy P (i + 1) = keptIdxBy P i ++ if P i then [] else [i] := by
   simp only [keptIdxBy, List.range_succ, List.filter_append, List.filter_cons, List.filter_nil]
-  split <;> simp_all
+  cases P i <;> simp
 
 theorem keptIdx_succ (k i : Nat) :
-    c.keptIdx k (i + 1) = c.keptIdx k i ++ if c.Skipped k i then [] else [i] :=
+    c.keptIdx k (i + 1) = c.keptIdx k i ++ if c.skippedB k i then [] else [i] :=
   keptIdxBy_succ _ i
 
-theorem keptFieldsBy_eq (P : Nat → Prop) (k : Nat) : c.keptFieldsBy P k =
-    (keptIdxBy P k).map fun j => strippedTypeBy P j ((c.fields[j]?.map VField.type).getD default) :=
+theorem keptFieldsBy_eq (P : Nat → Bool) (k : Nat) : c.keptFieldsBy P k =
+    (keptIdxBy P k).map fun j => strippedTypeBy P j (((List.getOpt c.fields j).map VField.type).getD default) :=
   rfl
 
 theorem keptFields_eq (k : Nat) : c.keptFields k =
-    (c.keptIdx k k).map fun j => c.strippedType k j ((c.fields[j]?.map VField.type).getD default) :=
+    (c.keptIdx k k).map fun j => c.strippedType k j (((List.getOpt c.fields j).map VField.type).getD default) :=
   rfl
 
-theorem keptLiftBy_succ (P : Nat → Prop) (i : Nat) : keptLiftBy P (i + 1) =
+theorem keptLiftBy_succ (P : Nat → Bool) (i : Nat) : keptLiftBy P (i + 1) =
     if P i then .skip (keptLiftBy P i) else .cons (keptLiftBy P i) := rfl
 
 theorem keptLift_succ (k i : Nat) : c.keptLift k (i + 1) =
-    if c.Skipped k i then .skip (c.keptLift k i) else .cons (c.keptLift k i) := rfl
+    if c.skippedB k i then .skip (c.keptLift k i) else .cons (c.keptLift k i) := rfl
 
 /-- Substituting entries for the parameters and the fields before the `i`th, through the lift
 that keeps the fields that are not `P`, substitutes just the kept entries. -/
-theorem lift_l_keptLiftBy (P : Nat → Prop) (σ : Subst) (As : List VExpr) (g : Nat → VExpr) :
+theorem lift_l_keptLiftBy (P : Nat → Bool) (σ : Subst) (As : List VExpr) (g : Nat → VExpr) :
     ∀ i, Subst.lift_l (keptLiftBy P i) (σ.consList (As ++ (List.range i).map g)) =
       σ.consList (As ++ (keptIdxBy P i).map g)
   | 0 => by simp [keptLiftBy, keptIdxBy]
   | i + 1 => by
     rw [keptLiftBy_succ, keptIdxBy_succ, List.range_succ, List.map_append, ← List.append_assoc,
       List.map_singleton, Subst.consList_concat]
-    split
-    · simp only [Subst.lift_l_skip, Subst.cons_tail, List.append_nil]
-      exact lift_l_keptLiftBy P σ As g i
-    · rw [Subst.lift_l_cons, lift_l_keptLiftBy P σ As g i, List.map_append, List.map_singleton,
+    cases P i
+    · simp only [Bool.false_eq_true, ite_false]
+      rw [Subst.lift_l_cons, lift_l_keptLiftBy P σ As g i, List.map_append, List.map_singleton,
         ← List.append_assoc, Subst.consList_concat]
+    · simp only [ite_true, Subst.lift_l_skip, Subst.cons_tail, List.append_nil]
+      exact lift_l_keptLiftBy P σ As g i
 
 theorem lift'_keptLift_consN_skip {ρ : Lift} {n : Nat} {B : VExpr} :
     (B.lift' (ρ.consN n)).liftN 1 n = B.lift' ((Lift.skip ρ).consN n) := by
@@ -76,16 +76,23 @@ theorem lift'_keptLift_consN_skip {ρ : Lift} {n : Nat} {B : VExpr} :
 
 /-- A term over the parameters, the fields before the `i`th and `n` further binders that does not
 mention the fields that are `P` is a lift by `keptLiftBy`. -/
-theorem exists_lift'_keptLiftBy (P : Nat → Prop) : ∀ (i n : Nat) (A : VExpr),
-    (∀ j < i, P j → A.Skips 1 (n + (i - 1 - j))) →
+theorem exists_lift'_keptLiftBy (P : Nat → Bool) : ∀ (i n : Nat) (A : VExpr),
+    (∀ j < i, P j = true → A.Skips 1 (n + (i - 1 - j))) →
     ∃ A' : VExpr, A = A'.lift' ((keptLiftBy P i).consN n)
   | 0, n, A, _ => ⟨A, by rw [lift'_depth_zero]; simp [keptLiftBy]⟩
   | i + 1, n, A, hA => by
     rw [keptLiftBy_succ]
-    split
-    · rename_i hi
+    cases hi : P i
+    · simp only [Bool.false_eq_true, ite_false]
+      obtain ⟨A', rfl⟩ := exists_lift'_keptLiftBy P i (n + 1) A fun j hj hs => by
+        have := hA j (by omega) hs; rwa [show n + (i + 1 - 1 - j) = n + 1 + (i - 1 - j) by omega]
+          at this
+      refine ⟨A', ?_⟩
+      show _ = A'.lift' ((Lift.consN (keptLiftBy P i) 1).consN n)
+      rw [Lift.consN_consN, Nat.add_comm]
+    · simp only [ite_true]
       obtain ⟨B, rfl⟩ := skips_iff_exists.1 (by simpa using hA i (Nat.lt_succ_self _) hi)
-      have hB : ∀ j < i, P j → B.Skips 1 (n + (i - 1 - j)) := by
+      have hB : ∀ j < i, P j = true → B.Skips 1 (n + (i - 1 - j)) := by
         intro j hj hs
         have := hA j (by omega) hs
         obtain ⟨C, hC⟩ := skips_iff_exists.1 this
@@ -95,16 +102,10 @@ theorem exists_lift'_keptLiftBy (P : Nat → Prop) : ∀ (i n : Nat) (A : VExpr)
         rw [Nat.add_comm]; exact .liftN
       obtain ⟨B', rfl⟩ := exists_lift'_keptLiftBy P i n B hB
       exact ⟨B', lift'_keptLift_consN_skip⟩
-    · obtain ⟨A', rfl⟩ := exists_lift'_keptLiftBy P i (n + 1) A fun j hj hs => by
-        have := hA j (by omega) hs; rwa [show n + (i + 1 - 1 - j) = n + 1 + (i - 1 - j) by omega]
-          at this
-      refine ⟨A', ?_⟩
-      show _ = A'.lift' ((Lift.consN (keptLiftBy P i) 1).consN n)
-      rw [Lift.consN_consN, Nat.add_comm]
 
 /-- A type that does not mention the fields that are `P` is the lift of its stripped type. -/
-theorem strippedTypeBy_lift' {P : Nat → Prop} {i : Nat} {A : VExpr}
-    (hA : ∀ j < i, P j → A.Skips 1 (i - 1 - j)) :
+theorem strippedTypeBy_lift' {P : Nat → Bool} {i : Nat} {A : VExpr}
+    (hA : ∀ j < i, P j = true → A.Skips 1 (i - 1 - j)) :
     A = (strippedTypeBy P i A).lift' (keptLiftBy P i) := by
   obtain ⟨A', hA'⟩ := exists_lift'_keptLiftBy P i 0 A (by simpa using hA)
   simp only [Lift.consN] at hA'
@@ -116,18 +117,18 @@ stripped type. -/
 theorem strippedType_lift' {k i : Nat} {A : VExpr}
     (hA : ∀ j < i, c.Skipped k j → A.Skips 1 (i - 1 - j)) :
     A = (c.strippedType k i A).lift' (c.keptLift k i) :=
-  strippedTypeBy_lift' hA
+  strippedTypeBy_lift' fun j hj hs => hA j hj (c.skippedB_eq_true.1 hs)
 
 /-- The `j`th field, for `j ≤ k`, does not mention the fields before it the `k`th projection
 skips. -/
-theorem field_skips {k j : Nat} {f : VField} (hf : c.fields[j]? = some f) (hjk : j ≤ k) :
+theorem field_skips {k j : Nat} {f : VField} (hf : List.getOpt c.fields j = some f) (hjk : j ≤ k) :
     ∀ j' < j, c.Skipped k j' → f.type.Skips 1 (j - 1 - j') :=
   fun _ hj' h => h.2 _ _ hj' hjk hf
 
 /-- A type over the parameters and the earlier fields that does not mention those that are `P`,
 at the parameters and the earlier projections, through its stripped type. -/
-theorem subst_strippedTypeBy {P : Nat → Prop} {i : Nat} {A : VExpr}
-    (hA : ∀ j < i, P j → A.Skips 1 (i - 1 - j)) (ls : List VLevel) (σ : Subst)
+theorem subst_strippedTypeBy {P : Nat → Bool} {i : Nat} {A : VExpr}
+    (hA : ∀ j < i, P j = true → A.Skips 1 (i - 1 - j)) (ls : List VLevel) (σ : Subst)
     (As : List VExpr) (g : Nat → VExpr) :
     (A.instL ls).subst (σ.consList (As ++ (List.range i).map g)) =
       ((strippedTypeBy P i A).instL ls).subst (σ.consList (As ++ (keptIdxBy P i).map g)) := by
@@ -135,11 +136,11 @@ theorem subst_strippedTypeBy {P : Nat → Prop} {i : Nat} {A : VExpr}
   rw [instL_lift', subst_lift', lift_l_keptLiftBy]
 
 /-- A field's type at the parameters and the earlier projections, through its stripped type. -/
-theorem field_subst_stripped {k j : Nat} {f : VField} (hf : c.fields[j]? = some f)
+theorem field_subst_stripped {k j : Nat} {f : VField} (hf : List.getOpt c.fields j = some f)
     (hjk : j ≤ k) (ls : List VLevel) (σ : Subst) (As : List VExpr) (g : Nat → VExpr) :
     (f.type.instL ls).subst (σ.consList (As ++ (List.range j).map g)) =
       ((c.strippedType k j f.type).instL ls).subst (σ.consList (As ++ (c.keptIdx k j).map g)) :=
-  subst_strippedTypeBy (c.field_skips hf hjk) ls σ As g
+  subst_strippedTypeBy (fun j' hj' hs => c.field_skips hf hjk j' hj' (c.skippedB_eq_true.1 hs)) ls σ As g
 
 end VConstructor
 
@@ -285,14 +286,14 @@ end VEnv
 
 namespace VConstructor
 variable (c : VConstructor)
-open Classical
 
-theorem mem_keptIdxBy {P : Nat → Prop} {i j : Nat} : j ∈ keptIdxBy P i ↔ j < i ∧ ¬P j := by
+theorem mem_keptIdxBy {P : Nat → Bool} {i j : Nat} : j ∈ keptIdxBy P i ↔ j < i ∧ P j = false := by
   simp [keptIdxBy]
 
-theorem mem_keptIdx {k i j : Nat} : j ∈ c.keptIdx k i ↔ j < i ∧ ¬c.Skipped k j := mem_keptIdxBy
+theorem mem_keptIdx {k i j : Nat} : j ∈ c.keptIdx k i ↔ j < i ∧ ¬c.Skipped k j := by
+  rw [keptIdx, mem_keptIdxBy, ← Bool.not_eq_true, c.skippedB_eq_true]
 
-theorem keptIdxBy_take (P : Nat → Prop) : ∀ (i r : Nat) (h : r < (keptIdxBy P i).length),
+theorem keptIdxBy_take (P : Nat → Bool) : ∀ (i r : Nat) (h : r < (keptIdxBy P i).length),
     (keptIdxBy P i).take r = keptIdxBy P ((keptIdxBy P i)[r])
   | 0, r, h => by simp [keptIdxBy] at h
   | i + 1, r, h => by
@@ -328,9 +329,9 @@ variable {d : VInductDecl}
 /-- Each field before the `k`th that is not `P`, with the earlier fields that are `P` removed,
 is still a type of its sort over the parameters and the earlier fields that are not `P`. This
 does not follow from the fields' typing: strengthening is false in general. -/
-def FieldsKept (env : VEnv) (d : VInductDecl) (c : VConstructor) (P : Nat → Prop) (k : Nat) :
+def FieldsKept (env : VEnv) (d : VInductDecl) (c : VConstructor) (P : Nat → Bool) (k : Nat) :
     Prop :=
-  ∀ i < k, ¬P i → ∀ f : VField, c.fields[i]? = some f →
+  ∀ i < k, P i = false → ∀ f : VField, List.getOpt c.fields i = some f →
     env.HasType d.uvars ((c.keptFieldsBy P i).reverse ++ d.params.reverse)
       (VConstructor.strippedTypeBy P i f.type) (.sort f.level)
 
@@ -340,15 +341,15 @@ lifts, provided none of them mentions an earlier field that is `P` and each is s
 without them. -/
 theorem FieldsWF.keptTele {env : VEnv} {c : VConstructor} {Ds}
     (_ : d.FieldsWF env d.params.reverse 0 Ds c.fields)
-    {P : Nat → Prop} {k : Nat} (hk : k ≤ c.fields.length)
-    (hskip : ∀ i < k, ¬P i → ∀ f : VField, c.fields[i]? = some f →
-      ∀ j < i, P j → f.type.Skips 1 (i - 1 - j))
+    {P : Nat → Bool} {k : Nat} (hk : k ≤ c.fields.length)
+    (hskip : ∀ i < k, P i = false → ∀ f : VField, List.getOpt c.fields i = some f →
+      ∀ j < i, P j = true → f.type.Skips 1 (i - 1 - j))
     (hlow : FieldsKept env d c P k) :
     Ctx.Lift' (VConstructor.keptLiftBy P k) ((c.keptFieldsBy P k).reverse ++ d.params.reverse)
       (((c.fields.take k).map (·.type)).reverse ++ d.params.reverse) ∧
     env.IsTele d.uvars d.params.reverse (c.keptFieldsBy P k) := by
   let KF (i : Nat) := (VConstructor.keptIdxBy P i).map fun j =>
-    VConstructor.strippedTypeBy P j ((c.fields[j]?.map VField.type).getD default)
+    VConstructor.strippedTypeBy P j (((List.getOpt c.fields j).map VField.type).getD default)
   have main : ∀ i ≤ k, Ctx.Lift' (VConstructor.keptLiftBy P i) ((KF i).reverse ++ d.params.reverse)
       (((c.fields.take i).map (·.type)).reverse ++ d.params.reverse) ∧
       env.IsTele d.uvars d.params.reverse (KF i) := by
@@ -358,16 +359,16 @@ theorem FieldsWF.keptTele {env : VEnv} {c : VConstructor} {Ds}
     | succ i ih =>
       intro hi
       obtain ⟨W, ht⟩ := ih (by omega)
-      have hfi := List.getElem?_eq_getElem (l := c.fields) (i := i) (by omega)
-      generalize c.fields[i] = fi at hfi
+      have hfi : List.getOpt c.fields i = some (c.fields[i]'(by omega)) := List.getOpt_of_lt (by omega)
+      have hfi' : c.fields[i]? = some (c.fields[i]'(by omega)) := by rw [← List.getOpt_eq_getElem?]; exact hfi
+      generalize c.fields[i] = fi at hfi hfi'
       have htake : (c.fields.take (i + 1)).map (·.type) = (c.fields.take i).map (·.type) ++ [fi.type] := by
-        rw [List.take_add_one, hfi]; simp
+        rw [List.take_add_one, hfi']; simp
       simp only [KF, VConstructor.keptIdxBy_succ, VConstructor.keptLiftBy_succ, htake,
         List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
         List.cons_append]
-      split
-      · simp only [List.append_nil]; exact ⟨.skip W, ht⟩
-      · rename_i hPi
+      cases hPi : P i
+      · simp only [Bool.false_eq_true, ite_false]
         have hlift := VConstructor.strippedTypeBy_lift' (hskip i (by omega) hPi fi hfi)
         have hty' : env.HasType d.uvars ((KF i).reverse ++ d.params.reverse)
             (VConstructor.strippedTypeBy P i fi.type) (.sort fi.level) := by
@@ -378,6 +379,7 @@ theorem FieldsWF.keptTele {env : VEnv} {c : VConstructor} {Ds}
         refine ⟨?_, ht.concat ⟨_, by simpa [KF] using hty'⟩⟩
         have := Ctx.Lift'.cons (A := VConstructor.strippedTypeBy P i fi.type) W
         rwa [← hlift] at this
+      · simp only [ite_true, List.append_nil]; exact ⟨.skip W, ht⟩
   obtain ⟨W, ht⟩ := main k (Nat.le_refl _)
   exact ⟨by simpa [KF, VConstructor.keptFieldsBy_eq] using W,
     by simpa [KF, VConstructor.keptFieldsBy_eq] using ht⟩
@@ -385,30 +387,31 @@ theorem FieldsWF.keptTele {env : VEnv} {c : VConstructor} {Ds}
 /-- The constructor's `projFields` clause, from its fields kept by each projection. -/
 theorem FieldsWF.projFields {env : VEnv} {c : VConstructor} {Ds}
     (H : d.FieldsWF env d.params.reverse 0 Ds c.fields)
-    (hlow : ∀ k, FieldsKept env d c (c.Skipped k) (k + 1)) :
-    ∀ k (f : VField), c.fields[k]? = some f →
+    (hlow : ∀ k, FieldsKept env d c (c.skippedB k) (k + 1)) :
+    ∀ k (f : VField), List.getOpt c.fields k = some f →
       env.IsTele d.uvars d.params.reverse (c.keptFields k) ∧
       env.HasType d.uvars ((c.keptFields k).reverse ++ d.params.reverse)
         (c.strippedType k k f.type) (.sort f.level) := by
   intro k f hf
-  have hk : k < c.fields.length := (List.getElem?_eq_some_iff.1 hf).1
-  obtain ⟨-, ht⟩ := H.keptTele (P := c.Skipped k) (Nat.le_of_lt hk)
-    (fun i hi _ fi hfi => c.field_skips hfi (Nat.le_of_lt hi))
+  have hk : k < c.fields.length := (List.getElem?_eq_some_iff.1 (by rwa [← List.getOpt_eq_getElem?])).1
+  obtain ⟨-, ht⟩ := H.keptTele (P := c.skippedB k) (Nat.le_of_lt hk)
+    (fun i hi _ fi hfi j hj hs => c.field_skips hfi (Nat.le_of_lt hi) j hj (c.skippedB_eq_true.1 hs))
     fun i hi => hlow k i (by omega)
-  exact ⟨ht, hlow k k (by omega) (fun h => Nat.lt_irrefl _ h.1) f hf⟩
+  have hnsk : c.skippedB k k = false := Bool.eq_false_iff.2 fun h => Nat.lt_irrefl _ (c.skippedB_eq_true.1 h).1
+  exact ⟨ht, hlow k k (by omega) hnsk f hf⟩
 
 /-- With the earlier fields its projection skips removed, each field's type is still a type of its
 sort, from the fields' `FieldsKeptWF` clause. -/
 theorem _root_.Lean4Lean.VConstructor.WF.projFields {env : VEnv} {T : VInductiveType}
     {c : VConstructor} (H : c.WF env d T) :
-    ∀ k (f : VField), c.fields[k]? = some f →
+    ∀ k (f : VField), List.getOpt c.fields k = some f →
       env.IsTele d.uvars d.params.reverse (c.keptFields k) ∧
       env.HasType d.uvars ((c.keptFields k).reverse ++ d.params.reverse)
         (c.strippedType k k f.type) (.sort f.level) := by
   obtain ⟨_, _, _, _, hFW, _, hK⟩ := H.shape
   exact FieldsWF.projFields hFW fun k i hi _ f hf =>
-    (hK (c.Skipped k) i (List.getElem?_eq_some_iff.1 hf).1
-      fun i' hi' _ hf' => c.field_skips hf' (by omega)).1 f hf
+    (hK (c.skippedB k) i (List.getElem?_eq_some_iff.1 (by rwa [← List.getOpt_eq_getElem?])).1
+      fun i' hi' _ hf' j hj hs => c.field_skips hf' (by omega) j hj (c.skippedB_eq_true.1 hs)).1 f hf
 
 end VInductDecl
 
@@ -420,7 +423,7 @@ type with the fields the projection skips removed (`VConstructor.WF.projFields`)
 own levels. -/
 structure ProjFacts (env : VEnv) (d : VInductDecl) (c : VConstructor) : Prop where
   params : env.IsTele d.uvars [] d.params
-  fields : ∀ k (f : VField), c.fields[k]? = some f →
+  fields : ∀ k (f : VField), List.getOpt c.fields k = some f →
     env.IsTele d.uvars d.params.reverse (c.keptFields k) ∧
     env.HasType d.uvars ((c.keptFields k).reverse ++ d.params.reverse)
       (c.strippedType k k f.type) (.sort f.level)
@@ -432,8 +435,9 @@ theorem ProjFacts.mono {env env' : VEnv} (henv : env ≤ env') {d c} (H : ProjFa
 /-- The facts a well-formed environment gives about the block it records for a type with a single
 constructor. -/
 theorem WF.projFacts {env : VEnv} (henv : env.WF) (hs : env.inducts s = some (d, t))
-    (ht : d.types[t]? = some T) (hc : T.ctors = [c]) : ProjFacts env d c := by
+    (ht : List.getOpt d.types t = some T) (hc : T.ctors = [c]) : ProjFacts env d c := by
   obtain ⟨env₀, envT, h₀, hd, hT, hle, T', hT', -⟩ := henv.inducts hs
+  rw [List.getOpt_eq_getElem?] at ht
   cases ht.symm.trans hT'
   have hcW := ((hd.ctors envT hT T (List.mem_append_left _ (List.mem_of_getElem? ht))).2 c
     (by simp [hc])).projFields
@@ -450,15 +454,15 @@ variable {env : VEnv} {U : Nat} {Γ : List VExpr} {s : Name} {d : VInductDecl} {
 theorem keptSubstEqG (hF : ProjFacts env d c) (hls : ∀ l ∈ ls, l.WF U)
     (W : Ctx.SubstEq env U Γ (Subst.dflt.consList As) (Subst.dflt.consList As')
       (d.params.map (·.instL ls)).reverse)
-    {k : Nat} {f : VField} (hf : c.fields[k]? = some f) (hP : d.ProjAllowed c ls k)
+    {k : Nat} {f : VField} (hf : List.getOpt c.fields k = some f) (hP : d.ProjAllowed c ls k)
     {g : Nat → VExpr}
-    (ih : ∀ j < k, ∀ fj : VField, c.fields[j]? = some fj → d.ProjAllowed c ls j →
+    (ih : ∀ j < k, ∀ fj : VField, List.getOpt c.fields j = some fj → d.ProjAllowed c ls j →
       env.IsDefEq U Γ (.proj s j x) (g j) (c.projType ls s j As x)) :
     Ctx.SubstEq env U Γ
       (Subst.dflt.consList (As ++ (c.keptIdx k k).map (.proj s · x)))
       (Subst.dflt.consList (As' ++ (c.keptIdx k k).map g))
       (((c.keptFields k).map (·.instL ls)).reverse ++ (d.params.map (·.instL ls)).reverse) := by
-  have hk : k < c.fields.length := (List.getElem?_eq_some_iff.1 hf).1
+  have hk : k < c.fields.length := (List.getElem?_eq_some_iff.1 (by rwa [← List.getOpt_eq_getElem?])).1
   have hFt := (hF.fields k f hf).1.instL hls
   simp only [List.map_reverse] at hFt
   rw [Subst.consList_append, Subst.consList_append]
@@ -469,7 +473,8 @@ theorem keptSubstEqG (hF : ProjFacts env d c) (hls : ∀ l ∈ ls, l.WF U)
   have hj := List.getElem_mem h
   obtain ⟨hjk, hjs⟩ := (c.mem_keptIdx).1 hj
   generalize hj' : (c.keptIdx k k)[r] = j at hjk hjs
-  have hfj := List.getElem?_eq_getElem (Nat.lt_trans hjk hk)
+  have hfj : List.getOpt c.fields j = some (c.fields[j]'(Nat.lt_trans hjk hk)) :=
+    List.getOpt_of_lt (Nat.lt_trans hjk hk)
   generalize c.fields[j] = fj at hfj
   have := ih j hjk fj hfj (hP.kept hjk hjs)
   simp only [List.getElem_map, hj', keptFields_eq, hfj, Option.map_some, Option.getD_some,
@@ -482,8 +487,8 @@ for the parameters and the kept fields. -/
 theorem keptSubstEq (hF : ProjFacts env d c) (hls : ∀ l ∈ ls, l.WF U)
     (W : Ctx.SubstEq env U Γ (Subst.dflt.consList As) (Subst.dflt.consList As')
       (d.params.map (·.instL ls)).reverse)
-    {k : Nat} {f : VField} (hf : c.fields[k]? = some f) (hP : d.ProjAllowed c ls k)
-    (ih : ∀ j < k, ∀ fj : VField, c.fields[j]? = some fj → d.ProjAllowed c ls j →
+    {k : Nat} {f : VField} (hf : List.getOpt c.fields k = some f) (hP : d.ProjAllowed c ls k)
+    (ih : ∀ j < k, ∀ fj : VField, List.getOpt c.fields j = some fj → d.ProjAllowed c ls j →
       env.IsDefEq U Γ (.proj s j x) (.proj s j x') (c.projType ls s j As x)) :
     Ctx.SubstEq env U Γ
       (Subst.dflt.consList (As ++ (c.keptIdx k k).map (.proj s · x)))
@@ -491,7 +496,7 @@ theorem keptSubstEq (hF : ProjFacts env d c) (hls : ∀ l ∈ ls, l.WF U)
       (((c.keptFields k).map (·.instL ls)).reverse ++ (d.params.map (·.instL ls)).reverse) :=
   keptSubstEqG hF hls W hf hP ih
 
-theorem projType_eq {k : Nat} {f : VField} (hf : c.fields[k]? = some f) (ls : List VLevel)
+theorem projType_eq {k : Nat} {f : VField} (hf : List.getOpt c.fields k = some f) (ls : List VLevel)
     (As : List VExpr) (x : VExpr) :
     c.projType ls s k As x = ((c.strippedType k k f.type).instL ls).subst
       (Subst.dflt.consList (As ++ (c.keptIdx k k).map (.proj s · x))) := by
@@ -501,7 +506,7 @@ theorem projType_eq {k : Nat} {f : VField} (hf : c.fields[k]? = some f) (ls : Li
 /-- Projections of definitionally equal terms of a type with a single constructor, at
 definitionally equal parameters, are definitionally equal, and so are their types. -/
 theorem projCongr (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U))
-    (hs : env.inducts s = some (d, t)) (ht : d.types[t]? = some T) (hc : T.ctors = [c])
+    (hs : env.inducts s = some (d, t)) (ht : List.getOpt d.types t = some T) (hc : T.ctors = [c])
     (hF : ProjFacts env d c) (hls : ∀ l ∈ ls, l.WF U) (hlen : ls.length = d.uvars)
     (hA : As.length = d.params.length) (hI : I.length = T.indices.length)
     (hA' : As'.length = d.params.length) (hI' : I'.length = T.indices.length)
@@ -510,7 +515,7 @@ theorem projCongr (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U))
     (hS : env.IsDefEq U Γ (.appN (.const s ls) (As ++ I)) (.appN (.const s ls) (As' ++ I'))
       (.sort u))
     (hx : env.IsDefEq U Γ x x' (.appN (.const s ls) (As ++ I))) :
-    ∀ k (f : VField), c.fields[k]? = some f → d.ProjAllowed c ls k →
+    ∀ k (f : VField), List.getOpt c.fields k = some f → d.ProjAllowed c ls k →
       env.IsDefEq U Γ (c.projType ls s k As x) (c.projType ls s k As' x')
         (.sort (f.level.inst ls)) ∧
       env.IsDefEq U Γ (.proj s k x) (.proj s k x') (c.projType ls s k As x) := by
@@ -528,7 +533,7 @@ theorem projCongr (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U))
 /-- The types of projections of definitionally equal terms, at definitionally equal parameters
 and equivalent levels, are definitionally equal. -/
 theorem projType_congr (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U))
-    (hs : env.inducts s = some (d, t)) (ht : d.types[t]? = some T) (hc : T.ctors = [c])
+    (hs : env.inducts s = some (d, t)) (ht : List.getOpt d.types t = some T) (hc : T.ctors = [c])
     (hF : ProjFacts env d c) (hls : ∀ l ∈ ls, l.WF U) (hlen : ls.length = d.uvars)
     {ls' : List VLevel} (hls' : ∀ l ∈ ls', l.WF U) (heq : List.Forall₂ (· ≈ ·) ls ls')
     (hA : As.length = d.params.length) (hI : I.length = T.indices.length)
@@ -538,7 +543,7 @@ theorem projType_congr (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U))
     (hS : env.IsDefEq U Γ (.appN (.const s ls) (As ++ I)) (.appN (.const s ls) (As' ++ I'))
       (.sort u))
     (hx : env.IsDefEq U Γ x x' (.appN (.const s ls) (As ++ I)))
-    {k : Nat} {f : VField} (hf : c.fields[k]? = some f) (hP : d.ProjAllowed c ls k) :
+    {k : Nat} {f : VField} (hf : List.getOpt c.fields k = some f) (hP : d.ProjAllowed c ls k) :
     env.IsDefEq U Γ (c.projType ls s k As x) (c.projType ls' s k As' x')
       (.sort (f.level.inst ls)) := by
   have W2 := keptSubstEq hF hls W hf hP fun j _ fj hfj hPj =>
@@ -562,7 +567,7 @@ theorem _root_.List.map_range_getD_eq_take {l : List α} {k : Nat} (dflt : α) (
 iota rule for projections, once the field is seen to have the projection's type, which
 substitutes the earlier projections, themselves the earlier fields, for the earlier fields. -/
 theorem projIota_ctor (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U))
-    (hs : env.inducts s = some (d, t)) (ht : d.types[t]? = some T) (hc : T.ctors = [c])
+    (hs : env.inducts s = some (d, t)) (ht : List.getOpt d.types t = some T) (hc : T.ctors = [c])
     (hF : ProjFacts env d c) (hls : ∀ l ∈ ls, l.WF U) (hlen : ls.length = d.uvars)
     {fs : List VExpr} (hA : As.length = d.params.length) (hI : I.length = T.indices.length)
     (hfs : fs.length = c.fields.length)
@@ -571,9 +576,9 @@ theorem projIota_ctor (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U))
     (hS : env.IsDefEq U Γ (.appN (.const s ls) (As ++ I)) (.appN (.const s ls) (As ++ I))
       (.sort u))
     (hX : env.HasType U Γ (.appN (.const c.name ls) (As ++ fs)) (.appN (.const s ls) (As ++ I)))
-    (hfsT : ∀ k (h : k < fs.length) (f : VField), c.fields[k]? = some f →
+    (hfsT : ∀ k (h : k < fs.length) (f : VField), List.getOpt c.fields k = some f →
       env.HasType U Γ fs[k] ((f.type.instL ls).subst (Subst.dflt.consList (As ++ fs.take k)))) :
-    ∀ k (f : VField) (a : VExpr), c.fields[k]? = some f → fs[k]? = some a →
+    ∀ k (f : VField) (a : VExpr), List.getOpt c.fields k = some f → List.getOpt fs k = some a →
       d.ProjAllowed c ls k →
       env.IsDefEq U Γ (.proj s k (.appN (.const c.name ls) (As ++ fs))) a
         (c.projType ls s k As (.appN (.const c.name ls) (As ++ fs))) := by
@@ -581,20 +586,20 @@ theorem projIota_ctor (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U))
   induction k using Nat.strongRecOn with
   | ind k ih =>
   intro f a hf ha hP
-  have hkf : k < fs.length := (List.getElem?_eq_some_iff.1 ha).1
+  have hkf : k < fs.length := (List.getElem?_eq_some_iff.1 (by rwa [← List.getOpt_eq_getElem?])).1
   have hPC := projCongr henv hΓ hs ht hc hF hls hlen hA hI hA hI W hS hX k f hf hP
   have W2 := keptSubstEqG hF hls W hf hP (x := .appN (.const c.name ls) (As ++ fs))
     (g := fun j => fs[j]?.getD default) fun j hj fj hfj hPj => by
       have hjf : j < fs.length := by omega
       exact ih j hj fj (fs[j]?.getD default) hfj
-        (by simp [List.getElem?_eq_getElem hjf]) hPj
+        (by rw [List.getOpt_eq_getElem?]; simp [List.getElem?_eq_getElem hjf]) hPj
   have hFk := (hF.fields k f hf).2.instL hls
   simp only [List.map_append, List.map_reverse] at hFk
   have H := IsDefEq.substDF henv W2.wf hΓ W2 hFk
   rw [← projType_eq hf, ← c.field_subst_stripped hf (Nat.le_refl _),
     List.map_range_getD_eq_take _ (Nat.le_of_lt hkf)] at H
   have haT := hfsT k hkf f hf
-  rw [show fs[k] = a from (List.getElem?_eq_some_iff.1 ha).2] at haT
+  rw [show fs[k] = a from (List.getElem?_eq_some_iff.1 (by rwa [← List.getOpt_eq_getElem?])).2] at haT
   exact .projIota hs ht hc hf ha hls hlen hA hfs hI hX hP hPC.1 (.defeqDF H.symm haT)
 
 end

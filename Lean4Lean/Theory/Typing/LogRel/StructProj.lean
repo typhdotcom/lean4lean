@@ -148,9 +148,11 @@ theorem ctorApp_projs (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U)) {s : 
         ((f.type.instL ls).subst
           (Subst.dflt.consList (As ++ VExpr.projs s k (.appN (.const c.name ls) (As ++ fs))))) := by
     intro k h f hf
-    have := projIota_ctor henv hΓ hs ht hc hF hls hlen hA hI hfs W hS hX hfsT k f fs[k] hf
-      (List.getElem?_eq_getElem h) (hP k (by omega))
-    simpa [VConstructor.projType, hf] using this
+    have := projIota_ctor henv hΓ hs (by rw [List.getOpt_eq_getElem?]; exact ht) hc hF hls hlen hA hI hfs W hS hX
+      (fun k hk f hf' => hfsT k hk f (by rwa [← List.getOpt_eq_getElem?])) k f fs[k]
+      (by rw [List.getOpt_eq_getElem?]; exact hf)
+      (by rw [List.getOpt_eq_getElem?]; exact List.getElem?_eq_getElem h) (hP k (by omega))
+    simpa [VConstructor.projType, List.getOpt_eq_getElem?, hf] using this
   intro k h D hD
   have hkf : k < c.fields.length := by omega
   obtain ⟨f, hf⟩ : ∃ f, c.fields[k]? = some f := ⟨_, List.getElem?_eq_getElem hkf⟩
@@ -208,17 +210,17 @@ theorem declDom_projs (henv : Ordered env) (hΓ : OnCtx Γ (env.IsType U))
       List.getElem_map]
     rw [← Subst.consList_append, show (List.map (fun x_1 => VExpr.proj s x_1 x) (List.range k)).take r
       = VExpr.projs s r x from projs_take' s x (Nat.le_of_lt h1)]
-    simpa [VConstructor.projType, List.getElem?_eq_getElem hrf] using this
+    simpa [VConstructor.projType, List.getOpt_eq_getElem?, List.getElem?_eq_getElem hrf] using this
   have H := (hV k D f hD hf).instL hls
   simp only [List.map_append, List.map_reverse, List.map_map] at H
   have H1 := H.hasType.1.substDF henv Wk.wf hΓ Wk
   have H2 := (H.subst henv Wk.left hΓ).symm
   have hPk := hP k h
-  simp only [VConstructor.projType, hf, Option.map_some, Option.getD_some] at hPk
+  simp only [VConstructor.projType, List.getOpt_eq_getElem?, hf, Option.map_some, Option.getD_some] at hPk
   have H2' : env.IsDefEq U Γ (c.projType ls s k As x)
       ((D.instL ls).subst (Subst.dflt.consList (As ++ VExpr.projs s k x)))
       (.sort (f.level.inst ls)) := by
-    simpa [VConstructor.projType, hf, Function.comp_def, VExpr.instL, VExpr.subst] using H2
+    simpa [VConstructor.projType, List.getOpt_eq_getElem?, hf, Function.comp_def, VExpr.instL, VExpr.subst] using H2
   refine ⟨by simpa [Function.comp_def, VExpr.instL, VExpr.subst] using H1, ?_, H2'⟩
   exact .defeqDF (by simpa [Function.comp_def, VExpr.instL, VExpr.subst] using H2) hPk
 

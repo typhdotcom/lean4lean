@@ -1366,7 +1366,8 @@ theorem proj (h1 : env.inducts s = some (d, t)) (h2 : d.types[t]? = some T) (h3 
     (hty : env.IsDefEq U Γ (c.projType ls s k As e) (c.projType ls s k As e')
       (.sort (f.level.inst ls))) :
     TRed env U Γ (.proj s k e) (.proj s k e') (c.projType ls s k As e) :=
-  ⟨H.1.proj, .projDF h1 h2 h3 h4 h5 h6 h7 h8 h7 h8 hT H.2 hP hty⟩
+  ⟨H.1.proj, .projDF h1 (by rw [List.getOpt_eq_getElem?]; exact h2) h3
+    (by rw [List.getOpt_eq_getElem?]; exact h4) h5 h6 h7 h8 h7 h8 hT H.2 hP hty⟩
 
 theorem projIota (h1 : env.inducts s = some (d, t)) (h2 : d.types[t]? = some T)
     (h3 : T.ctors = [c]) (h4 : c.fields[k]? = some f) (h5 : fs[k]? = some a)
@@ -1380,7 +1381,9 @@ theorem projIota (h1 : env.inducts s = some (d, t)) (h2 : d.types[t]? = some T)
     TRed env U Γ (.proj s k (.appN (.const c.name ls) (As ++ fs))) a
       (c.projType ls s k As (.appN (.const c.name ls) (As ++ fs))) :=
   ⟨.single (.projIota h1 h2 h3 h8 h9 h5),
-    .projIota h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14⟩
+    .projIota h1 (by rw [List.getOpt_eq_getElem?]; exact h2) h3
+      (by rw [List.getOpt_eq_getElem?]; exact h4) (by rw [List.getOpt_eq_getElem?]; exact h5)
+      h6 h7 h8 h9 h10 h11 h12 h13 h14⟩
 
 theorem delta (h1 : env.defeqs df) (h2 : df.lhs = .const n (VLevel.params df.uvars))
     (h3 : ∀ l ∈ ls, l.WF U) (h4 : ls.length = df.uvars) :

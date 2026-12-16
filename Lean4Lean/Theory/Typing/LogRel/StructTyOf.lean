@@ -47,13 +47,14 @@ theorem projsTyped_struct (henvW : env.WF) (hΓ : OnCtx Γ (env.IsType U)) {s : 
     ProjsTyped env U Γ ((VExpr.foralls (Ds.map (·.instL ls)) B).subst (Subst.id.consList As))
       (VExpr.projs s c.fields.length M') (VExpr.projs s c.fields.length N') := by
   have henv := henvW.ordered
-  have hF := henvW.projFacts hs hT hc
+  have hT' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hF := henvW.projFacts hs hT' hc
   obtain ⟨u, hS⟩ := hx.isType henv hΓ
   have hPC (k : Nat) (f : VField) (hf : c.fields[k]? = some f) :=
-    VEnv.projCongr henv hΓ hs hT hc hF hls hlen hA hI hA hI W hS hx k f hf
+    VEnv.projCongr henv hΓ hs hT' hc hF hls hlen hA hI hA hI W hS hx k f (by rwa [List.getOpt_eq_getElem?])
       (hP k (List.getElem?_eq_some_iff.1 hf).1)
   have hPC' (k : Nat) (f : VField) (hf : c.fields[k]? = some f) :=
-    VEnv.projCongr henv hΓ hs hT hc hF hls hlen hA hI hA hI W hS hx.hasType.1 k f hf
+    VEnv.projCongr henv hΓ hs hT' hc hF hls hlen hA hI hA hI W hS hx.hasType.1 k f (by rwa [List.getOpt_eq_getElem?])
       (hP k (List.getElem?_eq_some_iff.1 hf).1)
   have hDP := VEnv.declDom_projs henv hΓ hls hV hVT W (ms := VExpr.projs s c.fields.length M')
     (by simp) fun k h => by

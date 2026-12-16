@@ -98,7 +98,8 @@ theorem StepS.declDom_view (henv : env.Ordered) (hΓ : OnCtx Γ (env.IsType U))
     (hW : VExpr.WF env U Γ ((D.instL ls).subst σ)) :
     StepS env U Γ ((D.instL ls).subst σ) ((f.type.instL ls).subst σ) :=
   StepS.of_stripsToBy henv hΓ
-    ((((hcW.strips ps Ds B hty hps k D f hD hf).mono
+    ((((hcW.strips ps Ds B hty hps k D f (by rw [List.getOpt_eq_getElem?]; exact hD)
+      (by rw [List.getOpt_eq_getElem?]; exact hf)).mono
       fun _ (h : E.AnnotDef _) => h.mono hle).instL ls).subst σ) hW
 
 end Lean4Lean.LogRel

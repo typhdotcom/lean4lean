@@ -418,7 +418,7 @@ theorem projIota_soundEq {Γ : List VExpr} {s d t T c k f fs a ls As X}
   have ha : (As ++ fs)[d.params.length + k]? = some a := by
     rw [List.getElem?_append_right (by omega), show d.params.length + k - As.length = k by omega, h5]
   -- the instance is not a proposition
-  have hnn : ¬¬(d.level.inst ls).IsNeverZero := fun h => hnz ((hP h).1 f h4)
+  have hnn : ¬¬(d.level.inst ls).IsNeverZero := fun h => hnz ((hP h).1 f (by rw [List.getOpt_eq_getElem?]; exact h4))
   have hrel : (Univ.mk (d.level.inst ls)).rel = true := by
     simp only [Univ.rel_mk]
     cases h0 : (d.level.inst ls).isZero

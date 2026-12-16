@@ -684,17 +684,17 @@ def _root_.Lean4Lean.Lift.Drops : Lift → Nat → Prop
   | .cons _, 0 => False
   | .cons ρ, i + 1 => ρ.Drops i
 
-theorem keptLiftBy_drops (P : Nat → Prop) : ∀ (k i : Nat),
-    (VConstructor.keptLiftBy P k).Drops i ↔ i < k ∧ P (k - 1 - i)
+theorem keptLiftBy_drops (P : Nat → Bool) : ∀ (k i : Nat),
+    (VConstructor.keptLiftBy P k).Drops i ↔ i < k ∧ P (k - 1 - i) = true
   | 0, i => by simp [VConstructor.keptLiftBy, Lift.Drops]
   | k + 1, 0 => by
-    rw [VConstructor.keptLiftBy_succ]; split <;> simp_all [Lift.Drops]
+    rw [VConstructor.keptLiftBy_succ]; cases hPk : P k <;> simp [Lift.Drops, hPk]
   | k + 1, i + 1 => by
     rw [VConstructor.keptLiftBy_succ]
     have := keptLiftBy_drops P k i
     have e : k + 1 - 1 - (i + 1) = k - 1 - i := by omega
-    split <;> simp only [Lift.Drops, this, e] <;> constructor <;> rintro ⟨h1, h2⟩ <;>
-      exact ⟨by omega, h2⟩
+    cases P k <;> simp only [ite_true, Bool.false_eq_true, ite_false, Lift.Drops, this, e] <;>
+      constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by omega, h2⟩
 
 /-- A variable of the target whose value skips every position a lift of contexts leaves out is
 a variable of its source. -/
@@ -1832,7 +1832,7 @@ theorem checkPositivity.WF_atom [VEnv.Injective] {venv₀ : VEnv} {types : List 
         (ParamsAt.tele_vlam hMp hΔs.fvwf htop) hval hjt hT hd
         (hdp.trans hMp.length_eq.symm) fun a a' ha hno => by
           rw [hd.names]; exact hB.not_mentions hind hΔs hvl ha hno
-      refine .app (VInductDecl.allTypes_getElem?_of_types hTj) hlen ?_ hall
+      refine .app (by rw [List.getOpt_eq_getElem?]; exact VInductDecl.allTypes_getElem?_of_types hTj) hlen ?_ hall
       rw [VInductiveType.typeApp_of_none (hd.nested Tj (List.mem_of_getElem? hTj))]
       rw [hdp, ← hMp.length_eq] at hE ⊢
       rw [← hE, hd.uvars]
@@ -1969,7 +1969,7 @@ theorem WF.unless_then_ignore {c : VContext} {b : Bool} {x : M α} {y : M β} {Q
 ones that are `P`, a context of the parameters and the fields that are not `P`, each at its view
 with those removed, below the kernel's: what the kernel's checks of a later field can be run in. -/
 def KeptInv (c : VContext) (Δk : VLCtx) (params Vs : List VExpr) : Prop :=
-  ∀ P : Nat → Prop, (∀ j < Vs.length, ¬P j → ∀ j' < j, P j' →
+  ∀ P : Nat → Bool, (∀ j < Vs.length, P j = false → ∀ j' < j, P j' = true →
       (Vs[j]?.getD default).Skips 1 (j - 1 - j')) →
     ∃ mP ρP, Ext mP c ρP ∧
       mP.vlctx.toCtx = (keptTysBy Vs P Vs.length).reverse ++ params.reverse ∧
@@ -2473,8 +2473,8 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
       simpa [Lean.Expr.domStrips] using h1.symm
     have hNh : N = (dom.instantiateRev (bvs.map .fvar).toArray).annStrips :: body.domStrips := by
       rw [← hdomS]; exact hN.symm
-    have hdrops {P : Nat → Prop} {E : VExpr}
-        (hE : ∀ j < Vs.length, P j → E.Skips 1 (Vs.length - 1 - j)) :
+    have hdrops {P : Nat → Bool} {E : VExpr}
+        (hE : ∀ j < Vs.length, P j = true → E.Skips 1 (Vs.length - 1 - j)) :
         ∀ j, (VConstructor.keptLiftBy P Vs.length).Drops j → E.Skips' 1 j := by
       intro j hj
       obtain ⟨hjk, hPj⟩ := (keptLiftBy_drops P _ j).1 hj
@@ -2600,9 +2600,9 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
         rw [e, ← Expr.instantiateRev_push_body hcl_bvs rfl, Lean.Expr.instantiate1_eq]
         exact hB'.inst_fvar henv.ordered hΔ'.wf
       have hget : (Vs ++ [tys])[Vs.length]?.getD default = tys := by simp
-      have hrestr {P : Nat → Prop} (hP : ∀ j < Vs.length + 1, ¬P j → ∀ j' < j, P j' →
+      have hrestr {P : Nat → Bool} (hP : ∀ j < Vs.length + 1, P j = false → ∀ j' < j, P j' = true →
           ((Vs ++ [tys])[j]?.getD default).Skips 1 (j - 1 - j')) :
-          ∀ j < Vs.length, ¬P j → ∀ j' < j, P j' →
+          ∀ j < Vs.length, P j = false → ∀ j' < j, P j' = true →
             (Vs[j]?.getD default).Skips 1 (j - 1 - j') := by
         intro j hj hPj j' hj' hPj'
         have := hP j (by omega) hPj j' hj' hPj'
@@ -2610,7 +2610,7 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
       have hFK : FieldKept c.venv c.lparams.length params A (Vs ++ [tys]) Vs.length := by
         intro P hP
         obtain ⟨mP, ρP, XP, hctxP, WP⟩ := hKI P (hrestr fun j hj _ => hP j (by omega))
-        have htysS : ∀ j < Vs.length, P j → tys.Skips 1 (Vs.length - 1 - j) := by
+        have htysS : ∀ j < Vs.length, P j = true → tys.Skips 1 (Vs.length - 1 - j) := by
           intro j hj hPj; have := hP _ (Nat.le_refl _) j hj hPj; rwa [hget] at this
         obtain ⟨Yv, uv, hYv, hYvT, hYvl⟩ := hV mP ρP _ XP WP (hdrops htysS)
         have hYv' : Yv = VConstructor.strippedTypeBy P Vs.length tys :=
@@ -2618,7 +2618,7 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
         rw [keptTysBy_append (by omega), hget]
         refine ⟨⟨uv, ?_⟩, fun hAS => ?_⟩
         · rw [← hYv', ← hctxP]; exact hYvT
-        · have hdkS : ∀ j < Vs.length, P j → dk.Skips 1 (Vs.length - 1 - j) := hdA ▸ hAS
+        · have hdkS : ∀ j < Vs.length, P j = true → dk.Skips 1 (Vs.length - 1 - j) := hdA ▸ hAS
           obtain ⟨Yf, uf, hYf, -, hYfl⟩ := hD mP ρP _ XP WP (hdrops hdkS)
           have hYf' : Yf = VConstructor.strippedTypeBy P Vs.length A := by
             rw [hdA]; exact VExpr.lift'_inj.1 (hYfl.trans (VConstructor.strippedTypeBy_lift' hdkS))
@@ -2632,13 +2632,15 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
         intro P hP
         rw [List.length_append, List.length_singleton] at hP ⊢
         obtain ⟨mP, ρP, XP, hctxP, WP⟩ := hKI P (hrestr hP)
-        by_cases hPk : P Vs.length
-        · refine ⟨mP, ρP.skipN 1, XP.skip (X.trExprS hty') (X.isType htyT), ?_, ?_⟩
-          · rw [keptTysBy_succ, if_pos hPk, List.append_nil, keptTysBy_append (by omega)]
+        cases hPk : P Vs.length with
+        | true =>
+          refine ⟨mP, ρP.skipN 1, XP.skip (X.trExprS hty') (X.isType htyT), ?_, ?_⟩
+          · rw [keptTysBy_succ, hPk, if_pos rfl, List.append_nil, keptTysBy_append (by omega)]
             exact hctxP
-          · rw [VConstructor.keptLiftBy_succ, if_pos hPk]
+          · rw [VConstructor.keptLiftBy_succ, hPk]
             exact .skip_fvar _ (.vlam tys) WP
-        · have htysS : ∀ j < Vs.length, P j → tys.Skips 1 (Vs.length - 1 - j) := by
+        | false =>
+          have htysS : ∀ j < Vs.length, P j = true → tys.Skips 1 (Vs.length - 1 - j) := by
             intro j hj hPj; have := hP _ (by omega) hPk j hj hPj; rwa [hget] at this
           obtain ⟨Yv, uv, hYv, hYvT, hYvl⟩ := hV mP ρP _ XP WP (hdrops htysS)
           have hYv' : Yv = VConstructor.strippedTypeBy P Vs.length tys :=
@@ -2649,9 +2651,9 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
             (h1 := X.trExprS hty') (h2 := X.isType htyT)
           refine ⟨_, _, XPp, ?_, ?_⟩
           · show Yv :: mP.vlctx.toCtx = _
-            rw [keptTysBy_succ, if_neg hPk, keptTysBy_append (by omega), hget, hctxP, ← hYv']
+            rw [keptTysBy_succ, hPk, if_neg Bool.false_ne_true, keptTysBy_append (by omega), hget, hctxP, ← hYv']
             simp
-          · rw [VConstructor.keptLiftBy_succ, if_neg hPk]
+          · rw [VConstructor.keptLiftBy_succ, hPk]
             have hsub : view.fvarsList ⊆ mP.vlctx.fvars := fun x hx =>
               (fvarsIn_iff.1 (TrExprS.fvarsIn_of_skips WP hlk hty' hviewL (hdrops htysS))).1 x hx
             have := VLCtx.FVLift'.cons_fvar (⟨c.ngen.curr⟩, view.fvarsList) (.vlam Yv) hsub WP
@@ -4083,7 +4085,7 @@ theorem isLargeEliminator.WF [VEnv.Injective] {c₀ c : VContext} {nparams : Nat
         exact isLargeEliminator.loop.WF hMp (hVsl.trans hDs) hlvlV _ cd0.type [] #[] c' _ _ rfl rfl
           henv hcl (Nat.zero_le _) (by simpa using hMp) hXp (by simpa [hVsl] using harCd)
           (by simpa [Expr.instantiateRev_eq_instantiate', hVsl] using hcdTr) nofun
-      exact key b hb hbt
+      exact fun k f hf => key b hb hbt k f (by rwa [← List.getOpt_eq_getElem?])
     · cases hb; cases hbt
   · have : isLargeEliminator stats (t :: t' :: ts).toArray = pure false := by
       show (if stats.isNotZero then pure true else _) = _; rw [hnz]; rfl

@@ -49,7 +49,7 @@ def eval : VLevel → Nat
   | .succ l => l.eval + 1
   | .max l₁ l₂ => l₁.eval.max l₂.eval
   | .imax l₁ l₂ => Lean.Nat.imax l₁.eval l₂.eval
-  | .param i => ls.getD i 0
+  | .param i => List.getOr ls i 0
 
 protected def LE (a b : VLevel) : Prop := ∀ ls, a.eval ls ≤ b.eval ls
 
@@ -130,11 +130,17 @@ def inst : VLevel → VLevel
   | .succ l => .succ l.inst
   | .max l₁ l₂ => .max l₁.inst l₂.inst
   | .imax l₁ l₂ => .imax l₁.inst l₂.inst
-  | .param i => ls.getD i .zero
+  | .param i => List.getOr ls i .zero
 
 theorem inst_inst {l : VLevel} : (l.inst ls).inst ls' = l.inst (ls.map (inst ls')) := by
-  induction l <;> simp [inst, *, List.getD_eq_getElem?_getD, List.getElem?_map]
-  case param n => cases ls[n]? <;> simp [inst]
+  induction l with
+  | zero => rfl
+  | succ _ ih => simp only [inst, ih]
+  | max _ _ ih1 ih2 => simp only [inst, ih1, ih2]
+  | imax _ _ ih1 ih2 => simp only [inst, ih1, ih2]
+  | param n =>
+    simp only [inst, List.getOr, List.getOpt_map]
+    cases List.getOpt ls n <;> rfl
 
 def params (n : Nat) : List VLevel := (List.range n).map .param
 
@@ -143,15 +149,29 @@ def params (n : Nat) : List VLevel := (List.range n).map .param
 theorem params_wf {n : Nat} : ∀ ⦃l⦄, l ∈ params n → l.WF n := by simp [params, WF]
 
 theorem inst_id {l : VLevel} (h : l.WF u) : l.inst (params u) = l := by
-  induction l <;> simp_all [params, inst, WF, List.getD_eq_getElem?_getD]
+  induction l with
+  | zero => rfl
+  | succ _ ih => simp only [inst, ih h]
+  | max _ _ ih1 ih2 => simp only [inst, ih1 h.1, ih2 h.2]
+  | imax _ _ ih1 ih2 => simp only [inst, ih1 h.1, ih2 h.2]
+  | param n =>
+    have hn : n < u := h
+    simp only [inst, params, List.getOr, List.getOpt_map, List.getOpt_range, hn, ite_true,
+      Option.map_some]
 
 theorem inst_map_id (h : ls.length = n) : (params n).map (inst ls) = ls := by
   subst n; simp [params]; apply List.ext_get (by simp)
-  intro i _ _; simp [inst]; rw [List.getElem?_eq_getElem]; rfl
+  intro i _ hi; simp [inst, List.getOr, List.getOpt_of_lt hi]
 
 theorem eval_inst {l : VLevel} : (l.inst ls).eval ns = l.eval (ls.map (eval ns)) := by
-  induction l <;> simp [eval, inst, *, List.getD_eq_getElem?_getD]
-  case param n => cases ls[n]? <;> simp [eval]
+  induction l with
+  | zero => rfl
+  | succ _ ih => simp only [eval, inst, ih]
+  | max _ _ ih1 ih2 => simp only [eval, inst, ih1, ih2]
+  | imax _ _ ih1 ih2 => simp only [eval, inst, ih1, ih2]
+  | param n =>
+    simp only [eval, inst, List.getOr, List.getOpt_map]
+    cases List.getOpt ls n <;> rfl
 
 theorem WF.inst {l : VLevel} (H : ∀ l ∈ ls, l.WF n) : (l.inst ls).WF n := by
   induction l with
@@ -159,10 +179,10 @@ theorem WF.inst {l : VLevel} (H : ∀ l ∈ ls, l.WF n) : (l.inst ls).WF n := by
   | succ _ ih => exact ih
   | max _ _ ih1 ih2 | imax _ _ ih1 ih2 => exact ⟨ih1, ih2⟩
   | param i =>
-    simp [VLevel.inst, List.getD_eq_getElem?_getD]
-    cases e : ls[i]? with
+    simp only [VLevel.inst, List.getOr]
+    cases e : List.getOpt ls i with
     | none => trivial
-    | some => exact H _ (List.mem_of_getElem? e)
+    | some => exact H _ (List.mem_of_getOpt e)
 
 theorem id_WF : ∀ l ∈ (List.range u).map param, l.WF u := by simp [WF]
 

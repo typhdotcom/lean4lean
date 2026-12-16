@@ -571,7 +571,7 @@ theorem iotaRuleSound_block (hM : ModelEnv env) (henv : env.WF) {E₁ E₂ : VEn
     ⟨(henv.ordered.closed.2 hdfE).1.1, (henv.ordered.closed.2 hdfE).2.1⟩ ?fwd ?bwd
   case fwd =>
     intro lsB σ x H
-    simp only [VInductDecl.ctorAppAt, hj, Option.getD_some] at H
+    simp only [VInductDecl.ctorAppAt, List.getOpt_eq_getElem?, hj, Option.getD_some] at H
     rcases ctorApp_inv_all hM hE₁ hle₁ hd hTs hs0 hj hcm (by simp) (by simp) H with h | ⟨k, rf, h2, h3⟩
     · exact .inl h
     · exact .inr ⟨k, rf, h2, h3⟩
@@ -623,7 +623,7 @@ theorem iotaRuleSound_block (hM : ModelEnv env) (henv : env.WF) {E₁ E₂ : VEn
           have hf0 : f.level.inst (d.recLevels.map (·.inst ls)) ≈ .zero := by
             by_cases h0 : f.level ≈ .zero
             · exact VLevel.inst_congr_l h0
-            · have hm := hfl k f hf h0
+            · have hm := hfl k f (by rw [List.getOpt_eq_getElem?]; exact hf) h0
               rw [VInductDecl.fieldIdx, List.findIdx?_eq_none_iff] at hk'
               exact absurd (hk' _ hm) (by simp [VExpr.isBVar])
           exact iota_proof_field hM hXR hleR hOR
@@ -706,7 +706,8 @@ theorem iotaRuleSound_block (hM : ModelEnv env) (henv : env.WF) {E₁ E₂ : VEn
         have hWT := HB.envT_wf
         have hleT : envT ≤ env := hleTC.trans hleR
         obtain ⟨env₀', envTI, -, hdI, hTI', hleTI, TI', hTI2, hTIn⟩ := hWT.inducts hsIT
-        obtain rfl := Option.some.inj (hTI.symm.trans hTI2)
+        have hTI_eq : dI.types[tI]? = some TI := (List.getOpt_eq_getElem? _ _).symm.trans hTI
+        obtain rfl := Option.some.inj (hTI_eq.symm.trans hTI2)
         obtain ⟨env₀'', env₂', -, -, hadd, hle₂', -⟩ := hWT.inducts_block hsIT
         simp only [VEnv.addInduct, Option.bind_eq_bind, Option.bind_eq_some_iff] at hadd
         obtain ⟨envT2, hT2, envC2, hC2, envR2, hR2, hB2⟩ := hadd
@@ -714,7 +715,7 @@ theorem iotaRuleSound_block (hM : ModelEnv env) (henv : env.WF) {E₁ E₂ : VEn
           ((VEnv.addDefEqList_le.trans (VEnv.addBlock_le hB2)).trans hle₂')
         have hsI : env.inducts n.ind = some (dI, tI) := hleT.inducts hsIT
         obtain ⟨cI, hcI, hcname, hcorr⟩ := List.Forall₂.forall_exists_r hctors c hcm
-        have hTIm : TI ∈ dI.types := List.mem_of_getElem? hTI
+        have hTIm : TI ∈ dI.types := List.mem_of_getOpt hTI
         have hdIc := hdI.ctors envTI hTI' TI (List.mem_append_left _ hTIm)
         have hcIW := VConstructor.WF.mono hleTI (hdIc.2 cI hcI)
         have hTIW := VInductiveType.WF.mono hleTI hdIc.1
@@ -740,11 +741,13 @@ theorem iotaRuleSound_block (hM : ModelEnv env) (henv : env.WF) {E₁ E₂ : VEn
             (List.mem_map.2 ⟨TI, hTIm, by rw [hTIn]⟩)
         have hcC : env.constants cI.name = some ⟨dI.uvars, cI.type⟩ :=
           (hleC2.trans hleT).constants <| VEnv.addConstList_constants_of_mem hC2
-            (List.mem_map.2 ⟨(tI, cI), VInductDecl.mem_ctors_iff.2 ⟨TI, hTI, hcI⟩, rfl⟩)
+            (List.mem_map.2 ⟨(tI, cI), VInductDecl.mem_ctors_iff.2 ⟨TI, hTI_eq, hcI⟩, rfl⟩)
         have hTW := (hd.ctors envT hTs Tj (List.mem_of_getElem? hj)).1
         have hPT : envT.IsTele d.uvars [] d.params := hd.params.mono (VEnv.addConstList_le hTs)
         have hrel := aux_levelRel (U := U) hM hXT hleT hOT hTW hPT hTIW hPI hTIty hpsD hTjty
-          hps'D.length_eq hY hargl hargs hidxI hlsB
+          hps'D.length_eq hY hargl
+          (fun i a P ha hP => hargs i a P (by rw [List.getOpt_eq_getElem?]; exact ha)
+            (by rw [List.getOpt_eq_getElem?]; exact hP)) hidxI hlsB
         have hdl : (levelRel (d.level.inst (d.recLevels.map (·.inst ls)))).rel = true := by
           simp only [levelRel, Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not]
           intro h
@@ -756,7 +759,7 @@ theorem iotaRuleSound_block (hM : ModelEnv env) (henv : env.WF) {E₁ E₂ : VEn
           simpa [levelRel, VInductDecl.PropAt] using this
         exact iota_body_ge hM hs0 (hnd0.2 j _ hj) hj hq hPA hiR hBl (by simp [hcW.indices.1]) hF W hLS.mspine' hRT
           (iota_major_aux hM hXT hleT hOT hj hn hcW hsI
-            (hTIn ▸ (hni ((hleTC.trans (VEnv.addDefEqList_le.trans (VEnv.addBlock_le hB'))).inducts hsIT)).1 TI hTIm) hTI hci hidxc hcname hfl hidxI hargl hlvl
+            (hTIn ▸ (hni ((hleTC.trans (VEnv.addDefEqList_le.trans (VEnv.addBlock_le hB'))).inducts hsIT)).1 TI hTIm) hTI_eq hci hidxc hcname hfl hidxI hargl hlvl
             hTIW hcIW hPI hcT hcC hrecC hls hlen hlsB hP hrecS hrecCl hrecRCl W
             (hF.length.trans hBl) hLS') hy
   · have hv : d.motiveLevel.inst ls = .zero := by

@@ -562,7 +562,8 @@ theorem Names.induct' {env env' : VEnv} {d : VInductDecl} (H : Names env) (hd : 
     obtain ⟨n, -, hA⟩ := hd.aux T hT'
     obtain ⟨dI, tI, TI, i1, i2, -, -, -, -, -, i8⟩ := (hA envT hT).ind
     rw [VEnv.addConstList_inducts hT] at i1
-    refine ⟨_, dI, tI, TI, i1, i2, forall₂_names (fun _ _ h => h.1) i8, fun c hc => ?_⟩
+    refine ⟨_, dI, tI, TI, i1, (by rw [← List.getOpt_eq_getElem?]; exact i2),
+      forall₂_names (fun _ _ h => h.1) i8, fun c hc => ?_⟩
     obtain ⟨cI, hcI, h, -⟩ := Lean4Lean.List.Forall₂.forall_exists_r i8 c hc
     exact ⟨cI, hcI, h⟩
   refine ⟨⟨upd ρ (newRole d) N, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩, ?_, ?_⟩

@@ -567,7 +567,7 @@ theorem projIota_ge (hM : ModelEnv env) {envT : VEnv} (hX : SoundHyps envT env)
     LE_Interp env ρ m (.proj s k ((VExpr.const c.name ls).appN (As ++ fs))) := by
   by_cases hP : d.PropAt ls
   · have hz : f.level.inst ls ≈ .zero := by
-      refine ((hPA fun h => ?_).1 f hf)
+      refine ((hPA fun h => ?_).1 f (by rw [List.getOpt_eq_getElem?]; exact hf))
       exact h [] (by simpa [VLevel.eval] using VLevel.equiv_def.1 hP [])
     exact LE_Interp.mono (haS.proof_le_bot hPT' hz W hm) .bot
   -- interpretations of the arguments: `m` at the field, `bot` elsewhere

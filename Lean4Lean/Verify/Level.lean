@@ -611,7 +611,7 @@ theorem normalizeAux_eval (hu : VLevel.ofLevel ls u = some u')
         NormLevel.addNode_eval, NormLevel.addConst_eval H wf, Nat.max_assoc,
         Nat.max_assoc, ← evalPath_max, this.evalPath, evalPath_cons, ← evalPath_max,
           Nat.add_max_add_right]; congr 2
-      simp [VLevel.eval, ← evalParam_eq hv, Lean.Nat.imax]
+      simp [VLevel.eval, List.getOr_eq_getD, ← evalParam_eq hv, Lean.Nat.imax]
       cases evalParam .. <;> simp [Nat.max_eq_max, Nat.max_comm]
     · have hne : path ≠ [] := by rintro rfl; simp [orderedInsert] at h
       dsimp; split
@@ -623,13 +623,13 @@ theorem normalizeAux_eval (hu : VLevel.ofLevel ls u = some u')
         have := Node.eval_le.1 (evalPath_le.1 (he _ _ a4)
           (allNZ_mono (fun _ h => (a2.mem.1 h).elim (· ▸ hm) (a1 _)) nz)) |>.2 _ a5
         simp [allNZ] at nz; specialize nz _ hm
-        simp [VLevel.eval, Lean.Nat.imax]; simp [← evalParam_eq hv, VarNode.eval] at this ⊢
+        simp [VLevel.eval, List.getOr_eq_getD, Lean.Nat.imax]; simp [← evalParam_eq hv, VarNode.eval] at this ⊢
         revert this nz; cases evalParam .. <;> simp [Nat.max_eq_max]; omega
       · rw [normalizeAux_eval hu (H.imp id NormLevel.addVar_contains)
             (NormLevel.addVar_wf (this.mem.2 (.inl rfl)) wf),
           NormLevel.addVar_eval (H.resolve_left hne), Nat.max_assoc, ← evalPath_max, Nat.add_max_add_right,
           this.evalPath, evalPath_cons, evalPath_cons]; congr 2
-        split <;> simp [VLevel.eval, Lean.Nat.imax]
+        split <;> simp [VLevel.eval, List.getOr_eq_getD, Lean.Nat.imax]
         rename_i h; revert h; simp [← evalParam_eq hv]
         cases evalParam .. <;> simp [Nat.max_eq_max, Nat.max_comm]
   · cases hu
@@ -639,7 +639,7 @@ theorem normalizeAux_eval (hu : VLevel.ofLevel ls u = some u')
     split <;> rename_i h <;> simp [h] at this
     · rw [NormLevel.addNode_eval, NormLevel.addConst_eval H wf, Nat.max_assoc,
         this.evalPath, evalPath_cons, ← evalPath_max]
-      simp [VLevel.eval, ← evalParam_eq hv]; congr 2; split <;> simp; omega
+      simp [VLevel.eval, List.getOr_eq_getD, ← evalParam_eq hv]; congr 2; split <;> simp; omega
     have hne : path ≠ [] := by rintro rfl; simp [orderedInsert] at h
     split
     · simp [evalPath]; split <;> [rename_i nz; simp]
@@ -649,11 +649,11 @@ theorem normalizeAux_eval (hu : VLevel.ofLevel ls u = some u')
       have := Node.eval_le.1 (evalPath_le.1 (he _ _ a4)
         (allNZ_mono (fun _ h => (a2.mem.1 h).elim (· ▸ hm) (a1 _)) nz)) |>.2 _ a5
       simp [allNZ] at nz; specialize nz _ hm
-      simp [VLevel.eval]; simp [← evalParam_eq hv, VarNode.eval] at this ⊢
+      simp [VLevel.eval, List.getOr_eq_getD]; simp [← evalParam_eq hv, VarNode.eval] at this ⊢
       revert this nz; cases evalParam .. <;> simp; omega
     · rw [NormLevel.addVar_eval (H.resolve_left hne), this.evalPath, evalPath_cons,
         evalPath_cons]
-      congr 2; split <;> simp [VLevel.eval, ← evalParam_eq hv]
+      congr 2; split <;> simp [VLevel.eval, List.getOr_eq_getD, ← evalParam_eq hv]
 
 theorem subset_length (H : subset cmp l₁ l₂) : l₁.length ≤ l₂.length := by
   induction l₂ generalizing l₁ with | nil => cases l₁ <;> simp_all [subset] | cons y l₂ ih

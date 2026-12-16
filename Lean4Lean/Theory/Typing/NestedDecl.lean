@@ -304,8 +304,8 @@ theorem RestoreSpec.restore_ctorAppAt {j : Nat} {T} (hj : d.types[j]? = some T)
     (d.ctorAppAt j c ls ps fs).restore R ren =
       (d.restoreNested R ren n ns cname).ctorAppAt j (c.restore R ren cname) ls ps
         (fs.map (·.restore R ren)) := by
-  simp only [ctorAppAt, restoreNested_allTypes_getElem? H, allTypes_of_aux H.flat, hj,
-    Option.map_some, Option.getD_some]
+  simp only [ctorAppAt, List.getOpt_eq_getElem?, restoreNested_allTypes_getElem? H,
+    allTypes_of_aux H.flat, hj, Option.map_some, Option.getD_some]
   exact H.restore_ctorApp hj hc ls hps hpc fs
 
 theorem RestoreSpec.restore_minorType {q j : Nat} {T} (hj : d.types[j]? = some T)
@@ -731,7 +731,7 @@ theorem RestoreSpec.positive [VEnv.Injective] (H : d.RestoreSpec R ren n ns cnam
     exact .pi h1' (by simpa using VExpr.mentions_mono hsub (by simpa using h2)) ih'
   | @app Γ' t' k' T j is hj hlen h3 h4 =>
     subst hG
-    rw [allTypes_of_aux H.flat] at hj
+    rw [List.getOpt_eq_getElem?, allTypes_of_aux H.flat] at hj
     have hTn := H.nested T (List.mem_of_getElem? hj)
     obtain ⟨_, h3⟩ := h3
     have hrhs := h3.hasType.2
@@ -787,7 +787,7 @@ theorem RestoreSpec.positive [VEnv.Injective] (H : d.RestoreSpec R ren n ns cnam
         · exact (hfree y hy).mono fun _ h => h.2.2
     rw [htr] at hd
     refine .app (T := T.restore R ren cname (nestedAt n ns j)) (j := j) (is := is)
-      (by rw [restoreNested_allTypes_getElem? H, allTypes_of_aux H.flat, hj]; rfl)
+      (by rw [List.getOpt_eq_getElem?, restoreNested_allTypes_getElem? H, allTypes_of_aux H.flat, hj]; rfl)
       (by simp [VInductiveType.restore, hlen]) ?_ ?_
     · rw [restoreNested_params_length]
       exact h3'.trans HE.wf (HE.onCtx hΓ) hd

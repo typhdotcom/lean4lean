@@ -917,13 +917,14 @@ theorem ctorApp_inv_all (hM : ModelEnv env) {E₁ : VEnv} (hE₁ : E₁.WF) (hle
     have hsI' : env.inducts n.ind = some (dI, tI) := hle₁.inducts hsI
     obtain ⟨cI, hcI, hname, hcorr⟩ := List.Forall₂.forall_exists_r hctors c hc
     obtain ⟨env₀, envTI, envCI, envRI, hB⟩ := VEnv.WF.blockEnvs hE₁ hsI
-    have hTIm : TI ∈ dI.types := List.mem_of_getElem? hTI
+    have hTIm : TI ∈ dI.types := List.mem_of_getOpt hTI
+    have hTI' : dI.types[tI]? = some TI := (List.getOpt_eq_getElem? _ _).symm.trans hTI
     have hdI : dI.WF env₀ := hB.decl
     have hcIW := (hdI.ctors envTI hB.hT TI (List.mem_append_left _ hTIm)).2 cI hcI
     have hcW := (hd.ctors envT hT T hTm).2 c hc
     obtain ⟨hfl, -⟩ := VInductDecl.auxCounts hn hcW (hdI.types TI hTIm).2 hcIW hargs hcorr
     simp only [VInductiveType.ctorApp, hn, hname] at H
-    rcases ctorApp_inv hM hsI' hTI hcI (by simpa using hargs) (by rw [hfs, hfl]) H with
+    rcases ctorApp_inv hM hsI' hTI' hcI (by simpa using hargs) (by rw [hfs, hfl]) H with
       h | ⟨-, h⟩
     · exact .inl h
     · rw [← hname] at h; exact .inr h
@@ -1084,7 +1085,7 @@ theorem recLevels_inst (d : VInductDecl) {ls : List VLevel} (hlen : ls.length = 
   · rw [if_pos h] at hlen ⊢
     rw [if_pos (show d.largeElim = true from h)]
     refine List.ext_getElem (by simp; omega) fun i h1 h2 => ?_
-    simp [VLevel.inst, List.getD_eq_getElem?_getD]
+    simp [VLevel.inst, List.getOr_eq_getD, List.getD_eq_getElem?_getD]
     rw [List.getElem?_eq_getElem (by simp at h2; omega)]; rfl
   · rw [if_neg h] at hlen ⊢
     rw [if_neg (show ¬d.largeElim = true from h)]

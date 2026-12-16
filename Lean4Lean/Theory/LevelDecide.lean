@@ -149,7 +149,7 @@ theorem eval_flat (hl : WF n l) (H : Region n σ ls) : l.eval ls = evalStack ls 
     split; · rfl
     exact evalStack_append.symm
   | param i =>
-    have := H i hl; simp only [eval, flat]
+    have := H i hl; simp only [eval, flat, List.getOr_eq_getD]
     split <;> simp_all [evalStack, Atom.eval]
 
 theorem Atom.le_sound {a b : Atom} (H : Region n σ ls) (hb : b.Valid n σ) (h : a.le b) :

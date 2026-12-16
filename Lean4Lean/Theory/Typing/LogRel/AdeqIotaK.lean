@@ -596,7 +596,7 @@ theorem iotaKCase : IotaKCase := by
     have hf0 : f.level.inst (d.recLevels.map (·.inst ls)) ≈ .zero := by
       by_cases h0 : f.level ≈ .zero
       · exact VLevel.inst_congr_l h0
-      · have hm := hfl k f hf h0
+      · have hm := hfl k f (by rwa [List.getOpt_eq_getElem?]) h0
         rw [VInductDecl.fieldIdx, List.findIdx?_eq_none_iff] at hk'
         exact absurd (hk' _ hm) (by simp [VExpr.isBVar])
     exact .defeqDF (.sortDF (VLevel.WF.inst hlsB) trivial hf0)

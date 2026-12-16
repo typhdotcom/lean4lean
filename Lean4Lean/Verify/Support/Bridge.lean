@@ -241,7 +241,7 @@ theorem VLevel.ofLevel_append {Us pre : List Name} (hu : ∀ u ∈ pre, u ∉ Us
         have : (a == n) = false := by simpa using hne
         simp [List.idxOf_cons, this, ih (fun u h => hu u (.tail _ h)) (fun h => hn (.tail _ h))]
         omega
-    simp [VLevel.ofLevel, this, hi, VLevel.inst, VLevel.shift]; omega
+    simp [VLevel.ofLevel, this, hi, VLevel.inst, VLevel.shift, List.getOr_eq_getD]; omega
   | .mvar _, _, h => by cases h
 
 theorem VLevel.ofLevel_append_mapM {Us pre : List Name} (hu : ∀ u ∈ pre, u ∉ Us) :

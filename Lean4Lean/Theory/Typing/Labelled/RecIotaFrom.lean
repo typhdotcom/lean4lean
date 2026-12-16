@@ -1822,7 +1822,7 @@ theorem RecSpec.iotaRule_eq {rn d j Tj} (hr : RecSpec rn d j Tj) {q : Nat} {c : 
     exact VInductDecl.allTypes_getElem?_of_types hr.1.ind.type
   have hca : ∀ ls ps fs, d.ctorAppAt j c ls ps fs = .appN (.const c.name ls) (ps ++ fs) := by
     intro ls ps fs
-    simp [VInductDecl.ctorAppAt, hT, VInductiveType.ctorApp_of_none hr.1.nested]
+    simp [VInductDecl.ctorAppAt, List.getOpt_eq_getElem?, hT, VInductiveType.ctorApp_of_none hr.1.nested]
   simp only [VInductDecl.iotaRule, hca, VInductDecl.recConst, hr.1.name, VLevel.params_length]
   rfl
 

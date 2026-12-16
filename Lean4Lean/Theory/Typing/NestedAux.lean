@@ -76,8 +76,9 @@ theorem AuxWF.of_lit [VEnv.Injective] {env : VEnv} (henv : env.WF) {d : VInductD
   have W₃ : VEnv.Ctx.SubstEq env d.uvars d.params.reverse (Subst.dflt.consList o.args)
       (Subst.dflt.consList o.args) ((dI.params.map (·.instL o.lvls)).reverse ++ []) := by
     rw [List.append_nil]; exact VEnv.Ctx.SubstEq.defeqTele henv.ordered hPP hJP W₂
-  refine ⟨⟨dI, tI, TI, hind, hTI, hlen, hlwf, hargslen, fun i a P ha hP' => ?_,
+  refine ⟨⟨dI, tI, TI, hind, by rwa [List.getOpt_eq_getElem?], hlen, hlwf, hargslen, fun i a P ha hP' => ?_,
     ⟨psJ, BJ, hTIty, hpsJ, hty⟩, hctors⟩⟩
+  rw [List.getOpt_eq_getElem?] at ha hP'
   have hi := (List.getElem?_eq_some_iff.1 ha).1
   have hi' : i < dI.params.length := (List.getElem?_eq_some_iff.1 hP').1
   have := VEnv.Ctx.SubstEq.getElem _ rfl W₃ (by simp [hargslen]) i hi (by simpa using hi')

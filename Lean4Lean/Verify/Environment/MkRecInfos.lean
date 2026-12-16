@@ -288,7 +288,7 @@ theorem CtorDone.elab [VEnv.Injective] {c : VContext} {pre : List Name} {Mp : Ty
     · rename_i ra hra
       obtain ⟨T, hT, hl, hdef, hbm, him⟩ := hout.recArg k f ra hf hra
       obtain ⟨T', hT', hn, hi, hno⟩ := htys _ T hT
-      refine ⟨T', VInductDecl.allTypes_getElem?_of_types hT', hi ▸ hl, ?_, hnm ▸ hbm, hnm ▸ him⟩
+      refine ⟨T', by rw [List.getOpt_eq_getElem?]; exact VInductDecl.allTypes_getElem?_of_types hT', hi ▸ hl, ?_, hnm ▸ hbm, hnm ▸ him⟩
       rw [VInductiveType.typeApp_of_none hno, hdu, hdp, hn, Nat.zero_add]
       simpa [List.map_take] using hdef
     · trivial

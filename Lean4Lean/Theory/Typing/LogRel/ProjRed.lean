@@ -39,10 +39,14 @@ theorem TRed.proj_ctor (henv : env.Ordered) (hΓ : OnCtx Γ (env.IsType U))
     (hP : d.ProjAllowed c ls k) :
     TRed env U Γ (.proj s k M) a (c.projType ls s k As M) := by
   have hMX' := hM.2.trans hXX
-  have hPC := VEnv.projCongr henv hΓ h1 h2 h3 hF hls hlen hA hI hA hI W hS hMX' k f hf hP
+  have h2' : List.getOpt d.types t = some T := by rwa [List.getOpt_eq_getElem?]
+  have hf' : List.getOpt c.fields k = some f := by rwa [List.getOpt_eq_getElem?]
+  have ha' : List.getOpt ms k = some a := by rwa [List.getOpt_eq_getElem?]
+  have hPC := VEnv.projCongr henv hΓ h1 h2' h3 hF hls hlen hA hI hA hI W hS hMX' k f hf' hP
   have hX' : env.HasType U Γ ((VExpr.const c.name ls).appN (As ++ ms))
       (.appN (.const s ls) (As ++ I)) := hXX.hasType.2
-  have hι := VEnv.projIota_ctor henv hΓ h1 h2 h3 hF hls hlen hA hI hms W hS hX' hfsT k f a hf ha hP
+  have hι := VEnv.projIota_ctor henv hΓ h1 h2' h3 hF hls hlen hA hI hms W hS hX'
+    (fun k hk f hf => hfsT k hk f (by rwa [← List.getOpt_eq_getElem?])) k f a hf' ha' hP
   refine ⟨(StepS.proj hM.1).trans (.single (.projIota h1 h2 h3 hqs hms ha)), ?_⟩
   exact hPC.2.trans (.defeqDF hPC.1.symm hι)
 

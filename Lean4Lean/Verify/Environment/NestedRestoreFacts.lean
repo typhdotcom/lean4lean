@@ -193,7 +193,11 @@ theorem restoreNested_recName {R ren} (hn : 0 < n) (hle : n ≤ d.types.length) 
         (j - n + 1) := by
   have hl := restoreNested_types_length (R := R) (ren := ren) (ns := ns) (cname := cname) hle
   unfold recName
-  rw [dif_neg (by omega), hl, restoreNested_types_getElem? hn]
+  rw [dif_neg (by omega), hl, List.getOpt_eq_getElem?, restoreNested_types_getElem? hn]
+  have happ : ∀ (nm : Name) (idx : Nat), appendIndexAfter' nm idx = nm.appendIndexAfter idx := by
+    intro nm idx
+    exact congrArg nm.modifyBase (funext fun x => by cases x <;> rfl)
+  rw [happ]
   cases d.types[0]? <;> rfl
 
 /-- The tables the kernel restores a translated block by satisfy `RestoreSpec`, given that the

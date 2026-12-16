@@ -156,7 +156,7 @@ theorem Params.pat_not_var : ¬Pat (.var p) r := (nomatch pat_simple ·)
 theorem Params.proj_untyped (hΓ : OnCtx Γ (env.IsType univs)) :
     ¬HasType env univs Γ (.proj s k e) A := fun H =>
   let ⟨_, _, _, _, _, _, _, _, h1, h2, h3, _⟩ := H.proj_inv henv.ordered hΓ
-  noProj h1 h2 h3
+  noProj h1 (List.getOpt_eq_getElem? .. ▸ h2) h3
 
 local notation:65 Γ " ⊢ " e " : " A:36 => HasType env univs Γ e A
 local notation:65 Γ " ⊢ " e1 " ≡ " e2:36 " : " A:36 => IsDefEq env univs Γ e1 e2 A
@@ -1526,6 +1526,6 @@ theorem IsDefEq.church_rosser [VEnv.Injective]
     have ⟨_, _, _, _, a1, a2, a3, a4⟩ := extra_pat h1 h2 h3 (Γ := Γ)
     refine have h := .extra h1 h2 h3; mk h (.tail .rfl (.extra a1 a2 a3 fun _ => .rfl)) .rfl ?_
     exact a4 ▸ .refl h.hasType.2
-  | projDF h1 h2 h3 => exact absurd h3 (noProj h1 h2)
-  | projIota h1 h2 h3 => exact absurd h3 (noProj h1 h2)
-  | projEta h1 h2 h3 => exact absurd h3 (noProj h1 h2)
+  | projDF h1 h2 h3 => exact absurd h3 (noProj h1 (List.getOpt_eq_getElem? .. ▸ h2))
+  | projIota h1 h2 h3 => exact absurd h3 (noProj h1 (List.getOpt_eq_getElem? .. ▸ h2))
+  | projEta h1 h2 h3 => exact absurd h3 (noProj h1 (List.getOpt_eq_getElem? .. ▸ h2))
