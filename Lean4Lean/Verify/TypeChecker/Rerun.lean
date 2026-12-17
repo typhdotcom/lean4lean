@@ -100,13 +100,13 @@ theorem VState.WF.transfer [VEnv.Injective] {c : VContext} {s : VState} {g : Nam
         rerunCeil lab s.scopeIds.size = none ∧ c.ceiling = none ∧ lab = s.scopeIds.size) ∧
       (∀ lab', rerunCeil lab s.scopeIds.size = some lab' → lab' < s.scopeIds.size) := by
     by_cases hlt : lab < s.scopeIds.size
-    · have e : rerunCeil lab s.scopeIds.size = some lab := if_pos hlt
+    · have e : rerunCeil lab s.scopeIds.size = some lab := ite_eq_left hlt
       rw [e]
       have hl : levelCtx m s.scopeFV (some lab) m lab = m := levelCtx_top (by simp)
       refine ⟨ScopeShape.rerun wf.shape c.mlctx_wf wf₂ (wf.fv_size ▸ hlt) hvis hb, by rw [hl]; exact hb,
         fun l h => by simpa using h, fun l _ h => by simp; omega, .inl rfl,
         fun _ h => by cases h; exact hlt⟩
-    · have e : rerunCeil lab s.scopeIds.size = none := if_neg hlt
+    · have e : rerunCeil lab s.scopeIds.size = none := ite_eq_right hlt
       have hl : lab = s.scopeIds.size := by omega
       have hcn : c.ceiling = none := by
         cases h : c.ceiling with

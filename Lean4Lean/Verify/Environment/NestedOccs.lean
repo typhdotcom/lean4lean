@@ -295,7 +295,7 @@ theorem nested_envT [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ves
       simp only [List.getElem?_map, Option.map_eq_some_iff] at ha
       obtain ⟨p, hp, rfl⟩ := ha
       obtain ⟨T, v, hT, hj, hpv, hvT, hsafe, hlp, htr⟩ := hinds j p hp
-      simp only [cs, List.getElem?_map, List.getElem?_take, if_pos hj, hT,
+      simp only [cs, List.getElem?_map, List.getElem?_take, ite_eq_left hj, hT,
         Option.map_some, Option.some.injEq] at hb
       subst hb
       refine ⟨?_, ⟨?_, ?_, ?_⟩, (hd.types T (List.mem_of_getElem? hT)).1⟩
@@ -353,7 +353,7 @@ theorem VLCtx.find?_inr_mem : ∀ {Δ : VLCtx} {fv : FVarId} {p},
     simp only [VLCtx.find?, VLCtx.next] at h
     by_cases e : y = fv
     · subst e; simp
-    · rw [if_neg (by simpa using e)] at h
+    · rw [ite_eq_right (by simpa using e)] at h
       obtain ⟨q, hq, -⟩ := Option.bind_eq_some_iff.1 h
       simp [find?_inr_mem hq]
 
@@ -433,7 +433,7 @@ theorem nested_occs [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ves
     rw [List.idxOf?_eq_some_iff]
     refine ⟨by simp; omega, by rw [List.getElem_reverse]; congr 1; omega, fun j hj e => ?_⟩
     rw [List.getElem_reverse] at e
-    have := (List.getElem_inj hxnd).1 e
+    have := (List.Nodup.getElem_inj hxnd).1 e
     omega
   refine List.exists_forall₂_of_forall fun p hp => ?_
   obtain ⟨K, n⟩ := p

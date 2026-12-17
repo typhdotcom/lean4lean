@@ -364,7 +364,7 @@ theorem quotLift_caseQ (hM : ModelEnv env) (henvW : env.WF) (hΓ₀ : OnCtx Γ�
     have := (IsDefEq.weak_closed hEo onBs DQ Γ).defeq.substDF hEo hΔ hΓ₀ hWE
     simpa [VExpr.subst] using this
   unfold LRS.IndVal at H'
-  rw [if_neg (fun hs => absurd hs.1 (by rw [hns]; decide))] at H'
+  rw [ite_eq_right (fun hs => absurd hs.1 (by rw [hns]; decide))] at H'
   rcases H' with H' | hA | ⟨-, hM1, hN1⟩
   · obtain ⟨-, -, -, i, kk, ci, lsA, AsA, ls, qs, ms, ls', qs', ns, hi, hk, hci, hA, tM, tN, hfl,
       hFR, hP1, hP2⟩ := H'

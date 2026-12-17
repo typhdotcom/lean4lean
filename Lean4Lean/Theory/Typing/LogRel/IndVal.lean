@@ -242,7 +242,7 @@ theorem WShapeFun.lift_join' {x y : WShapeFun n} (le : n ≤ m) :
       WShapeFun.lift_val le, WShapeFun.lift_val le, ShapeFun.lift_join le]
   · have h' : ¬(x.lift m).Compat (y.lift m) := by
       simp only [WShapeFun.Compat, WShapeFun.lift_val le, ShapeFun.Compat.lift le]; exact h
-    simp only [WShapeFun.join, dif_neg h, dif_neg h', WShapeFun.lift_bot]
+    simp only [WShapeFun.join, dite_eq_right h, dite_eq_right h', WShapeFun.lift_bot]
 
 /-- The pi typing of a telescope shape's view at its own depth. -/
 theorem WShape.piView_pi {s : WShape n} {f : WShapeFun n}

@@ -347,7 +347,7 @@ theorem ArgsEq.takeLen {Δ Q Rs p p' : List VExpr} (h : ArgsEq Δ (Q ++ Rs) p p'
 /-- Arguments for a telescope `Bs` that begins with `Ps`, then arguments for fields `Fs` over
 `Ps`: together they are arguments for `Bs` followed by the fields lifted over the rest of `Bs`. -/
 theorem substEq_append_liftTele {Θ Bs Ps Fs as as' fs fs' : List VExpr} {k : Nat}
-    (hk : Ps.length + k = Bs.length) (hP : Bs.take Ps.length = Ps)
+    (hk : Ps.length + k = Bs.length) (_hP : Bs.take Ps.length = Ps)
     (htele : LModel.env.IsTele LModel.U [] (Bs ++ liftTele k Fs))
     (has : as.length = Bs.length) (has' : as'.length = Bs.length)
     (hB : SubstEq Θ (Subst.dflt.consList as) (Subst.dflt.consList as') Bs.reverse)
@@ -859,7 +859,7 @@ theorem fieldTy_idx {rn d j Tj} (hr : RecSpec rn d j Tj) {ls : List VLevel}
           (Subst.dflt.consList (ts.take d.params.length ++ fs)) ≡ b :
         (teleEntry (recArgTys d j Tj ls) (recNB d + i)).subst
           (Subst.dflt.consList (ts.take (recNB d + i))))
-    {k i : Nat} {f : VField} {u : VLevel} (hk : k ≤ c.fields.length)
+    {k i : Nat} {f : VField} {u : VLevel} (_hk : k ≤ c.fields.length)
     (hiI : i < c.indices.length) (hiT : i < Tj.indices.length)
     (D : ctorTele d c (d.recLevels.map (·.inst ls)) ⊢
         (f.type.instL (d.recLevels.map (·.inst ls))).liftN (c.fields.length - k) ≡
@@ -1551,7 +1551,7 @@ theorem RecData.join {Δ : List VExpr} (hΔ : ⊢ Δ) {rn d j Tj} {ls : List VLe
       | simp at hf
     | cons i is =>
       rcases TShape.follow_join hcc hf with ⟨hi', hf'⟩ | ⟨hi', hf'⟩
-      · simp only [mergeW, hi', if_true]
+      · simp only [mergeW, hi', ite_true]
         first
         | exact (D₁.lift_dom hΔ (Nat.le_max_left ..) hf' hl).1
         | exact (D₁.lift_dom hΔ (Nat.le_max_left ..) hf' hl).2
@@ -1559,7 +1559,7 @@ theorem RecData.join {Δ : List VExpr} (hΔ : ⊢ Δ) {rn d j Tj} {ls : List VLe
         | exact (D₁.lift_full hΔ (Nat.le_max_left ..) hf' hl).2.1
         | exact (D₁.lift_full hΔ (Nat.le_max_left ..) hf' hl).2.2.1
         | exact (D₁.lift_full hΔ (Nat.le_max_left ..) hf' hl).2.2.2
-      · simp only [mergeW, Nat.not_lt.2 hi', if_false]
+      · simp only [mergeW, Nat.not_lt.2 hi', ite_false]
         first
         | exact (D₂.lift_dom hΔ (Nat.le_max_right ..) hf' hl).1
         | exact (D₂.lift_dom hΔ (Nat.le_max_right ..) hf' hl).2

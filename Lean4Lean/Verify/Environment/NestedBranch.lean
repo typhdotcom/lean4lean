@@ -73,7 +73,7 @@ theorem replaceIfNested_noApp (lctx : LocalContext) (params As : Array Expr) {e 
   unfold replaceIfNested
   refine Keeps.bind (P := (· = none)) ?_ fun r hr => ?_
   · unfold isNestedInductiveApp?
-    simp only [he, Bool.not_false, if_true]
+    simp only [he, Bool.not_false, ite_true]
     exact Keeps.pure rfl
   · subst hr; exact Keeps.pure rfl
 
@@ -108,7 +108,7 @@ theorem ctorStep_noApp (params : Array Expr) (ctor : Constructor) (h : NoApp cto
     Keeps (ctorStep 0 params ctor) (· = ctor) := by
   unfold ctorStep withParams
   rw [withParams.loop]
-  simp only [Array.size_empty, beq_self_eq_true, if_true]
+  simp only [Array.size_empty, beq_self_eq_true, ite_true]
   exact Keeps.bind (replaceNoCacheT_noApp _ _ _ h) fun e he => Keeps.pure (by
     subst he; rw [mkForall_empty])
 
@@ -291,8 +291,8 @@ theorem addInductive.WF_nested [VEnv.Injective] {env : Environment} {ves : VEnvs
     have e := (hnmj _ _ _ hk' hT₂).trans he
     obtain ⟨h1, h1'⟩ := List.getElem?_eq_some_iff.1 hT
     obtain ⟨h2, h2'⟩ := List.getElem?_eq_some_iff.1 hT₂
-    have := (List.getElem_inj (xs := d.types.map (·.name)) (i := j) (j := (I :: rest).length + k)
-      (h₀ := by simpa using h1) (h₁ := by simpa using h2) hndT).1
+    have := (List.Nodup.getElem_inj (xs := d.types.map (·.name)) (i := j) (j := (I :: rest).length + k)
+      hndT (hi := by simpa using h1) (hj := by simpa using h2)).1
       (by rw [List.getElem_map, List.getElem_map, h1', h2', e])
     omega
   have hnamesE : (I :: rest ++ auxs).map (·.name) = d.types.map (·.name) := by
@@ -886,7 +886,7 @@ theorem addInductive.WF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf :
         intro h; have := Lean4Lean.List.Forall₂.length_eq hD; rw [h] at this; simp at this
       refine Except.WF.bind (AddInductive.run.WF_nonPrimitive wf lparams nparams
         res.aux2nested.size res.types isUnsafe fuel hne') fun env' hFR => ?_
-      simp only [h0, if_false]
+      simp only [h0, ite_false]
       exact fun envF hfin => addInductive.WF_nested wf hcl hrun h0 hin hFR hfin
 
 end Lean4Lean

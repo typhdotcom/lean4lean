@@ -330,8 +330,8 @@ theorem indRel_spine (henvW : env.WF) (hΓ₀ : OnCtx Γ₀ (env.IsType U)) {h :
     (τ' := Subst.dflt.consList ((VExpr.bvars (d.params ++ T.indices).length 0).map (·.subst σ')))
     hcl (fun i hi => ?_) (fun i hi => ?_) W2
   · refine IndRel.of_substEq henvW hn hs hΓ₀ hl₁ hl₂ e₂ ?_ ?_ ?_
-    · rw [typeTele_block hs hT]; simpa using hlen
-    · rw [typeTele_block hs hT]; simpa using hlen'
+    · rw [typeTele_block hs hT]; simp
+    · rw [typeTele_block hs hT]; simp
     · rw [typeTele_block hs hT, ← List.map_reverse]; exact W3
   · simp only [List.length_map, List.length_reverse] at hi
     rw [Subst.consList_lt _ _ _ (by rw [hlen]; exact hi), Subst.consList_lt _ _ _ (by rw [hlen]; exact hi)]

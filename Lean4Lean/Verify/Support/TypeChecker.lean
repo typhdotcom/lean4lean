@@ -39,7 +39,7 @@ theorem SuppBelow.dom {c : Context} {s : State} (wf : SuppState c s) {e e₁ : E
     (h : SuppBelow c e e₁) (he : Dom c e) : Dom c e₁ :=
   Expr.suppIn_fvars.1 (h _ wf.closedDom (Expr.suppIn_fvars.2 he))
 
-theorem CondSupp.of {c : Context} {s : State} (wf : SuppState c s) {e r : Expr} (he : Dom c e)
+theorem CondSupp.of {c : Context} {s : State} (_wf : SuppState c s) {e r : Expr} (he : Dom c e)
     (H : SuppBelow c e r) : CondSupp c s.ngen e r :=
   ⟨fun fv h => .inr (he fv h), fun S hS _ h => H S hS h⟩
 

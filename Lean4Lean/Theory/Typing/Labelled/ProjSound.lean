@@ -261,6 +261,7 @@ theorem Interp.of_substTerm' {Δ Γ : List VExpr} {t : VExpr} {τ ρ' m} (hΔ : 
     obtain ⟨_, he⟩ := hT.proj_regular hΓ' (.inl rfl)
     exact .proj (ih hΓ' he hP hAdm rfl hθ) hy hc h1
 
+omit [LModel] in
 theorem Subst.consList_ge {σ : Subst} : ∀ (L : List VExpr) (j : Nat),
     (σ.consList L) (L.length + j) = σ j
   | [], j => by simp [Subst.consList]
@@ -269,6 +270,7 @@ theorem Subst.consList_ge {σ : Subst} : ∀ (L : List VExpr) (j : Nat),
     rw [show (b :: L).length + j = L.length + (j + 1) by simp; omega, Subst.consList_ge L (j+1)]
     rfl
 
+omit [LModel] in
 theorem Subst.consList_agree {σ σ' : Subst} : ∀ (L : List VExpr) {n : Nat},
     (∀ j < n, σ j = σ' j) → ∀ i < L.length + n, (σ.consList L) i = (σ'.consList L) i
   | [], _, h, i, hi => by simpa [Subst.consList] using h i (by simpa using hi)
@@ -279,6 +281,7 @@ theorem Subst.consList_agree {σ σ' : Subst} : ∀ (L : List VExpr) {n : Nat},
     | zero => rfl
     | succ j => exact h j (by omega)
 
+omit [LModel] in
 /-- Terms and approximants related pointwise, at a stage and valuation built from them. -/
 theorem forall₂_consList_ofList {P : VExpr → TShape → Prop} (σ : Subst) :
     ∀ {L : List VExpr} {xs : List TShape}, List.Forall₂ P L xs →
@@ -354,7 +357,7 @@ theorem soundTy_proj_at {Γ : List VExpr} (hΓ : ⊢ Γ) {s d t T c f k ls As I 
     (h1 : LModel.env.inducts s = some (d, t)) (h2 : d.types[t]? = some T) (h3 : T.ctors = [c])
     (h4 : c.fields[k]? = some f) (h5 : ∀ l ∈ ls, l.WF LModel.U) (h6 : ls.length = d.uvars)
     (h7 : As.length = d.params.length) (h8 : I.length = T.indices.length)
-    (he : Γ ⊢ e : .appN (.const s ls) (As ++ I))
+    (_he : Γ ⊢ e : .appN (.const s ls) (As ++ I))
     (hPT : Γ ⊢ c.projType ls s k As e : .sort (f.level.inst ls))
     (ihe : SoundTy Γ e (.appN (.const s ls) (As ++ I)))
     (ihPT : SoundTy Γ (c.projType ls s k As e) (.sort (f.level.inst ls)))

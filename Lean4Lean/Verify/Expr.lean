@@ -880,11 +880,11 @@ theorem instantiate'_cons (ha : a.looseBVarRange' = 0) :
     by_cases h2 : i = k
     · subst h2; simp [hl, instantiate'_eq_self (e := a) (k := i) (as := as) (by omega)]
     · have h3 : ¬i - 1 < k := by omega
-      simp only [h1, h2, if_false, instantiate', h3]
+      simp only [h1, h2, ite_false, instantiate', h3]
       have h4 : i - k = (i - 1 - k) + 1 := by omega
       by_cases h5 : i - 1 - k < as.length
-      · rw [dif_pos (by omega : i - k < as.length + 1), dif_pos h5]; simp [h4]
-      · rw [dif_neg (by omega : ¬i - k < as.length + 1), dif_neg h5]; congr 1; omega
+      · rw [dite_eq_left (by omega : i - k < as.length + 1), dite_eq_left h5]; simp [h4]
+      · rw [dite_eq_right (by omega : ¬i - k < as.length + 1), dite_eq_right h5]; congr 1; omega
 
 /-- Simultaneous substitution of closed terms is substituting them one at a time. -/
 theorem instantiate'_eq_instantiateList (h : ∀ a ∈ as, a.looseBVarRange' = 0) :
@@ -1060,7 +1060,7 @@ theorem abstract1_abstract' {e : Expr} {as : List FVarId} {k}
     abstract1 a (abstract' e as k) k = abstract' e (as ++ [a]) k := by
   induction e generalizing k with
     simp_all [abstract', abstract1, looseBVarRange', Nat.max_le]
-  | bvar i => simp [abstract1, abstract', show i < k by omega]
+  | bvar i => simp [show i < k by omega]
   | fvar v =>
     by_cases hv : v = a
     · subst hv
@@ -1071,7 +1071,7 @@ theorem abstract1_abstract' {e : Expr} {as : List FVarId} {k}
       rw [this]
       cases as.reverse.idxOf? v with
       | none => simp [abstract1, Ne.symm hv]
-      | some j => simp [abstract1]; rw [if_neg (by omega)]; omega
+      | some j => simp [abstract1]; rw [ite_eq_right (by omega)]; omega
 
 private theorem idxOf?_concat_self {v : FVarId} : ∀ {l : List FVarId}, v ∉ l → (l ++ [v]).idxOf? v = some l.length
   | [], _ => by simp [List.idxOf?_cons]
@@ -1095,7 +1095,7 @@ theorem abstract1_abstract'_cons {e : Expr} {as : List FVarId} {k}
     abstract1 a (abstract' e as k) (k + as.length) = abstract' e (a :: as) k := by
   induction e generalizing k with
     simp_all [abstract', abstract1, looseBVarRange', Nat.max_le]
-  | bvar i => simp [abstract1, abstract', show i < k + as.length by omega]
+  | bvar i => simp [show i < k + as.length by omega]
   | lam _ _ _ _ _ ih | forallE _ _ _ _ _ ih | letE _ _ _ _ _ _ _ ih =>
     rw [← ih (by omega), Nat.add_right_comm]
   | fvar v =>

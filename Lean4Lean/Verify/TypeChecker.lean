@@ -254,7 +254,7 @@ theorem checkType.WF [VEnv.Injective] {c : VContext} {s : VState} (h1 : e.FVarsI
 /-- `checkType` on a constant applied within its declared type's literal binders: each argument
 has the type of its binder, instantiated by the earlier arguments (`LitApp`). -/
 theorem checkType.WF_lit [VEnv.Injective] {c : VContext} {s : VState} (h1 : e.FVarsIn (· ∈ c.vlctx.fvars)) :
-    M.WF c s (checkType e) fun ty s' => (∃ e' ty', c.TrTyping e ty e' ty') ∧
+    M.WF c s (checkType e) fun ty _s' => (∃ e' ty', c.TrTyping e ty e' ty') ∧
       LitApp c.env (ArgTyped c.venv c.lparams c.vlctx) e ty := by
   show M.WF c s (readThe Context >>= fun ctx =>
     Inner.inferType e false (Methods.withFuel ctx.fuel.recDepth)) _
@@ -269,7 +269,7 @@ theorem checkType.WF_lit [VEnv.Injective] {c : VContext} {s : VState} (h1 : e.FV
 /-- What `LitApp` says in the type theory: a constant whose declared type translates to the
 telescope `L` over `R`, applied to arguments `Ds` for the binders of `L`, has each argument typed
 at its binder, at the levels and the earlier arguments. -/
-theorem LitApp.argTypes [VEnv.Injective] {c : VContext} {s : VState} (wf : s.WF c) {J : Name} {ls : List Level}
+theorem LitApp.argTypes [VEnv.Injective] {c : VContext} {s : VState} (_wf : s.WF c) {J : Name} {ls : List Level}
     {Ds : Array Expr} {ty : Expr} {ci : ConstantInfo} {ls' : List VLevel} {L : List VExpr}
     {R : VExpr} {Ds' : List VExpr}
     (H : LitApp c.env (ArgTyped c.venv c.lparams c.vlctx)
@@ -337,7 +337,7 @@ theorem LitApp.argTypes [VEnv.Injective] {c : VContext} {s : VState} (wf : s.WF 
       have hAi : (L.map (·.instL ls'))[i] = L[i].instL ls' := by simp
       refine ⟨?_, fun k hk a' A₀ ha' hA₀ => ?_⟩
       · have := Inner.ProjWalk.inst hb hBe har hx hxA ha
-        rwa [List.take_succ, show Ds.toList[i]? = some Ds[i] by simp [hiD], Option.toList_some,
+        rwa [List.take_add_one, show Ds.toList[i]? = some Ds[i] by simp [hiD], Option.toList_some,
           Expr.instForall_concat, hr]
       rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | rfl
       · exact hprev k hk a' A₀ ha' hA₀
@@ -350,7 +350,7 @@ theorem LitApp.argTypes [VEnv.Injective] {c : VContext} {s : VState} (wf : s.WF 
   have hk : k < Ds.size := hDl ▸ (List.getElem?_eq_some_iff.1 ha).1
   exact (walk Ds.size (Nat.le_refl _)).2 k hk a A ha hA
 
-theorem LitApp.mono {c : VContext} {s s' : VState} (le : s ≤ s')
+theorem LitApp.mono {c : VContext} {s s' : VState} (_le : s ≤ s')
     (H : LitApp c.env (ArgTyped c.venv c.lparams c.vlctx) e ty) :
     LitApp c.env (ArgTyped c.venv c.lparams c.vlctx) e ty :=
   H
@@ -359,7 +359,7 @@ theorem LitApp.mono {c : VContext} {s s' : VState} (le : s ≤ s')
 translates, and is a `LitApp` at the end. -/
 theorem checkType.forM_lit [VEnv.Injective] {c : VContext} {s : VState} (xs : List α) (f : α → Expr)
     (hfv : ∀ x ∈ xs, (f x).FVarsIn (· ∈ c.vlctx.fvars)) :
-    M.WF c s (xs.forM fun x => do _ ← checkType (f x)) fun _ s' => ∀ x ∈ xs,
+    M.WF c s (xs.forM fun x => do _ ← checkType (f x)) fun _ _s' => ∀ x ∈ xs,
       (∃ e', c.TrExprS (f x) e') ∧ ∃ ty,
         LitApp c.env (ArgTyped c.venv c.lparams c.vlctx) (f x) ty := by
   induction xs generalizing s with

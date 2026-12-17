@@ -174,10 +174,10 @@ theorem pushAll_consList {ρ : Valuation} {P : List TShape} {σs : List VExpr}
   have hl : P.length = σs.length := List.Forall₂.length_eq hP
   rw [pushAll_apply, VExpr.Subst.consList_apply]
   by_cases hi : i < σs.length
-  · rw [dif_pos (by omega), dif_pos hi, List.getElem_reverse, List.getElem_reverse]
+  · rw [dite_eq_left (by omega), dite_eq_left hi, List.getElem_reverse, List.getElem_reverse]
     exact hP.getElem?' (List.getElem?_eq_getElem _) (List.getElem?_eq_getElem _) |>.mono
       (by simp only [hl]; exact .rfl)
-  · rw [dif_neg (by omega)]; exact .bot
+  · rw [dite_eq_right (by omega)]; exact .bot
 
 /-- A telescope typed in `envX` is sound in the model of `env`, binder by binder. -/
 theorem IsTele.soundAt (hM : ModelEnv env) {envX : VEnv} (hX : SoundHyps envX env)
@@ -194,6 +194,7 @@ theorem IsTele.soundAt (hM : ModelEnv env) {envX : VEnv} (hX : SoundHyps envX en
       obtain ⟨v, H⟩ := IsTele.soundAt hM hX hXe hO h ⟨hΓ, _, hA⟩ i A hi
       exact ⟨v, by simpa using H⟩
 
+omit [ShapeEnv] in
 theorem _root_.Lean4Lean.VExpr.ClosedN.foralls_getElem :
     ∀ {As : List VExpr} {B : VExpr} {k : Nat}, (VExpr.foralls As B).ClosedN k →
       ∀ i (A : VExpr), As[i]? = some A → A.ClosedN (k + i)
@@ -214,7 +215,7 @@ theorem projSound_at (hM : ModelEnv env) {E₁ envT : VEnv} (hE₁ : E₁.WF) {d
     {Γ : List VExpr} {c : VConstructor} {k : Nat} {f : VField} {ls : List VLevel}
     {As I : List VExpr} {e : VExpr} {u : VLevel} {U : Nat}
     (hcs : T.ctors = [c]) (hf : c.fields[k]? = some f)
-    (hls : ∀ l ∈ ls, l.WF U) (hlen : ls.length = d.uvars) (hAs : As.length = d.params.length)
+    (hls : ∀ l ∈ ls, l.WF U) (_hlen : ls.length = d.uvars) (hAs : As.length = d.params.length)
     (hI : I.length = T.indices.length)
     (hS : StrongSound env U Γ (.appN (.const s ls) (As ++ I)) (.sort u))
     (he : StrongSound env U Γ e (.appN (.const s ls) (As ++ I))) :
@@ -276,7 +277,7 @@ theorem projSound_at (hM : ModelEnv env) {E₁ envT : VEnv} (hE₁ : E₁.WF) {d
     have hρLE : (pushAll .nil p).LE (pushAll .nil P) := fun i => by
       by_cases hi : i < As.length
       · exact hP3 i hi
-      · rw [pushAll_apply, pushAll_apply, dif_neg (by omega), dif_neg (by omega), hpl, hPl]
+      · rw [pushAll_apply, pushAll_apply, dite_eq_right (by omega), dite_eq_right (by omega), hpl, hPl]
         exact .rfl
     -- the fields, typed at interpretations of their declared domains over `P`
     have hccl : (c.type.instL ls).ClosedN := by
@@ -299,7 +300,7 @@ theorem projSound_at (hM : ModelEnv env) {E₁ envT : VEnv} (hE₁ : E₁.WF) {d
         (fun j hj => by
           rw [pushAll_apply, pushAll_apply]
           have : j < (p ++ (fs1.take i).map (·.T)).length := by simp [hpl, hAs, ← hPs]; omega
-          rw [dif_pos this, dif_pos this]) hb2
+          rw [dite_eq_left this, dite_eq_left this]) hb2
       refine ⟨b, hb1, h1.mono_l ?_⟩
       rw [pushAll_append, pushAll_append]
       exact pushAll_mono hρLE (List.forall₂_refl' fun _ => .rfl)
@@ -351,7 +352,7 @@ theorem TShape.ctor'_le_ctor' {c c' : Name} {l : List (WShape n)} {l' : List (WS
     refine ⟨rfl, ?_⟩
     rw [List.forall₂_map_left_iff, List.forall₂_map_right_iff] at hl
     exact List.Forall₂.imp (fun x y hxy =>
-      (TShape.LE.def (m := max n n') (by simp [WShape.T]; omega) (by simp [WShape.T]; omega)).2 hxy) hl
+      (TShape.LE.def (m := max n n') (by simp; omega) (by simp; omega)).2 hxy) hl
   · simp [WShape.ext_iff, WShape.ctor, WShape.bot, Shape.bot] at heq
 
 

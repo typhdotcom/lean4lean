@@ -169,7 +169,7 @@ theorem quotMkSpine_core (hM : ModelEnv env) (henvW : env.WF) (hΓ₀ : OnCtx Γ
   obtain ⟨I, as, rfl⟩ := WShape.HasType.ctor_inv hma
   simp only [LR, LRS, LRS.DefEq.ctor_indTy]
   unfold LRS.IndVal
-  rw [if_neg (fun hs => absurd hs.1 (by rw [quotMk_not_struct hM hdf]; decide))]
+  rw [ite_eq_right (fun hs => absurd hs.1 (by rw [quotMk_not_struct hM hdf]; decide))]
   refine .inl ?_
   obtain ⟨hI, n1, rA, rR, cty, hrA, hrR, hcty, hle'⟩ := quotTy_inv hM hdf hmk ha
   subst hI
@@ -226,8 +226,8 @@ theorem quotMkSpine_core (hM : ModelEnv env) (henvW : env.WF) (hΓ₀ : OnCtx Γ
     have hT0 : LE_Interp env (pushAll (fun i => ρ (i + 3)) [rA.T, rR.T]) cty.T
         (.forallE (.bvar 1) (quotMkCod [u])) := by
       refine LE_Interp.closed hM.closed hcl (fun i hi => ?_) hcty
-      rw [pushAll_apply, pushAll_apply (fun i => ρ (i + 3)), dif_pos (by simpa using hi),
-        dif_pos (by simpa using hi)]
+      rw [pushAll_apply, pushAll_apply (fun i => ρ (i + 3)), dite_eq_left (by simpa using hi),
+        dite_eq_left (by simpa using hi)]
     refine ctorFields_rel hM hΓ₀ (Ps := [.sort u, .forallE (.bvar 0) (.forallE (.bvar 1)
       (.sort .zero))]) (Ds := [.bvar 1]) (cod := quotMkCod [u]) (pp := [rA.T, rR.T]) W
       (fun j D h => ?_) hfl rfl (fun q hq => ?_) (fun j hj => ?_) (hT0.mono hle') hfit

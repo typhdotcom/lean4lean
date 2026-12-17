@@ -595,7 +595,7 @@ theorem nm_getD_insert {m : NM} {k a d v : Name} :
   rw [Std.TreeMap.getD_insert]
   by_cases h : k = a
   · subst h; simp
-  · rw [if_neg, if_neg h]; rw [Std.LawfulBEqCmp.compare_eq_iff_beq]; simpa using h
+  · rw [ite_eq_right, ite_eq_right h]; rw [Std.LawfulBEqCmp.compare_eq_iff_beq]; simpa using h
 
 theorem auxRecFold_fst (main : Name) : ∀ (L : List Name) (arr : Array Name) (m : NM)
     (i : Nat), (L.foldl (auxRecStep main) (arr, m, i)).1.toList = arr.toList ++ L.map mkRecName
@@ -611,7 +611,7 @@ theorem auxRecFold_getD_not (main : Name) {n d : Name} : ∀ (L : List Name) (ar
   | k :: L, arr, m, i, h => by
     simp only [List.map_cons, List.mem_cons, not_or] at h
     show (L.foldl (auxRecStep main) (_, m.insert (mkRecName k) _, _)).2.1.getD n d = _
-    rw [auxRecFold_getD_not main L _ _ _ h.2, nm_getD_insert, if_neg (Ne.symm h.1)]
+    rw [auxRecFold_getD_not main L _ _ _ h.2, nm_getD_insert, ite_eq_right (Ne.symm h.1)]
 
 theorem auxRecFold_getD (main : Name) {d : Name} : ∀ (L : List Name) (arr : Array Name)
     (m : NM) (i : Nat), (L.map mkRecName).Nodup → ∀ j n, (L.map mkRecName)[j]? = some n →
@@ -623,7 +623,7 @@ theorem auxRecFold_getD (main : Name) {d : Name} : ∀ (L : List Name) (arr : Ar
     cases j with
     | zero =>
       cases h
-      rw [auxRecFold_getD_not main L _ _ _ hnd.1, nm_getD_insert, if_pos rfl]; rfl
+      rw [auxRecFold_getD_not main L _ _ _ hnd.1, nm_getD_insert, ite_eq_left rfl]; rfl
     | succ j =>
       rw [auxRecFold_getD main L _ _ _ hnd.2 j n (by simpa using h)]
       congr 1; omega
@@ -643,7 +643,7 @@ theorem mkAuxRecNameMap_spec {env' : Environment} {T : InductiveType} {Ts : List
       (s.1.toList, s.2.1) := by
     unfold mkAuxRecNameMap
     simp only [hf, Id.run]
-    rw [if_pos hlen]
+    rw [ite_eq_left hlen]
     simp only [List.forIn_pure_yield_eq_foldl, bind_pure_comp, map_pure]
     rfl
   rw [e]; dsimp only
@@ -732,7 +732,7 @@ theorem checkRestored.WF [VEnv.Injective] {env : Environment} {safety : Definiti
     (h : checkRestored env safety levelParams fuel e isType = .ok ()) :
     ∃ e' T, TrExprS venv levelParams [] e e' ∧ venv.HasType levelParams.length [] e' T ∧
       (isType → venv.IsType levelParams.length [] e') := by
-  rw [checkRestored, if_pos hlet] at h
+  rw [checkRestored, ite_eq_left hlet] at h
   refine TypeChecker.M.WF.run1 (lparams := levelParams) (fuel := fuel) wf
     (Q := fun _ => ∃ e' T, TrExprS venv levelParams [] e e' ∧
       venv.HasType levelParams.length [] e' T ∧ (isType → venv.IsType levelParams.length [] e'))

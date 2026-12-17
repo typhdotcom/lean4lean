@@ -60,7 +60,7 @@ theorem VAuxHead.inst_bvars_skips' {h : VAuxHead} (hcl : ∀ a ∈ h.args, a.Clo
   obtain ⟨a, ha, rfl⟩ := hx
   have hcl' := (hcl a ha).instL (ls := ls)
   rw [hcl'.subst_congr (σ' := .ofLift (.consN (.skipN .refl k) 0)) fun i hi => by
-    simp only [Subst.consList_bvars, if_pos hi]
+    simp only [Subst.consList_bvars, ite_eq_left hi]
     simp [Subst.ofLift, Lift.liftVar_skipN, Nat.add_comm]]
   rw [← liftN_eq_subst]
   exact skips'_liftN_between (Nat.zero_le _) (by omega)
@@ -81,7 +81,7 @@ theorem AuxAt.restore_skips' (hcl : ∀ c h, R c = some h → ∀ a ∈ h.args, 
       | none => exact .rfl
       | some h =>
         simp only [AuxAt, hc] at hA
-        simp only [Option.bind_some, List.length_nil, hA.1, if_true, Option.getD_some]
+        simp only [Option.bind_some, List.length_nil, hA.1, ite_true, Option.getD_some]
         have := VAuxHead.inst_bvars_skips' (hcl c h hc) ls (k := k) hj
         rw [show bvars h.n k = [] by simp [bvars, hA.1]] at this
         exact ⟨fun _ => trivial, fun _ => this⟩

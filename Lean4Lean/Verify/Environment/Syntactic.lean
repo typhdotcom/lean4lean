@@ -67,7 +67,7 @@ theorem whnf_const_axiom {n : Name} {us : List Level} {ax : AxiomVal}
     rw [show (readThe TypeChecker.Context : RecM _) (Methods.withFuel fuel) ctx s =
       .ok (ctx, s) from rfl] at hr'
     simp only [hs, Std.HashMap.getElem?_empty, TypeChecker.State.cached?] at hr'
-    simp only [ReaderT.bind, StateT.bind, Except.bind] at hr'
+    simp only [ReaderT.bind] at hr'
     rw [M.bind_ok (show (readThe TypeChecker.Context : RecM _) (Methods.withFuel fuel) ctx s =
       .ok (ctx, s) from rfl)] at hr'
     generalize (if ctx.eagerReduce = true then ctx.fuel.whnfEager else ctx.fuel.whnf) = wf at hr'

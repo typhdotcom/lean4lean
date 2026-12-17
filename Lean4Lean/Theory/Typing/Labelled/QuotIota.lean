@@ -307,7 +307,7 @@ theorem qmkVal_of_bot {x : TShape} (h : x.2 = .bot) : qmkVal x = TShape.bot := b
 
 /-- The stage the rule's left side reduces at, against the stage itself. -/
 theorem liftStage_self {Δ : List VExpr} (hΔ : ⊢ Δ) {σ : Subst} {ls : List VLevel} {u v : VLevel}
-    (hq : QuotSpec) (hls : ls = [u, v]) (hl : ∀ l ∈ ls, l.WF LModel.U)
+    (_hq : QuotSpec) (_hls : ls = [u, v]) (_hl : ∀ l ∈ ls, l.WF LModel.U)
     (W : SubstEq Δ σ σ (quotCtx ls).reverse) {a : VExpr} (ha : Δ ⊢ a ≡ σ 0 : σ 5) :
     SubstEq Δ (liftStage ((liftArgs u).map (·.subst σ)) a) σ (quotCtx ls).reverse := by
   have hW := W
@@ -700,7 +700,7 @@ theorem TShape.HasType.type_of_sortAt {Δ Γ : List VExpr} (hΔ : ⊢ Δ) {u : V
   (h.mono_r hΔ _ ha.le_sort (.sort rfl)).cumul rfl (Bool.le_true _)
 
 theorem qmkVal_lift {k j : Nat} {ls : List VLevel} {as : List VExpr} {y : Shape k}
-    (h : k + 1 ≤ j + 1) :
+    (_h : k + 1 ≤ j + 1) :
     qmkVal ((Shape.T (n := k+1) (.qmk ls as y)).lift (j + 1)) = (y.lift j).T := rfl
 
 /-- **Below `f a` is `Quot.lift` applied to the rule's arguments.** -/

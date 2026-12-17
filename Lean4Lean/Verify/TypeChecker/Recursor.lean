@@ -113,7 +113,7 @@ theorem quotReduceRec.WF [VEnv.Injective] {c : VContext} {s : VState} (he : c.Tr
         fun j a b h1 h2 => ?_
       rw [List.getElem?_take] at h1 h2
       split at h1 <;> [skip; cases h1]
-      rw [if_pos ‹_›] at h2
+      rw [ite_eq_left ‹_›] at h2
       obtain ⟨b', hb1, hb2⟩ := List.Forall₂.getElem?_l hargs h1
       cases hb1.symm.trans h2; exact hb2
     have he1 : c.TrExprS (((Expr.const fn ls).mkAppList (e.getAppArgsList.take (mkPos + 1))).mkAppList
@@ -207,7 +207,7 @@ theorem toCtorWhenK.WF [VEnv.Injective] {c : VContext} {s : VState} {rval : Recu
         fun j a b h1 h2 => ?_
       rw [List.getElem?_take] at h1 h2
       split at h1 <;> [skip; cases h1]
-      rw [if_pos ‹_›] at h2
+      rw [ite_eq_left ‹_›] at h2
       obtain ⟨b', hb1, hb2⟩ := List.Forall₂.getElem?_l hargsA h1
       cases hb1.symm.trans h2; exact hb2
   have hfv : c.FVarsBelow e ((Expr.const c0.name lsA).mkAppList

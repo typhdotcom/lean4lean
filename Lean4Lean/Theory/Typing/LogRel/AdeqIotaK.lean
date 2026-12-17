@@ -372,7 +372,7 @@ theorem iotaRule_adeq_K (henvW : env.WF) (hM : ModelEnv env) {E E₂ : VEnv} (hE
     obtain ⟨-, hkl, KK⟩ := KW W0
     have eF : kRepl env U Γ₀ d Tj c (d.recLevels.map (·.inst ls)) σ =
         (σ.drop c.fields.length).consList (kFieldsOf env U Γ₀ Tj c (d.recLevels.map (·.inst ls))
-          (iotaPs d c σ) (iotaIdx d (d.recLevels.map (·.inst ls)) c σ)) := if_pos hkl
+          (iotaPs d c σ) (iotaIdx d (d.recLevels.map (·.inst ls)) c σ)) := ite_eq_left hkl
     have e1 : iotaPs d c (kRepl env U Γ₀ d Tj c (d.recLevels.map (·.inst ls)) σ) = iotaPs d c σ := by
       rw [eF]; exact iota_params_consList _ _ _ σ hkl
     have e2 : iotaMs d c (kRepl env U Γ₀ d Tj c (d.recLevels.map (·.inst ls)) σ) = iotaMs d c σ := by
@@ -391,7 +391,7 @@ theorem iotaRule_adeq_K (henvW : env.WF) (hM : ModelEnv env) {E E₂ : VEnv} (hE
     obtain ⟨KO, hkl, KK⟩ := KW W0
     have eF : kRepl env U Γ₀ d Tj c (d.recLevels.map (·.inst ls)) σ =
         (σ.drop c.fields.length).consList (kFieldsOf env U Γ₀ Tj c (d.recLevels.map (·.inst ls))
-          (iotaPs d c σ) (iotaIdx d (d.recLevels.map (·.inst ls)) c σ)) := if_pos hkl
+          (iotaPs d c σ) (iotaIdx d (d.recLevels.map (·.inst ls)) c σ)) := ite_eq_left hkl
     have hGl : ((d.iotaBinders (d.recLevels.map (·.inst ls)) (d.motiveLevel.inst ls) c).drop
         (d.params.length + d.allTypes.length + d.allCtors.length)).length = c.fields.length := by
       simp [length_iotaBinders]

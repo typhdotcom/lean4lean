@@ -10,7 +10,7 @@ theorem ConstantInfo.defnInfo_safety (v : DefinitionVal) :
   simp [ConstantInfo.safety, ConstantInfo.isUnsafe, ConstantInfo.isPartial]
   cases v.safety <;> rfl
 
-theorem checkName.WF (mapWF : env.constants.WF) (name : Name) (allowPrimitive : Bool) :
+theorem checkName.WF (_mapWF : env.constants.WF) (name : Name) (allowPrimitive : Bool) :
     (Environment.checkName env name allowPrimitive).WF fun _ =>
       env.find? name = none ∧ (Environment.primitives.contains name → allowPrimitive) := by
   intro _ h

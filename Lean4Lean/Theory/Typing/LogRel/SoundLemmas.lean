@@ -56,7 +56,7 @@ theorem SoundEq.forallE_inv (hM : ModelEnv env) (H : SoundEq env Γ (.forallE A 
           Valuation.LE.push.2 ⟨.rfl, (TShape.lift_eqv hk.1.1).1⟩
       · intro x'; simp [WShapeFun.single_app]
         split <;> [rename_i h; exact ⟨_, WShape.bot_le, .bot' b4'.isType, WShape.bot_le⟩]
-        refine ⟨_, h, b4', if_pos ?_ ▸ .rfl⟩; exact .rfl
+        refine ⟨_, h, b4', ite_eq_left ?_ ▸ .rfl⟩; exact .rfl
       · intro x' h1; simp [WShapeFun.single_app]; split <;> [rename_i h2; exact .bot]
         refine h.mono (TShape.lift_eqv hk.1.2).1 |>.mono_l <| Valuation.LE.push.2 ⟨.rfl, ?_⟩
         exact (TShape.LE.lift_l hk.1.1).2 h2
@@ -83,11 +83,11 @@ theorem pushAll_apply (ρ : Valuation) :
     rw [pushAll_apply _ xs i]
     simp only [List.reverse_cons, List.length_cons]
     by_cases h1 : i < xs.length
-    · rw [dif_pos h1, dif_pos (by omega), List.getElem_append_left]
-    · rw [dif_neg h1]
+    · rw [dite_eq_left h1, dite_eq_left (by omega), List.getElem_append_left]
+    · rw [dite_eq_right h1]
       by_cases h2 : i = xs.length
-      · subst h2; rw [dif_pos (by omega)]; simp [Valuation.push]
-      · rw [dif_neg (by omega)]
+      · subst h2; rw [dite_eq_left (by omega)]; simp [Valuation.push]
+      · rw [dite_eq_right (by omega)]
         obtain ⟨k, hk⟩ : ∃ k, i - xs.length = k + 1 := ⟨i - xs.length - 1, by omega⟩
         rw [hk]; show ρ k = _; congr 1; omega
 
@@ -171,15 +171,15 @@ theorem fits_ofSubst (hM : ModelEnv env) (W : Valuation.Fits env Γ₀ Γ ρ) :
         (fun i hi => by simp [hi]) htA
       refine this.mono_l fun v => ?_
       by_cases hv : v < n
-      · simp only [hv, if_true]
-        rw [pushAll_apply, dif_pos (by omega), List.getElem_reverse]
+      · simp only [hv, ite_true]
+        rw [pushAll_apply, dite_eq_left (by omega), List.getElem_reverse]
         have hzv : zs[n - 1 - v]? = some (zs[n - 1 - v]'(by simp [zs, hyl]; omega)) :=
           List.getElem?_eq_getElem _
         obtain ⟨-, -, -, h4⟩ := hz hzv
         refine (show n - 1 - (n - 1 - v) = v by omega) ▸ h4 |>.trans ?_
         exact hP1.getElem?' hzv (List.getElem?_eq_getElem _) |>.trans (by
           simp only [hPl]; exact .rfl)
-      · simp only [hv, if_false]; exact TShape.bot_le'
+      · simp only [hv, ite_false]; exact TShape.bot_le'
     refine ⟨P ++ [y'], ?_, List.forall₂_append' hP2 (.cons hy' .nil), ?_⟩
     · refine List.forall₂_append' ?_ (.cons hle .nil)
       refine List.forall₂_of_getElem? (by rw [hyl, hPl]) fun j a b ha hb => ?_
@@ -223,7 +223,7 @@ theorem TeleSubst.exists_fits (hM : ModelEnv env) (H : TeleSubst env Γ Δ σs)
     fits_ofSubst hM W σs.length Δ σs ys H.len rfl H.tele H.typed hys
   refine ⟨P, hP2, hP3, fun i hi => ?_⟩
   have hPl : P.length = σs.length := List.Forall₂.length_eq hP2
-  rw [pushAll_apply, dif_pos (by omega), List.getElem_reverse]
+  rw [pushAll_apply, dite_eq_left (by omega), List.getElem_reverse]
   have hyi : ys[σs.length - 1 - i]? = some (ρ' i) := by
     simp [ys, show σs.length - 1 - i < σs.length by omega,
       show σs.length - 1 - (σs.length - 1 - i) = i by omega]
@@ -241,8 +241,8 @@ theorem TeleSubst.interp (hM : ModelEnv env) (H : TeleSubst env Γ Δ σs)
     (ρ' := fun v => if v < σs.length then ρ' v else Valuation.nil v) (fun i hi => by simp [hi]) h1
   refine this.mono_l fun v => ?_
   by_cases hv : v < σs.length
-  · simp only [hv, if_true]; exact hP3 v hv
-  · simp only [hv, if_false]; exact TShape.bot_le'
+  · simp only [hv, ite_true]; exact hP3 v hv
+  · simp only [hv, ite_false]; exact TShape.bot_le'
 
 theorem TeleSubst.interp_subst (hM : ModelEnv env)
     (hP : List.Forall₂ (fun y x => LE_Interp env ρ y x) P σs)
@@ -252,10 +252,10 @@ theorem TeleSubst.interp_subst (hM : ModelEnv env)
   have hl : P.length = σs.length := List.Forall₂.length_eq hP
   rw [pushAll_apply, VExpr.Subst.consList_apply]
   by_cases hi : i < σs.length
-  · rw [dif_pos (by omega), dif_pos hi, List.getElem_reverse, List.getElem_reverse]
+  · rw [dite_eq_left (by omega), dite_eq_left hi, List.getElem_reverse, List.getElem_reverse]
     exact hP.getElem?' (List.getElem?_eq_getElem _) (List.getElem?_eq_getElem _) |>.mono
       (by simp only [hl]; exact .rfl)
-  · rw [dif_neg (by omega)]; exact .bot
+  · rw [dite_eq_right (by omega)]; exact .bot
 
 /-- Terms the model cannot tell apart over a closed telescope, instantiated by terms typed along
 it. -/

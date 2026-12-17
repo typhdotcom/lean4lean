@@ -258,7 +258,7 @@ theorem RestoreSpec.restoreFn_eq_kRepl (S : RestoreSpec r env' lparams auxRec Us
   rw [restoreFn_mkAppList_const (S.ren_aux c hc)]
   unfold Result.auxFn
   rw [constSpine?_mkAppList_const]
-  simp only [Option.bind_some, List.size_toArray, hxs, hnp, ← S.aux c, hc, and_self, if_true]
+  simp only [Option.bind_some, List.size_toArray, hxs, hnp, ← S.aux c, hc, and_self, ite_true]
 
 /-- The replacement of an auxiliary constant at the parameters, `k` binders below them: the
 occurrence's head, or its constructor's, at the occurrence's arguments over the parameters. -/
@@ -287,7 +287,7 @@ theorem RestoreSpec.restoreFn_bvs (S : RestoreSpec r env' lparams auxRec Us CL R
     rw [constSpine?_mkAppList_const]
     have hcont : r.aux2nested.contains c = true := tm_contains_of_get? (m := r.aux2nested) hf
     simp only [Option.bind_some, List.size_toArray, bvs_length, hnp, hcont, Bool.true_or,
-      and_self, if_true, Result.kRepl, hf, hlvl]
+      and_self, ite_true, Result.kRepl, hf, hlvl]
     rw [instantiateBVars _ _ _ (hD ▸ hN), hD]
   | none =>
     have hc0 := aux2nested_find?_none hf
@@ -302,7 +302,7 @@ theorem RestoreSpec.restoreFn_bvs (S : RestoreSpec r env' lparams auxRec Us CL R
     unfold Result.auxFn
     rw [constSpine?_mkAppList_const]
     simp only [Option.bind_some, List.size_toArray, bvs_length, hnp, hc0, Bool.false_or, hg,
-      Option.isSome_some, and_self, if_true, Result.kRepl, hf, hlvl]
+      Option.isSome_some, and_self, ite_true, Result.kRepl, hf, hlvl]
     simp only [Option.bind_eq_bind, Option.bind_some]
     have hcl : (Expr.const J Ls).liftLooseBVars' 0 k = .const J Ls := by
       simp [Expr.liftLooseBVars']
@@ -332,7 +332,7 @@ theorem RestoreSpec.placedFn (S : RestoreSpec r env' lparams auxRec Us CL R ren)
     rw [constSpine?_mkAppList_const]
     have haux := S.aux c
     simp only [Option.bind_some, List.size_toArray, hnp, ← haux]
-    rw [if_neg (fun h => hn ⟨h.2, h.1⟩)]
+    rw [ite_eq_right (fun h => hn ⟨h.2, h.1⟩)]
   · refine restoreFn_of_spine_none (fun c ls e => ?_) ?_
     · subst e; cases ht
     · rw [constSpine?_eq_spineNM, ht]; rfl
@@ -433,7 +433,7 @@ theorem nested_occs_tr [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : 
     rw [List.idxOf?_eq_some_iff]
     refine ⟨by simp; omega, by rw [List.getElem_reverse]; congr 1; omega, fun j hj e => ?_⟩
     rw [List.getElem_reverse] at e
-    have := (List.getElem_inj hxnd).1 e
+    have := (List.Nodup.getElem_inj hxnd).1 e
     omega
   intro p hp
   obtain ⟨K, n⟩ := p

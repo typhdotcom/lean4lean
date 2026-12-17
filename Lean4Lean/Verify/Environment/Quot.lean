@@ -202,13 +202,13 @@ theorem addQuot_eq {env : Environment} (h : env.quotInit = false) :
   simp only [bind, ReaderT.bind, pure, ReaderT.pure, Except.pure, Except.bind]
   simp (config := {decide := true, maxDischargeDepth := 30}) only [mkForall1, mkForall2,
     mkForall3, mkForall4, find?_self, find?_ne, wf_mk, wf₀, find?₀, g1, g2, g3, g4, g5, g6, ne_eq,
-    not_false_eq_true, and_true, List.not_mem_nil, or_false, List.nodup_nil, exists_eq',
-    forall_eq_or_imp, forall_eq, FVarId.mk.injEq, List.mem_cons, List.nodup_cons,
-    Option.some.injEq, LocalContext.mkBindingList1, List.foldr, Expr.abstract1, Expr.abstractList,
+    not_false_eq_true, 
+    FVarId.mk.injEq, 
+    LocalContext.mkBindingList1, 
     LocalContext.mkBindingList, LocalContext.mkBindingList.core, LocalContext.mkBindingList.go,
     Expr.abstract', List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
-    List.idxOf?_cons, List.idxOf?_nil, beq_iff_eq,
-    if_false, if_true, Expr.arrow, Expr.prop, mkApp2, mkApp3]
+    List.idxOf?_cons, List.idxOf?_nil, 
+    ite_false, ite_true, Expr.arrow, Expr.prop, mkApp2, mkApp3]
   rfl
 
 theorem checkEqType.WF {env : Environment} :
@@ -240,11 +240,11 @@ theorem checkEqType.WF {env : Environment} :
     · simp [liftM, monadLift, MonadLift.monadLift, throw, throwThe, MonadExceptOf.throw] at hEq
     rename_i hne
     simp (config := {decide := true, maxDischargeDepth := 30}) only [mkForall1, find?_self,
-      wf₀, find?₀, g1, List.not_mem_nil, or_false, exists_eq', forall_eq,
-      List.mem_cons, Option.some.injEq, LocalContext.mkBindingList1, Expr.abstract1,
-      Expr.abstractList, LocalContext.mkBindingList, LocalContext.mkBindingList.core,
+      wf₀, find?₀, g1, 
+      LocalContext.mkBindingList1, 
+      LocalContext.mkBindingList, LocalContext.mkBindingList.core,
       LocalContext.mkBindingList.go, Expr.abstract', List.reverse_cons, List.reverse_nil,
-      List.nil_append, List.cons_append, List.idxOf?_cons, List.idxOf?_nil, beq_iff_eq, if_false, if_true, Expr.arrow, Expr.prop, bne,
+      List.nil_append, List.idxOf?_cons, List.idxOf?_nil, ite_false, ite_true, Expr.arrow, Expr.prop, bne,
       Bool.not_eq_true'] at hne
     rw [← Expr.eqv_eq]
     exact Bool.of_not_eq_false hne
@@ -381,7 +381,7 @@ theorem quotConsts_wf {C : ConstMap} (mapWF : C.WF) (hC : ∀ n ∈ quotNames, C
     rw [w2.find?_insert, w1.find?_insert, mapWF.find?_insert]; simpa using c4), fun n hn => ?_⟩
   simp only [not_or] at hn
   simp only [quotConsts, w3.find?_insert, w2.find?_insert, w1.find?_insert, mapWF.find?_insert,
-    beq_iff_eq, Ne.symm hn.1, Ne.symm hn.2.1, Ne.symm hn.2.2.1, Ne.symm hn.2.2.2, if_false]
+    beq_iff_eq, Ne.symm hn.1, Ne.symm hn.2.1, Ne.symm hn.2.2.1, Ne.symm hn.2.2.2, ite_false]
 
 theorem quotNames_nonprim : ∀ n ∈ quotNames, Environment.primitives.contains n = false := by
   simp +decide [quotNames, Environment.primitives, NameSet.ofList, NameSet.contains]

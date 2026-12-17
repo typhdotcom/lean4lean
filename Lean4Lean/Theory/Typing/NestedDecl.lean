@@ -360,7 +360,7 @@ theorem RestoreSpec.recName_own {j : Nat} (hj : j < n) :
     (d.restoreNested R ren n ns cname).recName j = d.recName j := by
   have hl := H.len
   have hlt : j < (d.types.zipIdx.take n).length := by simp; omega
-  simp only [recName, restoreNested, List.length_map, hlt, dif_pos, show j < d.types.length by omega]
+  simp only [recName, restoreNested, List.length_map, hlt, dite_eq_left, show j < d.types.length by omega]
   simp [VInductiveType.restore, List.getElem_take, List.getElem_zipIdx]
 
 theorem RestoreSpec.restore_recConst (recLs : List VLevel) {j : Nat} (hj : j < d.types.length) :
@@ -459,7 +459,7 @@ theorem AuxAt.app' {k : Nat} {f a : VExpr} (hf : f.AuxAt R ls₀ k) (ha : a.AuxA
   · rename_i c ls xs hs
     split
     · rename_i h hR
-      rw [if_neg]
+      rw [ite_eq_right]
       · exact ⟨hf, ha⟩
       · intro hl
         simp only [VExpr.constSpine?, Option.map_eq_some_iff] at hs

@@ -234,7 +234,7 @@ theorem piCount_foralls : ∀ (Xs : List VExpr) (Y : VExpr),
 omit [ShapeEnv] [AxInterp] in
 theorem piCount_appN_app : ∀ (as : List VExpr) (f a : VExpr), piCount ((VExpr.app f a).appN as) = 0
   | [], _, _ => rfl
-  | b :: as, f, a => piCount_appN_app as _ b
+  | b :: as, _f, _a => piCount_appN_app as _ b
 
 omit [ShapeEnv] [AxInterp] in
 theorem piCount_appN_const (as : List VExpr) (c : Name) (ls : List VLevel) :
@@ -409,8 +409,8 @@ theorem ctorFields_rel (hM : ModelEnv env) (hΓ₀ : OnCtx Γ₀ (env.IsType U))
           rwa [show j - 1 - l + (Ds.length - j) = Ds.length - 1 - l by omega]
         have key := pushAll_le_of (σ := ρd) (N := Ps.length) (m := j) hppl
           (by simp only [List.length_map, List.length_take]; omega) h1 h2 i hi
-        rw [pushAll_apply, dif_pos (by simp; omega)] at key ⊢; exact key
-      · rw [pushAll_apply, dif_neg (by simp; omega)]
+        rw [pushAll_apply, dite_eq_left (by simp; omega)] at key ⊢; exact key
+      · rw [pushAll_apply, dite_eq_right (by simp; omega)]
         simp only [ρd, ρΓ, List.length_append, List.length_map, List.length_take, hppl]
         rw [show i - (Ps.length + min j fs.length) + (Ps.length + Ds.length) =
           i + (Ds.length - j) by omega]
@@ -433,7 +433,7 @@ theorem ctorFields_rel (hM : ModelEnv env) (hΓ₀ : OnCtx Γ₀ (env.IsType U))
       rw [pushAll_concat]
   exact FieldsRel.of_interp hM P H Hpi (fs := fs) (ρ := pushAll ρΓ pp)
     ⟨0, Nat.zero_le _, rfl, rfl, rfl, rfl, by simp only [List.take_zero, List.append_nil]; rfl,
-      by simp⟩ hT hfit (by simp [hmsl, hfl]) (by simp [hmsl', hfl])
+      by simp⟩ hT hfit (by simp [hfl]) (by simp [hfl])
 
 /-- What a structure constructor's case needs of its declaration, at its type's levels `ls`, for
 the parameter binders `Ps` and field binders `Ds` of its type there: its declared domains `Ds₀`,

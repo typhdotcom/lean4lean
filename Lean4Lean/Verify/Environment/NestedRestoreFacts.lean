@@ -74,7 +74,7 @@ theorem NamesApart.type_index (H : d.NamesApart) {i j : Nat} {T T' : VInductiveT
   have hj' := List.getElem?_eq_some_iff.1 hj
   have : (d.types.map (·.name))[i]? = (d.types.map (·.name))[j]? := by
     simp [List.getElem?_map, hi, hj, e]
-  exact (List.getElem?_inj (by simpa using hi'.1) H.types).1 this
+  exact (List.Nodup.getElem?_inj (by simpa using hi'.1) H.types).1 this
 
 theorem NamesApart.ctor_index (H : d.NamesApart) {i j : Nat} {T T' : VInductiveType}
     {c c' : VConstructor} (hi : d.types[i]? = some T) (hj : d.types[j]? = some T')
@@ -108,10 +108,10 @@ theorem auxTable_type (H : d.NamesApart) {k T o} (hT : d.types[n + k]? = some T)
   have hA : d.AuxAt' n ns T.name k T o := ⟨hT, ho, .inl rfl⟩
   have h : ∃ o k T', d.AuxAt' n ns T.name k T' o := ⟨o, k, T, hA⟩
   unfold auxTable
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   obtain ⟨k', T', hA'⟩ := h.choose_spec
   obtain ⟨-, -, rfl⟩ := H.auxAt_unique hA hA'
-  rw [if_pos ⟨k, T, hT, rfl⟩]
+  rw [ite_eq_left ⟨k, T, hT, rfl⟩]
 
 theorem auxTable_ctor (H : d.NamesApart) {k T o c} (hT : d.types[n + k]? = some T)
     (ho : ns[k]? = some o) (hc : c ∈ T.ctors) :
@@ -119,10 +119,10 @@ theorem auxTable_ctor (H : d.NamesApart) {k T o c} (hT : d.types[n + k]? = some 
   have hA : d.AuxAt' n ns c.name k T o := ⟨hT, ho, .inr ⟨c, hc, rfl⟩⟩
   have h : ∃ o k T', d.AuxAt' n ns c.name k T' o := ⟨o, k, T, hA⟩
   unfold auxTable
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   obtain ⟨k', T', hA'⟩ := h.choose_spec
   obtain ⟨-, -, rfl⟩ := H.auxAt_unique hA hA'
-  rw [if_neg]
+  rw [ite_eq_right]
   rintro ⟨k₁, T₁, hT₁, e⟩
   exact H.apart T₁ (List.mem_of_getElem? hT₁) T (List.mem_of_getElem? hT) c hc e.symm
 
@@ -138,7 +138,7 @@ theorem auxTable_some {c h} (hc : d.auxTable n ns cname c = some h) :
 theorem auxTable_none {c} (hc : ∀ k T o, ¬d.AuxAt' n ns c k T o) :
     d.auxTable n ns cname c = none := by
   unfold auxTable
-  rw [dif_neg]; rintro ⟨o, k, T, h⟩; exact hc k T o h
+  rw [dite_eq_right]; rintro ⟨o, k, T, h⟩; exact hc k T o h
 
 theorem recConsts_names (hflat : d.aux = []) :
     d.recConsts.map (·.1) = (List.range d.types.length).map d.recName := by
@@ -167,7 +167,7 @@ theorem namesApart_of_nodup (hflat : d.aux = [])
   · obtain ⟨j', hj'⟩ := List.mem_iff_getElem?.1 hT''
     exact hTC _ (List.mem_map.2 ⟨T, hT', rfl⟩) _
       (List.mem_map.2 ⟨(j', c), mem_ctors_iff.2 ⟨T', hj', hc⟩, rfl⟩) e.symm
-  · have := (List.getElem?_inj (l := (List.range d.types.length).map d.recName)
+  · have := (List.Nodup.getElem?_inj (xs := (List.range d.types.length).map d.recName)
       (i := i) (j := j) (by simpa using hi) hR).1 (by simp [hi, hj, e])
     exact this
   · exact hTCR _ (List.mem_append_left _ h) _ (hrmem hj) rfl
@@ -182,7 +182,7 @@ theorem restoreNested_types_length {R ren} (hn : n ≤ d.types.length) :
 theorem restoreNested_types_getElem? {R ren} {j : Nat} (hj : j < n) :
     (d.restoreNested R ren n ns cname).types[j]? =
       d.types[j]?.map (·.restore R ren cname none) := by
-  simp only [restoreNested, List.getElem?_map, List.getElem?_take, if_pos hj, List.getElem?_zipIdx]
+  simp only [restoreNested, List.getElem?_map, List.getElem?_take, ite_eq_left hj, List.getElem?_zipIdx]
   cases d.types[j]? <;> simp [nestedAt, hj]
 
 /-- The restored block names its auxiliary recursors as the kernel does: after its own first. -/
@@ -193,7 +193,7 @@ theorem restoreNested_recName {R ren} (hn : 0 < n) (hle : n ≤ d.types.length) 
         (j - n + 1) := by
   have hl := restoreNested_types_length (R := R) (ren := ren) (ns := ns) (cname := cname) hle
   unfold recName
-  rw [dif_neg (by omega), hl, List.getOpt_eq_getElem?, restoreNested_types_getElem? hn]
+  rw [dite_eq_right (by omega), hl, List.getOpt_eq_getElem?, restoreNested_types_getElem? hn]
   have happ : ∀ (nm : Name) (idx : Nat), appendIndexAfter' nm idx = nm.appendIndexAfter idx := by
     intro nm idx
     exact congrArg nm.modifyBase (funext fun x => by cases x <;> rfl)
@@ -756,7 +756,7 @@ theorem foldl_typeNames_contains (ts : List InductiveType) : ∀ T ∈ ts,
       t.ctors.foldl (·.insert ·.name) (s.insert t.name)).contains c.name :=
   fun T hT => ⟨ns_foldl_types_contains_mem (s := ({} : NS)) ts
       ⟨T, hT, .inl rfl⟩,
-    fun c hc => ns_foldl_types_contains_mem (s := ({} : NS)) ts
+    fun _c hc => ns_foldl_types_contains_mem (s := ({} : NS)) ts
       ⟨T, hT, .inr (List.mem_map_of_mem hc)⟩⟩
 
 /-- `restoreInputs`' `hin`: no input constructor names an auxiliary constant. The block's own

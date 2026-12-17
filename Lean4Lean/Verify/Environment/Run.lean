@@ -47,7 +47,7 @@ theorem MLCtx.IsTele.length_eq {m : MLCtx} : m.IsTele fvs tys → fvs.length = t
   | .vlam h => by simp [h.length_eq]
 
 theorem MLCtx.IsTele.dropN' {m : MLCtx} (h : m.IsTele fvs tys) :
-    ∀ k (hk : k ≤ tys.length), ∃ hk', (m.dropN k hk').IsTele
+    ∀ k (_hk : k ≤ tys.length), ∃ hk', (m.dropN k hk').IsTele
       (fvs.take (tys.length - k)) (tys.take (tys.length - k)) := by
   induction h with
   | nil => intro k hk; cases Nat.le_zero.1 hk; exact ⟨Nat.le_refl _, by simpa using IsTele.nil⟩
@@ -110,8 +110,8 @@ theorem _root_.Lean4Lean.TypeChecker.MLCtx.WF.find?_dropN {env : VEnv} {Us : Lis
     have hne : fv ≠ x := fun e => by subst e; exact (wf.1.tr.find?_eq_none.1 wf.2.1) hx'
     simp only [TypeChecker.MLCtx.lctx, TypeChecker.MLCtx.dropN]
     first
-    | rw [LocalContext.find?_mkLocalDecl wf.1.tr.1 wf.2.1, if_neg (by simpa using hne)]
-    | rw [LocalContext.find?_mkLetDecl wf.1.tr.1 wf.2.1, if_neg (by simpa using hne)]
+    | rw [LocalContext.find?_mkLocalDecl wf.1.tr.1 wf.2.1, ite_eq_right (by simpa using hne)]
+    | rw [LocalContext.find?_mkLetDecl wf.1.tr.1 wf.2.1, ite_eq_right (by simpa using hne)]
     exact TypeChecker.MLCtx.WF.find?_dropN wf.1 n _ hx
 
 /-- The kernel's context below its top `n` variables, as a smaller context of it. -/
@@ -275,7 +275,7 @@ theorem insertConsts_find?_none {cis : List ConstantInfo} {C : ConstMap} {name :
     have hC₂ := hC₁.insert ci.name ci hfr₁
     rw [insertConsts_find?_of_not_mem hC₂ (fun c hc => ?_) hnd₂.2 hnd₂.1, hC₁.find?_insert] at h
     · simp at h
-    · rw [hC₁.find?_insert, if_neg]
+    · rw [hC₁.find?_insert, ite_eq_right]
       · rw [insertConsts_find?_of_not_mem hC (fun c hc => hfr c (List.mem_append_left _ hc)) hnd₁.1
           fun hh => hnd₁.2.2 _ hh _ (.tail _ (List.mem_map_of_mem hc)) rfl]
         exact hfr c (List.mem_append_right _ (.tail _ hc))
@@ -437,7 +437,7 @@ theorem loopFirst.WF [VEnv.Injective] {c₀ : VContext} (henv : c₀.venv.WF)
       have fail {β} {F : Expr → M β} {Q'} : AddInductive.WF c (consumeTypeAnnotations dom >>= F) Q' :=
         AddInductive.WF.bind consumeTypeAnnotations.WF fun _ h => absurd h.2 hok
       split
-      · rw [if_pos (by simp [h₀])]; exact fail
+      · rw [ite_eq_left (by simp [h₀])]; exact fail
       · exact fail
     obtain ⟨ty', hty, hdefty, -⟩ := TrExprS.consumeTypeAnnotations' henv' hΔ hok hdom (Lean.Expr.StripHeads.true _)
     have htyT : c.venv.IsType c.lparams.length c.mlctx.vlctx.toCtx ty' :=
@@ -498,7 +498,7 @@ theorem loopFirst.WF [VEnv.Injective] {c₀ : VContext} (henv : c₀.venv.WF)
       subst hn0
       have hidx : idx = [] := List.eq_nil_of_length_eq_zero hn
       subst hidx
-      rw [if_pos (by simp [h₀])]
+      rw [ite_eq_left (by simp [h₀])]
       refine AddInductive.WF.bind consumeTypeAnnotations.WF fun _ ⟨hx, _⟩ => ?_; subst hx
       refine AddInductive.WF.withLocalDecl hty htyT ?_
       refine step (params' := params ++ [ty']) (idx' := []) ?_ (by simp) (by simp [hi]) rfl
@@ -560,7 +560,7 @@ theorem loopInd0.WF [VEnv.Injective] {c₀ : VContext} (h₀ : c₀.mlctx = .nil
       WF c (checkInductiveTypes.loopInd nparams types.toArray k 1 stats) Q) :
     WF c₀ (checkInductiveTypes.loopInd nparams types.toArray k 0 (initStats c₀)) Q := by
   obtain ⟨T, types', rfl⟩ := List.exists_cons_of_ne_nil hne
-  rw [checkInductiveTypes.loopInd.eq_1, dif_pos (by simp)]
+  rw [checkInductiveTypes.loopInd.eq_1, dite_eq_left (by simp)]
   refine WF.bind WF.read fun _ hr => ?_; subst hr
   refine WF.bind (WF.liftExcept (checkNoMVarNoFVar.WF _ _ _)) fun _ hcl => ?_
   have hcl' : T.type.FVarsIn (· ∈ c₀.tc.vlctx.fvars) := hcl.mono nofun
@@ -590,7 +590,7 @@ theorem loopInd0.WF [VEnv.Injective] {c₀ : VContext} (h₀ : c₀.mlctx = .nil
   rename_i u'
   change VLevel.ofLevel c.lparams u = some u' at hu
   change c.venv.IsDefEqU c.lparams.length c.mlctx.vlctx.toCtx (.sort u') V₁ at hs'V
-  rw [if_pos (show (default : InductiveStats).indConsts.isEmpty = true from rfl)]
+  rw [ite_eq_left (show (default : InductiveStats).indConsts.isEmpty = true from rfl)]
   refine WF.bind WF.read fun _ hr => ?_; subst hr
   refine H _ c params u' [T'] ⟨hc, ?_, hnp, ?_, rfl, ?_, rfl, rfl, ?_, rfl, ?_⟩
   · obtain ⟨hk, h⟩ := htele.dropN
@@ -684,7 +684,7 @@ theorem loopLater.WF [VEnv.Injective] {c₀ : VContext} (henv : c₀.venv.WF)
       subst hn0
       have hidx : idx = [] := List.eq_nil_of_length_eq_zero hn
       subst hidx
-      rw [if_neg (by simp [hne])]
+      rw [ite_eq_right (by simp [hne])]
       have hlen := hMp.length_eq
       have hip : i < pfvs.length := by omega
       have hpi : stats.params[i]! = .fvar pfvs[i] := by
@@ -724,10 +724,10 @@ theorem loopLater.WF [VEnv.Injective] {c₀ : VContext} (henv : c₀.venv.WF)
       refine WF.bind (X.isDefEq' hcl' hdom hty_i) fun b hb => ?_
       cases b with
       | false =>
-        simp only [Bool.false_eq_true, if_false]
+        simp only [Bool.false_eq_true, ite_false]
         exact WF.bind (Q := fun _ => False) .throw fun _ h => h.elim
       | true =>
-      simp only [if_true]
+      simp only [ite_true]
       have hΓ := hΔs.toCtx
       have hdd : c.venv.IsDefEqU c.lparams.length m'.vlctx.toCtx dom' params[i] := hb rfl
       obtain ⟨u, hdomS⟩ := hdomT
@@ -877,7 +877,7 @@ theorem loopIndLater.WF [VEnv.Injective] {c₀ : VContext} (henv : c₀.venv.WF)
     rcases this with h | h
     · omega
     · subst h; simp at hlt
-  rw [checkInductiveTypes.loopInd.eq_1, dif_pos (by simpa using hlt)]
+  rw [checkInductiveTypes.loopInd.eq_1, dite_eq_left (by simpa using hlt)]
   refine WF.bind WF.read fun _ hr => ?_; subst hr
   have hc := hT.base
   have henv' : c.venv.WF := hc.venv ▸ henv
@@ -915,7 +915,7 @@ theorem loopIndLater.WF [VEnv.Injective] {c₀ : VContext} (henv : c₀.venv.WF)
   cases hs' with | sort hu => ?_
   rename_i u'
   change VLevel.ofLevel c'.lparams u = some u' at hu
-  rw [if_neg (by simp [hne])]
+  rw [ite_eq_right (by simp [hne])]
   split
   · exact WF.bind (Q := fun _ => False) .throw fun _ h => h.elim
   rename_i heq
@@ -973,7 +973,7 @@ theorem loopIndEnd.WF {c₀ : VContext} {nparams : Nat} {types : List InductiveT
     (H : ∀ stats c params level typeTr, TypesData c₀ nparams types stats c params level typeTr →
       WF c (k stats) Q) :
     WF c (checkInductiveTypes.loopInd nparams types.toArray k types.length stats) Q := by
-  rw [checkInductiveTypes.loopInd.eq_1, dif_neg (by simp)]
+  rw [checkInductiveTypes.loopInd.eq_1, dite_eq_right (by simp)]
   refine WF.bind WF.read fun _ hr => ?_; subst hr
   obtain ⟨_, _, fvs, htele, hps⟩ := hT.paramsCtx
   have h1 : stats.levels.length = c.lparams.length := by simp [hT.levels, hT.base.lparams]
@@ -1163,7 +1163,7 @@ theorem declareTypeAxioms.WF {c₀ c : VContext} {nparams : Nat}
   have hax : typeAxioms c.lparams c.allowPrimitive isUnsafe types = axs := by
     simp [typeAxioms, hp, axs, List.map_eq_flatMap]
   have henv : envAx = axs.foldl (fun e ax => e.add (.axiomInfo ax)) c.env := by
-    simp only [declareTypeAxioms, hp, List.foldlM_toArray, Bool.false_eq_true, if_false,
+    simp only [declareTypeAxioms, hp, List.foldlM_toArray, Bool.false_eq_true, ite_false,
       foldlM_except_pure] at h
     cases h; simp [axs, List.foldl_map]
   unfold TypeAxiomsAdded; rw [hax]; refine ⟨henv, ?_⟩

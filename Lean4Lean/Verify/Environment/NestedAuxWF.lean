@@ -35,11 +35,11 @@ theorem replacePrefix_of_not_isPrefixOf {P A : Name} :
     | num => rfl
   | .str p s, h => by
     simp only [isPrefixOf, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at h
-    simp only [replacePrefix, beq_iff_eq, if_neg (Ne.symm h.1), replacePrefix_of_not_isPrefixOf h.2,
+    simp only [replacePrefix, beq_iff_eq, ite_eq_right (Ne.symm h.1), replacePrefix_of_not_isPrefixOf h.2,
       Name.mkStr]
   | .num p k, h => by
     simp only [isPrefixOf, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at h
-    simp only [replacePrefix, beq_iff_eq, if_neg (Ne.symm h.1), replacePrefix_of_not_isPrefixOf h.2,
+    simp only [replacePrefix, beq_iff_eq, ite_eq_right (Ne.symm h.1), replacePrefix_of_not_isPrefixOf h.2,
       Name.mkNum]
 
 theorem replacePrefix_self (x P : Name) : x.replacePrefix x P = P := by
@@ -54,14 +54,14 @@ theorem plen_replacePrefix {P A : Name} : ∀ {x : Name}, P.isPrefixOf x = true 
     · subst e; rw [replacePrefix_self]; omega
     · simp only [isPrefixOf, Bool.or_eq_true, beq_iff_eq] at h
       have h := h.resolve_left (Ne.symm e)
-      simp only [replacePrefix, beq_iff_eq, if_neg e, Name.mkStr, plen]
+      simp only [replacePrefix, beq_iff_eq, ite_eq_right e, Name.mkStr, plen]
       have := plen_replacePrefix (A := A) h; omega
   | .num p k, h => by
     by_cases e : Name.num p k = P
     · subst e; rw [replacePrefix_self]; omega
     · simp only [isPrefixOf, Bool.or_eq_true, beq_iff_eq] at h
       have h := h.resolve_left (Ne.symm e)
-      simp only [replacePrefix, beq_iff_eq, if_neg e, Name.mkNum, plen]
+      simp only [replacePrefix, beq_iff_eq, ite_eq_right e, Name.mkNum, plen]
       have := plen_replacePrefix (A := A) h; omega
 
 /-- Replacing a prefix and putting it back gives the name back. -/
@@ -76,8 +76,8 @@ theorem replacePrefix_replacePrefix {P A : Name} : ∀ {x : Name}, P.isPrefixOf 
       have h := h.resolve_left (Ne.symm e)
       have hl := plen_replacePrefix (A := A) h
       have hP := isPrefixOf_plen h
-      simp only [replacePrefix, beq_iff_eq, if_neg e, Name.mkStr]
-      rw [if_neg (fun e' => by have := congrArg plen e'; simp only [plen] at this; omega),
+      simp only [replacePrefix, beq_iff_eq, ite_eq_right e, Name.mkStr]
+      rw [ite_eq_right (fun e' => by have := congrArg plen e'; simp only [plen] at this; omega),
         replacePrefix_replacePrefix h]
   | .num p k, h => by
     by_cases e : Name.num p k = P
@@ -86,8 +86,8 @@ theorem replacePrefix_replacePrefix {P A : Name} : ∀ {x : Name}, P.isPrefixOf 
       have h := h.resolve_left (Ne.symm e)
       have hl := plen_replacePrefix (A := A) h
       have hP := isPrefixOf_plen h
-      simp only [replacePrefix, beq_iff_eq, if_neg e, Name.mkNum]
-      rw [if_neg (fun e' => by have := congrArg plen e'; simp only [plen] at this; omega),
+      simp only [replacePrefix, beq_iff_eq, ite_eq_right e, Name.mkNum]
+      rw [ite_eq_right (fun e' => by have := congrArg plen e'; simp only [plen] at this; omega),
         replacePrefix_replacePrefix h]
 
 end Lean.Name
@@ -174,7 +174,7 @@ the elimination's facts (`run_spec`), the final phase's checks (`hF`), the occur
 theorem nested_auxWF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ves.WF env) {nparams : Nat}
     {isUnsafe : Bool} {fuel : FuelConfig} {res : ElimNestedInductive.Result}
     {env' envF : Environment} {d : VInductDecl} {venv' : VEnv} {venv : VEnv}
-    (hvenv : ves.venv (inductSafety isUnsafe) = venv) (henvAt : VEnvAt env (inductSafety isUnsafe) venv)
+    (_hvenv : ves.venv (inductSafety isUnsafe) = venv) (henvAt : VEnvAt env (inductSafety isUnsafe) venv)
     (hd : d.WF venv) (hdaux : d.aux = [])
     (hflat : AddInductN res.aux2nested.size (inductSafety isUnsafe) env.constants venv d
       env'.constants venv')
@@ -183,7 +183,7 @@ theorem nested_auxWF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ve
     (hnp : ∀ n ∈ (d.typeConsts ++ d.ctorConsts ++ d.recConsts).map (·.1),
       Environment.primitives.contains n = false)
     (hfrE : ∀ x ∈ (d.typeConsts ++ d.ctorConsts ++ d.recConsts).map (·.1), env.find? x = none)
-    (hU : d.uvars = lps.length) (hUs : lps.Nodup) (hdpar : d.params.length = nparams)
+    (hU : d.uvars = lps.length) (_hUs : lps.Nodup) (hdpar : d.params.length = nparams)
     {I : InductiveType} {rest : List InductiveType}
     (hcl : ∀ T ∈ I :: rest, ElimNestedInductive.TypeClosed T)
     (hrun : (ElimNestedInductive.run fuel.inductiveFuel nparams (I :: rest) env).run'
@@ -199,9 +199,9 @@ theorem nested_auxWF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ve
       (I :: rest ++ auxs) res.types)
     {inds : List (InductiveVal × List ConstructorVal)} {recs : List RecursorVal} {envT : Environment}
     (hF : NestedFinalOK env env' lps (I :: rest) res isUnsafe false fuel inds recs envT envF)
-    (hpairs : pairs.map (·.2) = auxs.map (·.name)) (hpnd : (pairs.map (·.2)).Nodup)
-    {envT' : VEnv} (hT' : venv.addConstList d.typeConsts = some envT')
-    (hfT : ∀ (i : Nat) (T : VInductiveType), d.types[i]? = some T → ∃ v,
+    (_hpairs : pairs.map (·.2) = auxs.map (·.name)) (hpnd : (pairs.map (·.2)).Nodup)
+    {envT' : VEnv} (_hT' : venv.addConstList d.typeConsts = some envT')
+    (_hfT : ∀ (i : Nat) (T : VInductiveType), d.types[i]? = some T → ∃ v,
       env'.find? T.name = some (.inductInfo v) ∧ TrInductValN d lps res.aux2nested.size T v ∧
       TrConstant (inductSafety isUnsafe) venv (.inductInfo v) ⟨d.uvars, T.type⟩ ∧
       (d.params.length ≤ v.type.leadingForalls → ∀ (ps : List VExpr) (B : VExpr),
@@ -209,10 +209,10 @@ theorem nested_auxWF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ve
     (hfC : ∀ (i : Nat) (T : VInductiveType), d.types[i]? = some T → ∀ c ∈ T.ctors, ∃ c₀,
       env'.find? c.name = some (.ctorInfo c₀) ∧ TrCtorVal d lps i c c₀ ∧
       TrConstant (inductSafety isUnsafe) envT' (.ctorInfo c₀) ⟨d.uvars, c.type⟩)
-    (hnmj : ∀ (j : Nat) (t : InductiveType) (T : VInductiveType), (I :: rest ++ auxs)[j]? = some t →
+    (_hnmj : ∀ (j : Nat) (t : InductiveType) (T : VInductiveType), (I :: rest ++ auxs)[j]? = some t →
       d.types[j]? = some T → T.name = t.name)
     (hdlen : d.types.length = (I :: rest).length + auxs.length)
-    (hcname : ∀ j T, j < (I :: rest).length → d.types[j]? = some T → ∀ c ∈ T.ctors,
+    (_hcname : ∀ j T, j < (I :: rest).length → d.types[j]? = some T → ∀ c ∈ T.ctors,
       res.restoreCtorName env' c.name = c.name)
     {ns : List VNested}
     (hocc : List.Forall₂ (fun p o => OccTr lps venv.ContainsLits res.params p.1 o) pairs ns)

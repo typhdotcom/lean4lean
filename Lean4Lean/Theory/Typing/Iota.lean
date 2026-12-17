@@ -20,8 +20,8 @@ theorem VExpr.reseat_subst_consList (e : VExpr) (σ : Subst) {a m : Nat} {ps Xs 
       liftVar, Nat.add_comm a]
   rw [hl]
   by_cases h : i < m
-  · rw [if_pos h]; simp [Subst.consList_apply, hf, h]
-  · rw [if_neg h]
+  · rw [ite_eq_left h]; simp [Subst.consList_apply, hf, h]
+  · rw [ite_eq_right h]
     have h1 : ¬ i + a < m := by omega
     have h2 : ¬ i + a - m < a := by omega
     simp only [Subst.consList_apply, hf, hX, h, h1, h2, dite_false]
@@ -107,8 +107,8 @@ theorem VEnv.WF.inducts_getElem {env : VEnv} (henv : env.WF) {s : Name} {d : VIn
   have hTi := (List.getElem?_eq_some_iff.1 hi).2
   have : d.types.findIdx? (·.name == T.name) = some i := by
     refine List.findIdx?_eq_some_iff_getElem.2 ⟨hlt, by simp [hTi], fun j hj => ?_⟩
-    have := mt (List.getElem_inj (i := j) (j := i)
-      (h₀ := by simpa using Nat.lt_trans hj hlt) (h₁ := by simpa using hlt) hnd).1 (by omega)
+    have := mt (List.Nodup.getElem_inj (i := j) (j := i) hnd
+      (hi := by simpa using Nat.lt_trans hj hlt) (hj := by simpa using hlt)).1 (by omega)
     simpa [hTi] using this
   simp [this]
 

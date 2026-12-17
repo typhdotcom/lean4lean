@@ -2365,7 +2365,7 @@ abbrev TShape.indAtomF (s : Name) (ls : List VLevel) (as : List VExpr) (fc : TSh
 
 /-- The instance of a type family at two equal arguments. -/
 theorem TyEq.inst {Δ : List VExpr} (hΔ : ⊢ Δ) {A B B' a a' : VExpr} {u v : VLevel}
-    (hA : Δ ⊢ A : .sort u) (hB : A :: Δ ⊢ B ≡ B' : .sort v) (ha : Δ ⊢ a ≡ a' : A) :
+    (_hA : Δ ⊢ A : .sort u) (hB : A :: Δ ⊢ B ≡ B' : .sort v) (ha : Δ ⊢ a ≡ a' : A) :
     TyEq Δ (B.inst a) (B'.inst a') :=
   .step (VEnv.IsDefEq.LinstDF hΔ hB ha)
 

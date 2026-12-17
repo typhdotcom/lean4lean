@@ -175,7 +175,7 @@ theorem _root_.Lean4Lean.VEnv.IsDefEq.LisType (hΓ : ⊢ Γ) (H : Γ ⊢ e1 ≡ 
 theorem _root_.Lean4Lean.VEnv.IsDefEq.LdefeqDF_l (h1 : Γ ⊢ A ≡ A' : .sort u) (h2 : A::Γ ⊢ e1 ≡ e2 : B) :
     A'::Γ ⊢ e1 ≡ e2 : B := h1.defeqDF_l henv h2
 
-theorem _root_.Lean4Lean.VEnv.IsDefEq.Linst0 (hΓ : ⊢ Γ) (h₀ : Γ ⊢ e₀ : A₀) (H : A₀::Γ ⊢ e1 ≡ e2 : A) :
+theorem _root_.Lean4Lean.VEnv.IsDefEq.Linst0 (_hΓ : ⊢ Γ) (h₀ : Γ ⊢ e₀ : A₀) (H : A₀::Γ ⊢ e1 ≡ e2 : A) :
     Γ ⊢ e1.inst e₀ ≡ e2.inst e₀ : A.inst e₀ := H.instN henv h₀ .zero
 
 theorem _root_.Lean4Lean.VEnv.IsDefEq.LinstDF (hΓ : ⊢ Γ) (hf : A::Γ ⊢ f ≡ f' : B) (ha : Γ ⊢ a ≡ a' : A) :
@@ -621,15 +621,18 @@ theorem instL_congr (hΔ : ⊢ Δ) {ls ls' : List VLevel} {U' : Nat}
 
 end SubstEq
 
+omit [LModel] in
 theorem forall₂_equiv_refl : ∀ ls : List VLevel, List.Forall₂ (· ≈ ·) ls ls
   | [] => .nil
   | _ :: ls => .cons (VLevel.equiv_def'.2 rfl) (forall₂_equiv_refl ls)
 
+omit [LModel] in
 theorem forall₂_equiv_symm : ∀ {ls ls' : List VLevel},
     List.Forall₂ (· ≈ ·) ls ls' → List.Forall₂ (· ≈ ·) ls' ls
   | _, _, .nil => .nil
   | _, _, .cons h t => .cons (VLevel.equiv_def'.2 (VLevel.equiv_def'.1 h).symm) (forall₂_equiv_symm t)
 
+omit [LModel] in
 theorem forall₂_equiv_trans : ∀ {ls ls' ls'' : List VLevel},
     List.Forall₂ (· ≈ ·) ls ls' → List.Forall₂ (· ≈ ·) ls' ls'' → List.Forall₂ (· ≈ ·) ls ls''
   | _, _, _, .nil, .nil => .nil
@@ -646,14 +649,17 @@ arguments along. -/
 def indTele (d : VInductDecl) (T : VInductiveType) (ls : List VLevel) : List VExpr :=
   (d.params.map (·.instL ls) ++ T.indices.map (·.instL ls)).reverse
 
+omit [LModel] in
 theorem indTele_eq {d : VInductDecl} {T : VInductiveType} {ls : List VLevel} :
     indTele d T ls = (d.params ++ T.indices).reverse.map (·.instL ls) := by
   simp [indTele, List.map_reverse]
 
+omit [LModel] in
 @[simp] theorem length_indTele {d : VInductDecl} {T : VInductiveType} {ls : List VLevel} :
     (indTele d T ls).length = d.params.length + T.indices.length := by
   simp [indTele, Nat.add_comm]
 
+omit [LModel] in
 @[simp] theorem length_indArgTys {d : VInductDecl} {T : VInductiveType} {ls : List VLevel} :
     (indArgTys d T ls).length = d.params.length + T.indices.length := by simp [indArgTys]
 
@@ -664,6 +670,7 @@ def indPi (d : VInductDecl) (T : VInductiveType) (ls : List VLevel) : VExpr :=
 instance List.decEqNil' {α : Type _} (l : List α) : Decidable (l = []) :=
   decidable_of_iff _ List.isEmpty_iff
 
+omit [LModel] in
 /-- A list has exactly one element or not, decided by its shape. -/
 theorem single_or_not {α : Type _} : ∀ l : List α, (∃ c, l = [c]) ∨ ¬∃ c, l = [c]
   | [] => .inr fun ⟨_, h⟩ => nomatch h
@@ -722,6 +729,7 @@ theorem IndSpec.tele {s d t T} (h : IndSpec s d t T) {ls : List VLevel}
     (hls : ∀ l ∈ ls, l.WF LModel.U) : ⊢ indTele d T ls := by
   rw [indTele_eq]; exact h.tele0.instL hls
 
+omit [LModel] in
 theorem instL_foralls' (ls : List VLevel) : ∀ (As : List VExpr) (B : VExpr),
     (VExpr.foralls As B).instL ls = .foralls (As.map (·.instL ls)) (B.instL ls)
   | [], _ => rfl
@@ -785,6 +793,7 @@ theorem params (h : IndLabelEq Δ s ls as s' ls' as') {d t T} (hT : IndSpec s d 
 
 end IndLabelEq
 
+omit [LModel] in
 theorem onCtx_append_right {P : List VExpr → VExpr → Prop} :
     ∀ {A B : List VExpr}, OnCtx (A ++ B) P → OnCtx B P
   | [], _, h => h
@@ -852,9 +861,11 @@ def ctorResArgs (d : VInductDecl) (c : VConstructor) (ls : List VLevel) : List V
 def ctorPi (d : VInductDecl) (T : VInductiveType) (c : VConstructor) (ls : List VLevel) : VExpr :=
   .foralls (ctorArgTys d c ls) (.appN (.const T.name ls) (ctorResArgs d c ls))
 
+omit [LModel] in
 @[simp] theorem length_ctorArgTys {d : VInductDecl} {c : VConstructor} {ls : List VLevel} :
     (ctorArgTys d c ls).length = d.params.length + c.fields.length := by simp [ctorArgTys]
 
+omit [LModel] in
 @[simp] theorem length_ctorTele {d : VInductDecl} {c : VConstructor} {ls : List VLevel} :
     (ctorTele d c ls).length = d.params.length + c.fields.length := by simp [ctorTele]
 
@@ -896,6 +907,7 @@ theorem CtorSpec.tele' {cn d t T c} (h : CtorSpec cn d t T c) {ls : List VLevel}
   have := h.1.tele.instL hls
   simpa [ctorTele, ctorArgTys, List.map_reverse] using this
 
+omit [LModel] in
 theorem snoc_induction {α : Type _} {P : List α → Prop} (nil : P [])
     (snoc : ∀ l a, P l → P (l ++ [a])) (l : List α) : P l := by
   suffices h : ∀ l : List α, P l.reverse by simpa using h l.reverse
@@ -949,7 +961,7 @@ theorem SubstEq.splice {Δ Γ : List VExpr} {σ₁ σ₂ : Subst} (W : SubstEq �
     simp only [List.length_append, List.length_singleton, Nat.add_right_cancel_iff] at hl
     rw [Subst.consList_concat] at Wf ⊢
     rw [Subst.consList_concat]
-    simp only [List.reverse_append, List.reverse_singleton, List.singleton_append,
+    simp only [List.reverse_append, List.reverse_singleton, 
       List.cons_append] at Wf ⊢
     obtain _ | ⟨W', hF, hf⟩ := Wf
     exact .cons (ih hl W') hF hf
@@ -976,6 +988,7 @@ def CtorLabelEq (Δ : List VExpr) (cn : Name) (ls : List VLevel) (ps fs : List V
     fs.length = c.fields.length ∧ fs'.length = c.fields.length ∧
     SubstEq Δ (Subst.dflt.consList (ps ++ fs)) (Subst.dflt.consList (ps' ++ fs')) (ctorTele d c ls)
 
+omit [LModel] in
 theorem ctorTele_eq {d : VInductDecl} {c : VConstructor} {ls : List VLevel} :
     ctorTele d c ls = (d.params ++ c.fields.map (·.type)).reverse.map (·.instL ls) := by
   simp [ctorTele, ctorArgTys, List.map_reverse]
@@ -1157,7 +1170,7 @@ theorem IndSpec.projCongr (hlen : ls.length = d.uvars) {Γ : List VExpr}
       rw [List.take_add_one, List.getElem?_eq_getElem hjf]
       simp only [Option.toList_some, List.map_append, List.map_cons, List.map_nil,
         List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
-        List.singleton_append, List.cons_append]
+        List.cons_append]
       refine .cons (u := c.fields[j].level.inst ls) Wj
         (by simpa [List.map_map, Function.comp_def] using hT.field_entry h1 hls hfj) ?_
       simpa [VConstructor.projType, List.getOpt_eq_getElem?, hfj] using H
@@ -1196,7 +1209,7 @@ theorem IndSpec.projs_fields {Γ : List VExpr} (hΓ : ⊢ Γ) {X : VExpr} {As fl
     rw [List.take_add_one, hfk]
     simp only [Option.toList_some, List.map_append, List.map_cons, List.map_nil,
       List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
-      List.singleton_append, List.cons_append]
+      List.cons_append]
     refine .cons (u := c.fields[k].level.inst ls) Wk
       (by simpa [List.map_map, Function.comp_def] using hE) ?_
     exact (TyEq.step HT).symm.defeqDF H

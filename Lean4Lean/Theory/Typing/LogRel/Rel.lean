@@ -199,7 +199,7 @@ theorem LR0.TyDefEq.join (_hU : StepUniq env) {m₁ m₂ : WShape 0} (hC : m₁.
     LR0.TyDefEq env U Γ A B m₁ → LR0.TyDefEq env U Γ A B m₂ →
     LR0.TyDefEq env U Γ A B (m₁.join m₂) := by
   obtain ⟨⟨⟩, _⟩ := m₁ <;> obtain ⟨⟨⟩, _⟩ := m₂ <;>
-    simp [LR0.TyDefEq, WShape.join, Shape.join, dif_pos hC]
+    simp [LR0.TyDefEq, WShape.join, Shape.join, dite_eq_left hC]
   simp [WShape.Compat, Shape.Compat] at hC; subst hC; simp
 
 def LR0 (hU : StepUniq env) : LogRel env U Γ 0 where

@@ -238,7 +238,7 @@ theorem replaceIfNested_quiet (lctx : LocalContext) (params As : Array Expr) (e 
         refine (Quiet.withState fun st => ?_).mono fun _ h _ => h
         rcases hfs : Array.findSome? (fun x : Expr × Name =>
           if (x.fst == Iparams) = true then some x.snd else none) st.nestedAux with _ | aux
-        · simp only [hfs]
+        · simp only
           refine fun env a s' h e => (?_ : Quiet _ (· = none)) env st a s' h e
           refine Quiet.bind Quiet.read fun env => ?_
           refine Quiet.bind (Quiet.forIn_list (I := (· = none)) fun J r => ?_) fun r => ?_
@@ -254,7 +254,7 @@ theorem replaceIfNested_quiet (lctx : LocalContext) (params As : Array Expr) (e 
           · split
             · exact Quiet.pure fun h _ => h rfl
             · exact Quiet.default fun _ _ => rfl
-        · simp only [hfs]
+        · simp only
           intro env a s' h e
           cases h; rw [e] at hfs; simp at hfs
       · exact Quiet.default rfl
@@ -330,7 +330,7 @@ theorem mkForall_empty (lctx : LocalContext) (e : Expr) : lctx.mkForall #[] e = 
   simp only [List.map_nil] at this
   rw [LocalContext.mkForall, this]
   simp [LocalContext.mkBindingList, LocalContext.mkBindingList.core,
-    LocalContext.mkBindingList.go, Expr.abstractList_eq_foldl]
+    LocalContext.mkBindingList.go]
 
 theorem bind_ok {x : M α} {f : α → M β} {env s b s'} (h : (x >>= f) env s = .ok (b, s')) :
     ∃ a s₁, x env s = .ok (a, s₁) ∧ f a env s₁ = .ok (b, s') := by
@@ -356,12 +356,12 @@ theorem ctorStep_quiet (nparams : Nat) (params : Array Expr) (ctor : Constructor
   · subst h0
     unfold ctorStep withParams
     rw [withParams.loop]
-    simp only [Array.size_empty, beq_self_eq_true, if_true]
+    simp only [Array.size_empty, beq_self_eq_true, ite_true]
     refine Quiet.bind (hrep _ _ _) fun e => Quiet.pure ?_
     rintro rfl; rw [mkForall_empty]; exact ⟨rfl, fun _ => rfl⟩
   · unfold ctorStep withParams
     refine withParams.loop_quiet (N := nparams) (fun lctx ty As hN => ?_) _ _ _ _ (by simp)
-    rw [if_pos (by simp [hN])]
+    rw [ite_eq_left (by simp [hN])]
     exact Quiet.bind (hrep _ _ _) fun _ => Quiet.pure fun _ => ⟨rfl, fun h => (h0 h).elim⟩
 
 theorem forall₂_ctors {P : Prop} : ∀ {l l' : List Constructor},

@@ -658,7 +658,7 @@ theorem strongSound_of (hM : ModelEnv env) (hE : E ≤ env) (hL : LevelInv env)
       have := (WShape.HasDom.single (y := m.2.lift k)).2 <| .inl <|
         (TShape.HasType.def hk.2.1 hk.2.2).1 a4
       refine .mono ?_ <| .app' (.lam' (a3.lift hk.2.2) this fun _ hx => ?_) (a2.lift hk.2.1)
-      · rw [WShape.lam'_app, WShapeFun.single_app, if_pos .rfl]; exact (TShape.lift_eqv hk.1).2
+      · rw [WShape.lam'_app, WShapeFun.single_app, ite_eq_left .rfl]; exact (TShape.lift_eqv hk.1).2
       · simp [WShapeFun.single_app]; split <;> [rename_i h; exact .bot]
         refine (h1.lift hk.1).mono_l <| Valuation.LE.push.2 ⟨.rfl, a1.trans ?_⟩
         exact (TShape.LE.lift_l hk.2.1).2 h

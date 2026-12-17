@@ -84,7 +84,7 @@ def geqCore : Level → Level → Bool
 
 private theorem geqCore_eq_go : geqCore u v = go u v := by
   fun_induction go with | _ u v
-  cases u <;> cases v <;> simp_all [geqCore, go]
+  cases u <;> cases v <;> simp_all [geqCore]
 
 theorem geqCore_sound (h : geqCore u v) : eval ρ μ v ≤ eval ρ μ u := by
   induction u, v using geqCore.induct with

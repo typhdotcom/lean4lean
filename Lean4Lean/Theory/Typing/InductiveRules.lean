@@ -40,7 +40,7 @@ theorem VInductDecl.iotaRules_WF [VEnv.Injective] {decl : VInductDecl} {env envT
     have ⟨_, hty⟩ := VInductDecl.recType_isType hF' VInductDecl.motiveLevel_WF ht
     have := VEnv.HasType.const (Γ := []) (ls := VLevel.params decl.recUVars) hc VLevel.params_wf
       (by simp)
-    simp only [VInductDecl.recConst, ht, Option.map_some, Option.getD_some]
+    simp only [VInductDecl.recConst]
     rwa [(hty.levelWF trivial).1.instL_id] at this
   intro df hdf
   simp only [VInductDecl.iotaRules, List.mem_map] at hdf

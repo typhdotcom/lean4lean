@@ -94,7 +94,7 @@ theorem ConstMap.Closed.insertAxioms : ∀ (axs : List AxiomVal) {C : ConstMap},
           fun m => ((C.insert ax.name (.axiomInfo ax)).find? m).isSome⟩
         ⟨fun _ => id, fun _ => id, fun _ => mono⟩ _ (hty a (.tail _ ha))) hnd.2
       (fun a ha => by
-        rw [hC.find?_insert, if_neg]; · exact hfr a (.tail _ ha)
+        rw [hC.find?_insert, ite_eq_right]; · exact hfr a (.tail _ ha)
         simp only [beq_iff_eq]; intro hh
         exact hnd.1 (by rw [show ax.name = a.name from hh]; exact List.mem_map_of_mem ha))
 
@@ -125,7 +125,6 @@ theorem headTypes_getElem? {types : List InductiveType} {typeTr : List VExpr} {t
   simp only [headTypes, List.getElem?_map, Option.map_eq_some_iff, List.getElem?_zip_eq_some]
     at h
   obtain ⟨⟨t, T', td⟩, ⟨h1, h2⟩, rfl⟩ := h
-  simp only [List.getElem?_zip_eq_some] at h2
   exact ⟨t, T', td, h1, h2.1, h2.2, rfl⟩
 
 theorem headTypes_getElem?_of {types : List InductiveType} {typeTr : List VExpr}
@@ -162,10 +161,10 @@ theorem motiveTy_liftN {name : Name} {U n : Nat} {sh : List VLevel} (hsh : sh.le
     {T : VInductiveType} (hT : T.name = name) (hidx : T.indices = idx) (hno : T.nested = none) :
     (motiveTy name U n sh idx ml).liftN j = d.motiveType sh ml j T := by
   subst hT hidx hd
-  simp only [motiveTy, majorTy, VInductDecl.motiveType, VInductiveType.typeApp_of_none hno, VExpr.instL_foralls,
+  simp only [motiveTy, majorTy, VInductDecl.motiveType, VInductiveType.typeApp_of_none hno, 
     VExpr.liftN_foralls, VExpr.instL_appN, VExpr.liftN_appN, VExpr.instL, VLevel.params_inst hsh,
     List.map_append, VExpr.instL_bvars, List.length_map, Nat.zero_add, VExpr.liftN]
-  simp only [Nat.add_zero, VExpr.bvars_liftN_hi _ _ _ _ (Nat.le_refl _), bvars_liftN_lo,
+  simp only [VExpr.bvars_liftN_hi _ _ _ _ (Nat.le_refl _), bvars_liftN_lo,
     Nat.add_comm j]
 
 theorem motivesCtx_isTele {base : TypeChecker.MLCtx} {fvs : List FVarId} {tys : List VExpr}
@@ -401,7 +400,7 @@ theorem graft_spec {env : VEnv} {Us : List Name} (henv : env.WF) {B : TypeChecke
           simp only [List.mem_append, List.mem_singleton] at hx
           exact hx.resolve_right fun e => hne (by simp [e]))
     · show Option.map _ (((graft B ρ n m').lctx.mkLocalDecl fv name ty bi).find? x) = _
-      rw [LocalContext.find?_mkLocalDecl htr.1 hfvE, if_neg]; · exact agB x hx
+      rw [LocalContext.find?_mkLocalDecl htr.1 hfvE, ite_eq_right]; · exact agB x hx
       simp only [beq_iff_eq]; rintro rfl; exact hfr _ (by simp) hx
 
 /-- The block `d₀` heads, with its constructors `css`. -/
@@ -1514,8 +1513,8 @@ theorem mkRecInfos.WF_core [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : 
   have hUV : d.recUVars = (pre ++ c.lparams).length := by
     unfold VInductDecl.recUVars
     rcases hpre' with ⟨rfl, rfl⟩ | ⟨u, rfl, rfl⟩
-    · rw [if_neg (by simp [VInductDecl.LargeElim, d, blockDecl])]; rfl
-    · rw [if_pos (by simp [VInductDecl.LargeElim, d, blockDecl])]
+    · rw [ite_eq_right (by simp [VInductDecl.LargeElim, d, blockDecl])]; rfl
+    · rw [ite_eq_left (by simp [VInductDecl.LargeElim, d, blockDecl])]
       show c.lparams.length + 1 = ([u] ++ c.lparams).length
       simp
   have hcdFlat : List.Forall₂ (fun cd (p : Nat × VConstructor) =>

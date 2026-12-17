@@ -82,7 +82,7 @@ theorem CeilFits.enter {c₂ c₂' : Context} {s s₁ : State} (hc : c₂'.ceili
 /-- The run `withTaint` makes, from its own. -/
 theorem CeilFits.withTaint {c₂ : Context} {s s₁ : State}
     (h : CeilFits c₂ s { s₁ with taint := max s.taint s₁.taint })
-    (hs : s₁.scopeIds = s.scopeIds) : CeilFits c₂ { s with taint := 0 } s₁ := fun lab hl =>
+    (_hs : s₁.scopeIds = s.scopeIds) : CeilFits c₂ { s with taint := 0 } s₁ := fun lab hl =>
   let ⟨h1, h2⟩ := h lab hl; ⟨Nat.le_trans (Nat.le_max_right _ _) h1, h2⟩
 
 /-- A successful run of `x₁` in `c₁` is a successful run of `x₂` in `c₂`, from the same state,
@@ -236,7 +236,7 @@ theorem RecM.SS.withTaint {c₁ c₂ : Context} {s : State} {x₁ x₂ : RecM α
       ∃ s₁, x₁ m c₁ { s with taint := 0 } = .ok (a.1, s₁) ∧ a.2 = s₁.taint ∧
         s' = { s₁ with taint := max s.taint s₁.taint } := by
     unfold TypeChecker.withTaint at e
-    simp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, get, getThe,
+    simp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, getThe,
       MonadStateOf.get, liftM, monadLift, MonadLift.monadLift, StateT.get, Pure.pure, Except.pure,
       StateT.pure, ReaderT.pure, _root_.modify, modifyGet, MonadStateOf.modifyGet,
       StateT.modifyGet, MonadState.get, MonadStateOf.get, MonadState.modifyGet] at e
@@ -254,7 +254,7 @@ theorem RecM.SS.withTaint {c₁ c₂ : Context} {s : State} {x₁ x₂ : RecM α
     obtain ⟨-, -, mo, -⟩ := (h _ m hm).1 (wf₀ wf) _ _ e₁
     have e₂ := (h _ m hm).2 (wf₀ wf) _ _ e₁ hF (hC.withTaint mo.scopeIds)
     unfold TypeChecker.withTaint
-    simp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, get, getThe,
+    simp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, getThe,
       MonadStateOf.get, liftM, monadLift, MonadLift.monadLift, StateT.get, Pure.pure, Except.pure,
       StateT.pure, ReaderT.pure, _root_.modify, modifyGet, MonadStateOf.modifyGet,
       StateT.modifyGet, MonadState.get, MonadStateOf.get, MonadState.modifyGet]
@@ -270,7 +270,7 @@ theorem State.cached?_ceil {S : Supp} {c₁ c₂ : Context} (hA : Agree S c₁ c
   split at h <;> [skip; cases h]
   rename_i hv
   simp only [Bool.and_eq_true] at hv
-  rw [if_pos (by simp only [Bool.and_eq_true]; exact ⟨hv.1, hA.ceiling l hv.2⟩)]; exact h
+  rw [ite_eq_left (by simp only [Bool.and_eq_true]; exact ⟨hv.1, hA.ceiling l hv.2⟩)]; exact h
 
 /-- A cached result `c₁` uses and `c₂` does not is beyond `c₂`'s ceiling. -/
 theorem State.cached?_blocked {c₁ c₂ : Option Nat} {s : State} {o : Option Cached} {r l}
@@ -347,16 +347,16 @@ theorem RecM.SS.ceilIf {S : Supp} {c₁ c₂ : Context} (hA : Agree S c₁ c₂)
     RecM.SS c₁ c₂ s (if c₁.ceiling.all (l ≤ ·) then hit₁ else miss₁)
       (if c₂.ceiling.all (l ≤ ·) then hit₂ else miss₂) Q := by
   by_cases h₂ : c₂.ceiling.all (l ≤ ·)
-  · rw [if_pos (hA.ceiling l h₂), if_pos h₂]; exact hhit (hA.ceiling l h₂)
-  · rw [if_neg h₂]
+  · rw [ite_eq_left (hA.ceiling l h₂), ite_eq_left h₂]; exact hhit (hA.ceiling l h₂)
+  · rw [ite_eq_right h₂]
     by_cases h₁ : c₁.ceiling.all (l ≤ ·)
-    · rw [if_pos h₁]
+    · rw [ite_eq_left h₁]
       cases hc : c₂.ceiling with
       | none => simp [hc] at h₂
       | some lab =>
         rw [hc] at h₂; simp at h₂
         exact .blocked hc h₂ (hhit h₁) hlow
-    · rw [if_neg h₁]; exact hmiss
+    · rw [ite_eq_right h₁]; exact hmiss
 
 theorem RecM.SS.taintWith {c₁ c₂ : Context} {s : State} :
     RecM.SS c₁ c₂ s (_root_.modify (·.taintWith l) : RecM Unit)

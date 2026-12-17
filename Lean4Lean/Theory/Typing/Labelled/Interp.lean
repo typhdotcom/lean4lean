@@ -471,7 +471,7 @@ binder congruences need — they move a body from `A :: Γ` to `A' :: Γ`
 after the domain has changed — and it is what the annotations' typings
 buy. -/
 
-theorem SubstEq.id_lift {Γ Γ' : List VExpr} {A : VExpr} {u : VLevel} (hΓ' : ⊢ Γ')
+theorem SubstEq.id_lift {Γ Γ' : List VExpr} {A : VExpr} {u : VLevel} (_hΓ' : ⊢ Γ')
     (W : SubstEq Γ' .id .id Γ) (hA : Γ ⊢ A : .sort u) :
     SubstEq (A :: Γ') .id .id (A :: Γ) := by
   have h := W.lift hA
@@ -1020,7 +1020,7 @@ theorem Interp.subst (H : Interp Δ Γ t σ ρ m) (hΘ : ⊢ Θ) (W : SubstEq Θ
   | lam _ hd hwf hNV _ h1 hAt ihA ihbody =>
     have hwf' := hwf.subst hΘ W; have h1' := h1.subst hΘ W
     rw [Shape.subst, subst_subst] at hwf'
-    simp only [TShape.subst_T, TShape.subst, Shape.subst, subst_subst] at h1'
+    simp only [TShape.subst, Shape.subst, subst_subst] at h1'
     refine .lam (ihA hΘ W) (hd.subst hΘ W) hwf' (fun e' he' => ?_) (fun e' he' => ?_) h1' hAt
     · obtain ⟨e, he, rfl⟩ := ShapeFun.mem_subst.1 he'
       exact (hNV e he).subst hΘ W
@@ -1030,7 +1030,7 @@ theorem Interp.subst (H : Interp Δ Γ t σ ρ m) (hΘ : ⊢ Θ) (W : SubstEq Θ
   | forallE _ hd hwf hNV _ h1 hAt hBt ihA ihbody =>
     have hwf' := hwf.subst hΘ W
     have h1' := h1.subst hΘ W
-    simp only [TShape.subst_T, TShape.subst, Shape.subst, subst_subst, ← Subst.comp_lift] at hwf' h1'
+    simp only [TShape.subst, Shape.subst, subst_subst, ← Subst.comp_lift] at hwf' h1'
     refine .forallE (ihA hΘ W) (hd.subst hΘ W) hwf'
       (fun e' he' => ?_) (fun e' he' => ?_) h1' hAt hBt
     · obtain ⟨e, he, rfl⟩ := ShapeFun.mem_subst.1 he'
@@ -1164,7 +1164,7 @@ the small context, and the induction runs on that — the same shape as
 
 `popl27` proves the raw version by casing on the term at each step; here
 each case of the *typing* supplies the premises the clause needs. -/
-theorem Interp.unweak {Δ : List VExpr} (hΔ : ⊢ Δ) {t : VExpr} {Γ Γ' : List VExpr} {l σ' ρ ρ' m T}
+theorem Interp.unweak {Δ : List VExpr} (_hΔ : ⊢ Δ) {t : VExpr} {Γ Γ' : List VExpr} {l σ' ρ ρ' m T}
     (hΓ : ⊢ Γ) (hAnn : Γ ⊢ t : T) (WΓ : Ctx.Lift' l Γ Γ') (hd : SubstEq Δ σ' σ' Γ')
     (hρ : ∀ i, ρ i = ρ' (l.liftVar i)) (H : Interp Δ Γ' (t.lift' l) σ' ρ' m) :
     Interp Δ Γ t (σ'.lift_l l) ρ m := by

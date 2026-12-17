@@ -33,6 +33,7 @@ def _root_.Lean4Lean.VEnv.IsEtaCtor (env : VEnv) (c : Name) : Prop :=
 
 open Classical in
 /-- The shapes' view of an environment's structures with eta. -/
+@[instance_reducible]
 noncomputable def _root_.Lean4Lean.VEnv.shapeEnv (env : VEnv) : ShapeEnv :=
   ⟨fun c => decide (env.IsEtaCtor c)⟩
 
@@ -66,6 +67,7 @@ open Classical in
 value. -/
 noncomputable def levelRel (l : VLevel) : SortTag := ⟨!decide (l ≈ .zero), l.eval⟩
 
+omit [ShapeEnv] in
 theorem levelRel_imax {u v : VLevel} : (levelRel (.imax u v)).rel = (levelRel v).rel := by
   unfold levelRel; dsimp only; congr 2; exact propext VLevel.imax_eq_zero
 
@@ -564,6 +566,7 @@ def Role.toStepUniq : Role → StepUniqProof.Role
   | .quotMk => .quotMk
   | .quotLift => .quotLift
 
+omit [ShapeEnv] in
 theorem Role.toStepUniq_inj : ∀ {r r' : Role}, r.toStepUniq = r'.toStepUniq → r = r'
   | .delta _, .delta _, h | .indTy .., .indTy .., h | .ctor .., .ctor .., h
   | .recursor .., .recursor .., h => by cases h; rfl
@@ -583,6 +586,7 @@ theorem Role.toStepUniq_inj : ∀ {r r' : Role}, r.toStepUniq = r'.toStepUniq �
   | .quotLift, .delta _, h | .quotLift, .indTy .., h | .quotLift, .ctor .., h
   | .quotLift, .recursor .., h | .quotLift, .quotTy, h | .quotLift, .quotMk, h => by cases h
 
+omit [ShapeEnv] in
 /-- A well-formed environment gives each constant at most one role. -/
 theorem _root_.Lean4Lean.VEnv.WF.constRoles {env : VEnv} (henv : env.WF) : ConstRoles env := by
   obtain ⟨ρ, hρ⟩ := (StepUniqProof.names_of_WF henv).roles
@@ -598,6 +602,7 @@ theorem _root_.Lean4Lean.VEnv.WF.constRoles {env : VEnv} (henv : env.WF) : Const
   intro c r r' n n' H1 H2
   exact Role.toStepUniq_inj ((key H1).symm.trans (key H2))
 
+omit [ShapeEnv] in
 theorem ConstArity.determ (H1 : ConstArity env c r n) (H2 : ConstArity env c r n') : n = n' := by
   cases H1 with
   | indTy _ h2 => cases H2 with | indTy _ h4 => cases h2.symm.trans h4; rfl
@@ -723,6 +728,7 @@ def EtaCtorUniq (env : VEnv) : Prop :=
     env.inducts s = some (d, t) → d.allCtors[q]? = some (j, c) →
     d.allCtors[q']? = some (j, c') → env.IsEtaCtor c.name → q = q'
 
+omit [ShapeEnv] in
 /-- A well-formed environment's structures' constructors are the only constructors of the types
 they are constructors of. -/
 theorem _root_.Lean4Lean.VEnv.WF.etaCtorUniq {env : VEnv} (henv : env.WF) : EtaCtorUniq env := by
@@ -1630,7 +1636,7 @@ theorem subst (hM : ModelEnv env) : LE_Interp env ρ m (M.subst σ) ↔
     intro ρ m N H M σ eq
     have bvar {ρ : Valuation} {m N} {σ : Subst} {j} (hσj : σ j = N) (hN : LE_Interp env ρ m N) :
         ∃ ρ', LE_Interp env ρ' m (.bvar j) ∧ ∀ i, LE_Interp env ρ (ρ' i) (σ i) := by
-      refine ⟨fun k => if k = j then m else ⟨0, .bot⟩, .bvar (if_pos rfl ▸ .rfl), fun k => ?_⟩
+      refine ⟨fun k => if k = j then m else ⟨0, .bot⟩, .bvar (ite_eq_left rfl ▸ .rfl), fun k => ?_⟩
       dsimp; split <;> rename_i ek
       · subst ek; exact hσj ▸ hN
       · exact .bot
@@ -2013,14 +2019,14 @@ theorem sound_lam (hM : ModelEnv env)
     have hc : f₁.Compat sf := by
       rw [WShapeFun.compat_single]; intro ⟨xj, yj⟩ hmem hc
       have ⟨z, hz1, hz2⟩ := WShape.Compat.iff.1 hc
-      have sf_app : sf.app z = e'.2.lift k := by rw [WShapeFun.single_app, if_pos hz2]
+      have sf_app : sf.app z = e'.2.lift k := by rw [WShapeFun.single_app, ite_eq_left hz2]
       refine .mono ?_ (sf_app ▸ .rfl) <| WShape.Compat.T_iff.2 <|
         (hi1_any z).compat hM (sf_app ▸ he'_at_x'.mono_l (Valuation.LE.push.2 ⟨.rfl, hz2.T⟩))
       exact (WShapeFun.app_of_mem hmem).2.trans (WShapeFun.app_mono_r hz1)
     have hcb : b₁.Compat sb := by
       rw [WShapeFun.compat_single]; intro ⟨xj, yj⟩ hmem hc
       have ⟨z, hz1, hz2⟩ := WShape.Compat.iff.1 hc
-      have sb_app : sb.app z = b'.2.lift k := by rw [WShapeFun.single_app, if_pos hz2]
+      have sb_app : sb.app z = b'.2.lift k := by rw [WShapeFun.single_app, ite_eq_left hz2]
       refine .mono ?_ (sb_app ▸ .rfl) <| WShape.Compat.T_iff.2 <|
         (hi2_any z).compat hM (sb_app ▸ hb'_at_x'.mono_l (Valuation.LE.push.2 ⟨.rfl, hz2.T⟩))
       exact (WShapeFun.app_of_mem hmem).2.trans (WShapeFun.app_mono_r hz1)
@@ -2133,7 +2139,7 @@ theorem sound_forallE (hM : ModelEnv env)
     have hc : f₁.Compat sf := by
       rw [WShapeFun.compat_single]; intro ⟨xj, yj⟩ hmem hc
       have ⟨z, hz1, hz2⟩ := WShape.Compat.iff.1 hc
-      have sf_app : sf.app z = f'x.2.lift k := by rw [WShapeFun.single_app, if_pos hz2]
+      have sf_app : sf.app z = f'x.2.lift k := by rw [WShapeFun.single_app, ite_eq_left hz2]
       refine .mono ?_ (sf_app ▸ .rfl) <| WShape.Compat.T_iff.2 <|
         (hi1_any z).compat hM (sf_app ▸ he'_at_x'.mono_l (Valuation.LE.push.2 ⟨.rfl, hz2.T⟩))
       exact (WShapeFun.app_of_mem hmem).2.trans (WShapeFun.app_mono_r hz1)

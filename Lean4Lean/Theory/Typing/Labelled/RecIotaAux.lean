@@ -73,7 +73,7 @@ theorem iota_toA {rn d j Tj} (hrA : RecSpecA rn d j Tj) {ls : List VLevel}
     unfold iotaHeadArgs
     rw [List.drop_append_of_le_length (by rw [hpH]; exact Nat.le_refl _),
       List.drop_of_length_le (by rw [hpH]; exact Nat.le_refl _)]
-    simp [hpH]
+    simp
   have hAtake : (iotaArgsA d Tj c ls).take (recNB d) = bvars (recNB d) c.fields.length := by
     unfold iotaArgsA
     rw [List.append_assoc, List.take_append_of_le_length (by simp [bvars])]
@@ -297,7 +297,7 @@ theorem iota_rec_domG {g : VExpr → TShape} (hg : ∀ v, g (.bvar v) = ρ v) {j
   rw [← e] at WΨ
   refine dom_of_lift hAdm hTs hL hrT WΨ (fun i hi => ?_) hBty hg
   have h2 := congrArg (·[r - i]?) hpre
-  simp only [List.getElem?_take, show r - i < recNB d by omega, if_true] at h2
+  simp only [List.getElem?_take, show r - i < recNB d by omega, ite_true] at h2
   rw [h2, bvars_getElem? (by omega), Lift.liftVar_skipN]
   simp only [Lift.liftVar, Option.some.injEq, VExpr.bvar.injEq]; omega
 
@@ -468,7 +468,7 @@ theorem motive_stageG {rn} (hr : RecSpecG rn d j Tj) (hls : ∀ l ∈ ls, l.WF L
     have e1 : A[recNB d + i]'(by omega) = (idxArgs d c ls)[i] := by
       have h1 := args_getElem?_idx (d := d) (c := c) (ls := ls) (r := i) (by omega)
       have h2 := congrArg (·[recNB d + i]?) (hApre (i + 1) (by omega))
-      simp only [List.getElem?_take, show recNB d + i < recNB d + (i + 1) by omega, if_true] at h2
+      simp only [List.getElem?_take, show recNB d + i < recNB d + (i + 1) by omega, ite_true] at h2
       rw [h1, List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem hiI] at h2
       exact Option.some.inj h2
     rw [e1, ← teleEntry_eq (Ts := recArgTys d j Tj ls) (r := recNB d + i) (by omega),
@@ -543,7 +543,7 @@ theorem iotaEsA_getElem {X' : TShape} {r : Nat} (hr : r < recNB d + c.indices.le
     (iotaEsA d Tj c ls ρ xs X)[r] = (iotaEs d c ls ρ xs X')[r] := by
   have := congrArg (·[r]?) (iotaEsA_take (d := d) (Tj := Tj) (c := c) (ls := ls) (ρ := ρ)
     (X := X) (X' := X') hxs (r := recNB d + c.indices.length) (Nat.le_refl _))
-  simp only [List.getElem?_take, hr, if_true] at this
+  simp only [List.getElem?_take, hr, ite_true] at this
   rw [List.getElem?_eq_getElem he, List.getElem?_eq_getElem he'] at this
   exact Option.some.inj this
 
@@ -706,7 +706,7 @@ theorem iota_major_domA {rn} (hr : RecSpecA rn d j Tj) (hls : ∀ l ∈ ls, l.WF
     (hpH : (headPs Tj (d.recLevels.map (·.inst ls))
       (bvars d.params.length (d.allTypes.length + d.allCtors.length + c.fields.length))).length =
         dH.params.length)
-    (hcargs : ArgsEq ((iotaCtx d c).map (·.instL ls)).reverse
+    (_hcargs : ArgsEq ((iotaCtx d c).map (·.instL ls)).reverse
       (ctorArgTys dH cH (headLvls Tj (d.recLevels.map (·.inst ls))))
       (iotaHeadArgs d Tj c ls) (iotaHeadArgs d Tj c ls))
     (hmaj : ArgsEq (teleCtx (recArgTys d j Tj ls) (recNB d + Tj.indices.length))

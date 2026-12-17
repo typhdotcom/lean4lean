@@ -236,8 +236,8 @@ private theorem LR.lift_succ_aux :
           refine Iff.trans ?_ (LRS.DefEq.ctor_indTy (IH := LR (U := U) (Γ := Γ) henv hU k) (r := r) (hf := hf)).symm
           refine or_congr ?_ .rfl
           by_cases hs : StructOK env U Γ c A c'
-          · rw [if_pos hs, if_pos hs]; exact StructVal.lift ih.1 ih.2.1 ih.2.2 hU hma.indTy_tels
-          · rw [if_neg hs, if_neg hs]
+          · rw [ite_eq_left hs, ite_eq_left hs]; exact StructVal.lift ih.1 ih.2.1 ih.2.2 hU hma.indTy_tels
+          · rw [ite_eq_right hs, ite_eq_right hs]
             exact CtorVal.lift ih.1 ih.2.1 ih.2.2 hU hma.indTy_tels
         | bot => rw [WShape.lift_bot]; exact .rfl
         | sort => rw [WShape.lift_sort]; exact .rfl

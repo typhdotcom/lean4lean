@@ -55,7 +55,7 @@ theorem lookup_succ' {Γ : List VExpr} {n : Nat} {A ty ty' : VExpr} (h : Lookup 
     (e : ty.lift = ty') : Lookup (A :: Γ) (n+1) ty' := e ▸ .succ h
 
 /-- The rule's right side `f a` is typed at `β` under the rule's binders. -/
-theorem QuotSpec.body_typed (hq : QuotSpec) {ls : List VLevel} {u v : VLevel}
+theorem QuotSpec.body_typed (_hq : QuotSpec) {ls : List VLevel} {u v : VLevel}
     (hls : ls = [u, v]) (hl : ∀ l ∈ ls, l.WF LModel.U) :
     (quotCtx ls).reverse ⊢ .app (.bvar 2) (.bvar 0) : .bvar 3 := by
   subst hls
@@ -130,10 +130,10 @@ theorem mkConst_join {Δ Γ : List VExpr} (hΔ : ⊢ Δ) {ls : List VLevel} {u :
     | nil => exact absurd hf (by simp [TShape.follow])
     | cons i is =>
       rcases TShape.follow_join hcc hf with ⟨hi', hf'⟩ | ⟨hi', hf'⟩
-      · simp only [mergeW, hi', if_true]
+      · simp only [mergeW, hi', ite_true]
         have := key (Nat.le_max_left ..) hw₁ hd₁ hs₁ hf'
         first | exact this.1 | exact this.2
-      · simp only [mergeW, Nat.not_lt.2 hi', if_false]
+      · simp only [mergeW, Nat.not_lt.2 hi', ite_false]
         have := key (Nat.le_max_right ..) hw₂ hd₂ hs₂ hf'
         first | exact this.1 | exact this.2
 
@@ -365,7 +365,7 @@ theorem LiftData.join {Δ : List VExpr} (hΔ : ⊢ Δ) {ls : List VLevel} {u : V
       | simp at hf
     | cons i is =>
       rcases TShape.follow_join hcc hf with ⟨hi', hf'⟩ | ⟨hi', hf'⟩
-      · simp only [mergeW, hi', if_true]
+      · simp only [mergeW, hi', ite_true]
         first
         | exact (D₁.lift_dom hΔ (Nat.le_max_left ..) hf' hl).1
         | exact (D₁.lift_dom hΔ (Nat.le_max_left ..) hf' hl).2
@@ -373,7 +373,7 @@ theorem LiftData.join {Δ : List VExpr} (hΔ : ⊢ Δ) {ls : List VLevel} {u : V
         | exact (D₁.lift_full hΔ (Nat.le_max_left ..) hf' hl).2.1
         | exact (D₁.lift_full hΔ (Nat.le_max_left ..) hf' hl).2.2.1
         | exact (D₁.lift_full hΔ (Nat.le_max_left ..) hf' hl).2.2.2
-      · simp only [mergeW, Nat.not_lt.2 hi', if_false]
+      · simp only [mergeW, Nat.not_lt.2 hi', ite_false]
         first
         | exact (D₂.lift_dom hΔ (Nat.le_max_right ..) hf' hl).1
         | exact (D₂.lift_dom hΔ (Nat.le_max_right ..) hf' hl).2

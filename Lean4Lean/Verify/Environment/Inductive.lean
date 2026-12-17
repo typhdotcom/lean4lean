@@ -125,7 +125,7 @@ theorem TrEnv'.ignoreConsts : ∀ {cis : List ConstantInfo} {C},
     rw [List.map_cons, List.nodup_cons] at hnd
     refine TrEnv'.ignoreConsts (cis := cis) (.ignore (hfr _ (.head _)) (hs _ (.head _)) H) hnd.2
       (fun c hc => ?_) (fun c hc => hs c (.tail _ hc))
-    rw [H.map_wf.find?_insert, if_neg]; · exact hfr c (.tail _ hc)
+    rw [H.map_wf.find?_insert, ite_eq_right]; · exact hfr c (.tail _ hc)
     simp only [beq_iff_eq]; intro hh; exact hnd.1 (by rw [hh]; exact List.mem_map_of_mem hc)
 
 theorem VEnv.HasPrimitives.addConstList {env e : VEnv} : ∀ {cs : List (Name × VConstant)},

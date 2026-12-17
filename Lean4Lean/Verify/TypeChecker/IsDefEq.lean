@@ -450,7 +450,7 @@ theorem tryEtaStructCore.WF [VEnv.Injective] {c : VContext} {s : VState}
         -- the argument is a proof, so its field is
         have hFT := c.Ewf.ctorApp_fieldType hΓ hs ht hc hls hfs W hf
         have hfj := VEnv.Ctx.SubstEq.getElem fs.length rfl W (by simp [hfs]) j hjf (by simp; omega)
-        simp only [List.getElem_map, VExpr.Subst.consList_append] at hfj
+        simp only [List.getElem_map] at hfj
         rw [← VExpr.Subst.consList_append, (List.getElem?_eq_some_iff.1 hf).2] at hfj
         have hsame := hA2.uniqU c.Ewf hΓ hfj
         have := (hsame.of_l c.Ewf hΓ (hbp ‹_›)).hasType.2.uniqU c.Ewf hΓ hFT

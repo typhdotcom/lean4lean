@@ -198,7 +198,7 @@ theorem sound_const_on {E : VEnv} (hS : SoundOn E) {Γ : List VExpr} {c : Name}
     (hcE : E.constants c = some ci)
     (hls : ∀ l ∈ ls, l.WF LModel.U) (hls' : ∀ l ∈ ls', l.WF LModel.U)
     (hlen : ls.length = ci.uvars) (heq : List.Forall₂ (· ≈ ·) ls ls')
-    (hT : [] ⊢ ci.type.instL ls : .sort u) :
+    (_hT : [] ⊢ ci.type.instL ls : .sort u) :
     Sound Γ (.const c ls) (.const c ls') (ci.type.instL ls) := by
   have hc := hS.le.constants hcE
   have hlen' : ls'.length = ci.uvars := (Lean4Lean.List.Forall₂.length_eq heq).symm.trans hlen
@@ -240,12 +240,12 @@ theorem SoundOn.projIota_eq {E : VEnv} (hS : SoundOn E) {Γ : List VExpr}
     (h1 : E.inducts s = some (d, t)) (h2 : d.types[t]? = some T) (h3 : T.ctors = [c])
     (h4 : c.fields[k]? = some f) (h5 : fs[k]? = some a) (h6 : ∀ l ∈ ls, l.WF LModel.U)
     (h7 : ls.length = d.uvars) (h8 : As.length = d.params.length)
-    (h9 : fs.length = c.fields.length) (h10 : I.length = T.indices.length)
+    (h9 : fs.length = c.fields.length) (_h10 : I.length = T.indices.length)
     (h12 : (f.level.inst ls).WF LModel.U) (h13 : d.ProjAllowed c ls k)
-    (h15 : Γ ⊢ .appN (.const c.name ls) (As ++ fs) : .appN (.const s ls) (As ++ I))
+    (_h15 : Γ ⊢ .appN (.const c.name ls) (As ++ fs) : .appN (.const s ls) (As ++ I))
     (h16 : Γ ⊢ c.projType ls s k As (.appN (.const c.name ls) (As ++ fs)) :
       .sort (f.level.inst ls))
-    (h17 : Γ ⊢ a : c.projType ls s k As (.appN (.const c.name ls) (As ++ fs)))
+    (_h17 : Γ ⊢ a : c.projType ls s k As (.appN (.const c.name ls) (As ++ fs)))
     (ihP : SoundTy Γ (c.projType ls s k As (.appN (.const c.name ls) (As ++ fs)))
       (.sort (f.level.inst ls)))
     (hty : SoundTy Γ (.proj s k (.appN (.const c.name ls) (As ++ fs)))

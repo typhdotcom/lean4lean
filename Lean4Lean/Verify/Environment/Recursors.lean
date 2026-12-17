@@ -60,7 +60,7 @@ theorem MajorAt.inferImplicit {I : Name} :
       cases k with
       | zero => simpa [Expr.inferImplicit, mkForall, MajorAt] using h
       | succ k =>
-        simp only [Expr.inferImplicit, mkForall, MajorAt] at h ⊢
+        simp only [Expr.inferImplicit, MajorAt] at h ⊢
         exact MajorAt.inferImplicit n b h
     | _ => simp [MajorAt] at h
 
@@ -140,7 +140,7 @@ theorem getElem?_flatten_offset {α} : ∀ (L : List (List α)) (i p : Nat),
 theorem subarray_next {α} {s : Subarray α} (h : s.start < s.stop) :
     ∃ s', Std.Stream.next? s = some (s.array[s.start]'(Nat.lt_of_lt_of_le h s.stop_le_array_size), s') ∧
       s'.array = s.array ∧ s'.start = s.start + 1 ∧ s'.stop = s.stop := by
-  simp only [Std.Stream.next?, dif_pos h]
+  simp only [Std.Stream.next?, dite_eq_left h]
   exact ⟨_, rfl, rfl, rfl, rfl⟩
 
 /-- A loop over a list in `StateT Nat M` that always continues keeps an invariant. -/
@@ -168,12 +168,12 @@ theorem mkRecRules_loopU_eq (stats : InductiveStats) (recApps : Array Expr)
           mkRecInfos.mapIHConclusion stats ui Expr.lam (mkAppN recApps[·]!) uiTy 0)
   | 0, i, v, hn => by
     unfold mkRecRules.loopU
-    rw [dif_neg (by omega), List.drop_eq_nil_of_le (by simp; omega)]
+    rw [dite_eq_right (by omega), List.drop_eq_nil_of_le (by simp; omega)]
     simp
   | n + 1, i, v, hn => by
     have hi : i < u.size := by omega
     unfold mkRecRules.loopU
-    rw [dif_pos hi]
+    rw [dite_eq_left hi]
     rcases hu : u[i] with ⟨ui, uiTy⟩
     dsimp only
     rw [mkRecRules_loopU_eq stats recApps u k n (i + 1) _ (by omega)]
@@ -539,8 +539,8 @@ theorem declareRecursors.WF {c₂ c : VContext} {nparams : Nat} {types : List In
         · show (getRecLevelParams elimLevel c₂.lparams).length = d.recUVars
           unfold VInductDecl.recUVars
           rcases hEu with rfl | ⟨u, rfl, hu⟩
-          · rw [if_neg (fun h => hE.1 h rfl)]; simp [getRecLevelParams, hR.uvars]
-          · rw [if_pos (hE.2 (by simp))]; simp [getRecLevelParams, hR.uvars]
+          · rw [ite_eq_right (fun h => hE.1 h rfl)]; simp [getRecLevelParams, hR.uvars]
+          · rw [ite_eq_left (hE.2 (by simp))]; simp [getRecLevelParams, hR.uvars]
         · have := (hR.recType i _ _ hTi hinfo envC h1 h2 h3).inferImplicit 1000 false
           simp only [recTypeExpr] at this; exact this
   · obtain ⟨-, -, recs, hc, hq, hnd, hfr, hpr, hrecs⟩ := hp

@@ -673,7 +673,7 @@ theorem iota_rhs [VEnv.Injective] {env : VEnv} (hF : d.RecFacts env 𝐔 𝐥) (
         · simp only [subst, subst_appN, List.map_map, List.length_map, List.length_zipIdx]
           rw [bvar_subst_iota L hL (Nat.le_of_lt hqC) (by omega),
             bvar_subst_iota L hL (Nat.le_of_lt hqC) (by omega), bvars_subst_iota,
-            if_neg (by omega), if_pos (by omega),
+            ite_eq_right (by omega), ite_eq_left (by omega),
             show ra.binders.length + r + 𝐦 + q + (𝐓 - 1 - ra.typeIdx) - r + (𝐂 - q) =
               ra.binders.length + 𝐦 + 𝐂 + (𝐓 - 1 - ra.typeIdx) by omega,
             show ra.binders.length + r + (𝐦 - 1 - k) - r = ra.binders.length + (𝐦 - 1 - k) by
@@ -702,7 +702,7 @@ theorem iota_rhs [VEnv.Injective] {env : VEnv} (hF : d.RecFacts env 𝐔 𝐥) (
     exact this
   rw [Subst.consList_append] at h
   simp only [subst, subst_appN, VInductiveType.ctorApp_subst] at h
-  rw [hb _ (by simp) _ (by omega), if_neg (by omega),
+  rw [hb _ (by simp) _ (by omega), ite_eq_right (by omega),
     show 𝐮 + 𝐦 + q + (𝐓 - 1 - j) - 𝐮 + (𝐂 - q) = 𝐦 + 𝐂 + (𝐓 - 1 - j) by omega,
     e1 _ (by simp)] at h
   have e2 : ∀ (L : List VExpr), L.length = 𝐮 →
@@ -713,7 +713,7 @@ theorem iota_rhs [VEnv.Injective] {env : VEnv} (hF : d.RecFacts env 𝐔 𝐥) (
     rw [bvars_map_subst]; conv => rhs; rw [bvars]
     apply List.map_congr_left; intro x hx
     simp only [List.mem_reverse, List.mem_range] at hx
-    rw [hb L hL _ (by omega), if_neg (by omega)]; congr 1; omega
+    rw [hb L hL _ (by omega), ite_eq_right (by omega)]; congr 1; omega
   have e3 : ∀ (L : List VExpr), L.length = 𝐮 →
       (bvars 𝐦 𝐮).map
         (·.subst (((Subst.ofLift (.skipN .refl (𝐂 - q + 𝐦))).consList (bvars 𝐦 0)).consList L)) =
@@ -722,7 +722,7 @@ theorem iota_rhs [VEnv.Injective] {env : VEnv} (hF : d.RecFacts env 𝐔 𝐥) (
     rw [bvars_map_subst]; conv => rhs; rw [bvars]
     apply List.map_congr_left; intro x hx
     simp only [List.mem_reverse, List.mem_range] at hx
-    rw [hb L hL _ (by omega), if_pos (by omega)]; congr 1; omega
+    rw [hb L hL _ (by omega), ite_eq_left (by omega)]; congr 1; omega
   rw [e2 _ (by simp), e3 _ (by simp)] at h
   simpa only [List.append_assoc] using h
 

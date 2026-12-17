@@ -136,7 +136,7 @@ theorem inferLambda.loop.SWF {c c' : Context} {s : State} {e₀ e : Expr} {arr :
       · exact fun fv h => E.dom_of (hdom fv (by simp [Expr.fvarsList, h]))
       · have ⟨HS, h1, h2⟩ := H S hS he
         refine ⟨HS.push T E fun d hd => ?_, h2.mono (Supp.addFVars_mono (by simp))⟩
-        simp only [LocalContext.find?_mkLocalDecl wf.lctxWF E.fresh, beq_self_eq_true, if_true,
+        simp only [LocalContext.find?_mkLocalDecl wf.lctxWF E.fresh, beq_self_eq_true, ite_true,
           Option.some.injEq] at hd; subst hd
         exact SuppIn.instantiateRev_fvars harr h1
     split
@@ -177,7 +177,7 @@ theorem inferForall.loop.SWF {c c' : Context} {s : State} {e₀ e : Expr} {arr :
       have hS' := T.closed HS wf.lctxWF hS
       have hd' := SuppIn.instantiateRev_fvars harr h1
       refine ⟨HS.push T E fun d hd => ?_, h2.mono (Supp.addFVars_mono (by simp)), ?_⟩
-      · simp only [LocalContext.find?_mkLocalDecl wf.lctxWF E.fresh, beq_self_eq_true, if_true,
+      · simp only [LocalContext.find?_mkLocalDecl wf.lctxWF E.fresh, beq_self_eq_true, ite_true,
           Option.some.injEq] at hd; subst hd
         exact hd'
       · simp only [Array.toList_push, List.mem_append, List.mem_singleton]
@@ -218,7 +218,7 @@ theorem inferLet.loop.SWF {c c' : Context} {s : State} {e₀ e : Expr} {arr : Ar
       · exact fun fv h => E.dom_of (hdom fv (by simp [Expr.fvarsList, h]))
       · have ⟨HS, h1, h2, h3⟩ := H S hS he
         refine ⟨HS.push T E fun d hd => ?_, h3.mono (Supp.addFVars_mono (by simp))⟩
-        simp only [LocalContext.find?_mkLetDecl wf.lctxWF E.fresh, beq_self_eq_true, if_true,
+        simp only [LocalContext.find?_mkLetDecl wf.lctxWF E.fresh, beq_self_eq_true, ite_true,
           Option.some.injEq] at hd; subst hd
         exact ⟨SuppIn.instantiateRev_fvars harr h1, SuppIn.instantiateRev_fvars harr h2⟩
     split
@@ -297,8 +297,8 @@ theorem inferProj.SWF {c : Context} {s : State} {struct structType : Expr}
     have hI S (hS : S.Closed c) (h : (Expr.proj typeName idx struct).SuppIn S) : type.SuppIn S :=
       htype S hS (hst S hS h)
     by_cases h1 : (typeName != I_name) = true
-    · rw [if_pos h1]; exact .failBind
-    rw [if_neg h1]
+    · rw [ite_eq_left h1]; exact .failBind
+    rw [ite_eq_right h1]
     refine (M.SWF.liftExcept envGet.SWF).lift.bind fun ci _ _ hci => ?_
     split
     · rename_i I_val

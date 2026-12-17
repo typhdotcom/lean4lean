@@ -219,7 +219,7 @@ theorem ctorConst_join {Δ Γ : List VExpr} (hΔ : ⊢ Δ) {cn : Name} {ls : Lis
              | exact ⟨hT0, hS0⟩)
     | cons i is =>
       rcases TShape.follow_join hcc hf with ⟨hi', hf'⟩ | ⟨hi', hf'⟩
-      · simp only [hi', if_true]
+      · simp only [hi', ite_true]
         first
           | (have := key (Nat.le_max_left ..) hw₁ hd₁ hs₁ hf'
              first | exact this.1 | exact this.2)
@@ -230,7 +230,7 @@ theorem ctorConst_join {Δ Γ : List VExpr} (hΔ : ⊢ Δ) {cn : Name} {ls : Lis
                   rw [TShape.leafOf_ne_nil _ hne]
                   rw [TShape.leafOf_ne_nil _ hne] at this
                   exact this.2))
-      · simp only [Nat.not_lt.2 hi', if_false]
+      · simp only [Nat.not_lt.2 hi', ite_false]
         first
           | (have := key (Nat.le_max_right ..) hw₂ hd₂ hs₂ hf'
              first | exact this.1 | exact this.2)
@@ -270,7 +270,7 @@ theorem Valuation.subst_subst {ρ : Valuation} {τ υ : Subst} :
   funext i; exact TShape.subst_id'
 
 theorem dirAt_bot {Δ Γ : List VExpr} {t σ ρ n} : SoundDirAt Δ Γ t σ ρ (Shape.T (n := n) .bot) :=
-  fun _ _ _ _ _ _ _ _ h₂ => ⟨_, h₂.wf, h₂, TShape.bot_le' (by simp [TShape.subst]), .refl h₂.wf⟩
+  fun _ _ _ _ _ _ _ _ h₂ => ⟨_, h₂.wf, h₂, TShape.bot_le' (by simp), .refl h₂.wf⟩
 
 theorem dirAt_bvar {Δ Γ : List VExpr} {i A σ ρ m} (hlk : Lookup Γ i A) (hle : m.LE Δ (ρ i)) :
     SoundDirAt Δ Γ (.bvar i) σ ρ m := by
@@ -520,7 +520,7 @@ theorem dirAt_lam {Δ Γ : List VExpr} (hΓ : ⊢ Γ) {A b B : VExpr} {u : VLeve
   have hle₁' : (m.subst τ).LE Θ (Shape.T (n := n+1)
       (ShapeS.lam (A.subst (σ.comp τ)) (ShapeFun.subst (Shape.subst · τ) τ g))) := by
     have := hle₁.subst hΘ Wτ
-    simp only [TShape.subst_T, TShape.subst, Shape.subst, subst_subst] at this
+    simp only [TShape.subst, Shape.subst, subst_subst] at this
     exact this
   have hA₁' : Interp Θ Γ A (σ.comp τ) ρ' (d.subst τ) := (hA₁.subst hΘ Wτ).mono_val hΘ hρ
   have hd₁' : (d.subst τ).HasType Θ .type := hd₁.subst hΘ Wτ
@@ -656,7 +656,7 @@ theorem dirAt_forallE {Δ Γ : List VExpr} (hΓ : ⊢ Γ) {A B : VExpr} {u v : V
   have hle₁' : (m.subst τ).LE Θ (Shape.T (n := n+1) (.forallE (A.subst (σ.comp τ))
       (B.subst (σ.comp τ).lift) (d.subst τ) (ShapeFun.subst (Shape.subst · τ) τ g))) := by
     have := hle₁.subst hΘ Wτ
-    simp only [TShape.subst_T, TShape.subst, Shape.subst, subst_subst, ← Subst.comp_lift] at this
+    simp only [TShape.subst, Shape.subst, subst_subst, ← Subst.comp_lift] at this
     exact this
   have hA₁' : Interp Θ Γ A (σ.comp τ) ρ' (Shape.T (d.subst τ)) := (hA₁.subst hΘ Wτ).mono_val hΘ hρ
   have hd₁' : TShape.HasType Θ (Shape.T (d.subst τ)) .type := hd₁.subst hΘ Wτ
@@ -1056,7 +1056,7 @@ theorem dirAt_recConst {Δ Γ : List VExpr} {rn d j Tj} {ls : List VLevel} {σ �
 
 /-! ## The quotient's constants -/
 
-theorem dirAt_quotConst {Δ Γ : List VExpr} (hΔ : ⊢ Δ) {ls : List VLevel} {u : VLevel}
+theorem dirAt_quotConst {Δ Γ : List VExpr} (_hΔ : ⊢ Δ) {ls : List VLevel} {u : VLevel}
     {c : TShape} {σ ρ m} (hq : QuotSpec) (hls : ls = [u]) (hu : u.WF LModel.U)
     (hc : Curried (quotOut ls) Δ [] (quotArgTys ls) c)
     (hw : c.WF Δ) (hle : m.LE Δ c) : SoundDirAt Δ Γ (.const ``Quot ls) σ ρ m := by
@@ -1367,15 +1367,15 @@ theorem IndData.join {Δ : List VExpr} (hΔ : ⊢ Δ) {s d t T} (hT : IndSpec s 
     | nil => simp [TShape.follow] at hf
     | cons i is =>
       rcases TShape.follow_join hcc hf with ⟨hi', hf'⟩ | ⟨hi', hf'⟩
-      · simp only [mergeW, hi', if_true]; exact (D₁.lift_dom hΔ (Nat.le_max_left ..) hf' hl).1
-      · simp only [mergeW, Nat.not_lt.2 hi', if_false]
+      · simp only [mergeW, hi', ite_true]; exact (D₁.lift_dom hΔ (Nat.le_max_left ..) hf' hl).1
+      · simp only [mergeW, Nat.not_lt.2 hi', ite_false]
         exact (D₂.lift_dom hΔ (Nat.le_max_right ..) hf' hl).1
   · cases path with
     | nil => simp [TShape.follow] at hf
     | cons i is =>
       rcases TShape.follow_join hcc hf with ⟨hi', hf'⟩ | ⟨hi', hf'⟩
-      · simp only [mergeW, hi', if_true]; exact (D₁.lift_dom hΔ (Nat.le_max_left ..) hf' hl).2
-      · simp only [mergeW, Nat.not_lt.2 hi', if_false]
+      · simp only [mergeW, hi', ite_true]; exact (D₁.lift_dom hΔ (Nat.le_max_left ..) hf' hl).2
+      · simp only [mergeW, Nat.not_lt.2 hi', ite_false]
         exact (D₂.lift_dom hΔ (Nat.le_max_right ..) hf' hl).2
   · cases path with
     | nil =>
@@ -1383,8 +1383,8 @@ theorem IndData.join {Δ : List VExpr} (hΔ : ⊢ Δ) {s d t T} (hT : IndSpec s 
       exact (hnil hl.symm).1
     | cons i is =>
       rcases TShape.follow_join hcc hf with ⟨hi', hf'⟩ | ⟨hi', hf'⟩
-      · simp only [mergeF, hi', if_true]; exact (D₁.lift_full hΔ (Nat.le_max_left ..) hf' hl).1
-      · simp only [mergeF, Nat.not_lt.2 hi', if_false]
+      · simp only [mergeF, hi', ite_true]; exact (D₁.lift_full hΔ (Nat.le_max_left ..) hf' hl).1
+      · simp only [mergeF, Nat.not_lt.2 hi', ite_false]
         exact (D₂.lift_full hΔ (Nat.le_max_right ..) hf' hl).1
   · cases path with
     | nil =>
@@ -1392,9 +1392,9 @@ theorem IndData.join {Δ : List VExpr} (hΔ : ⊢ Δ) {s d t T} (hT : IndSpec s 
       exact (hnil hl.symm).2
     | cons i is =>
       rcases hleafJ hf with ⟨he, hi', hf'⟩ | ⟨he, hi', hf'⟩
-      · simp only [mergeF, hi', if_true]; rw [he]
+      · simp only [mergeF, hi', ite_true]; rw [he]
         exact (D₁.lift_full hΔ (Nat.le_max_left ..) hf' hl).2
-      · simp only [mergeF, Nat.not_lt.2 hi', if_false]; rw [he]
+      · simp only [mergeF, Nat.not_lt.2 hi', ite_false]; rw [he]
         exact (D₂.lift_full hΔ (Nat.le_max_right ..) hf' hl).2
 
 theorem dirAt_indConst {Δ Γ : List VExpr} {s : Name} {ls : List VLevel} {d t T}

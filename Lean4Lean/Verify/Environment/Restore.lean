@@ -60,10 +60,10 @@ theorem _root_.Lean4Lean.VExpr.liftN_subst_liftN {e : VExpr} {σ : VExpr.Subst} 
   rw [← VExpr.lift'_consN_skipN, VExpr.subst_lift', ← VExpr.lift'_consN_skipN, VExpr.lift'_subst]
   congr 1; funext i
   simp only [VExpr.Subst.lift_l, VExpr.Subst.lift_r, Lift.liftVar_consN_skipN, liftVar,
-    Nat.not_lt_zero, if_false, VExpr.lift'_consN_skipN, VExpr.Subst.liftN_apply]
+    Nat.not_lt_zero, ite_false, VExpr.lift'_consN_skipN, VExpr.Subst.liftN_apply]
   by_cases h : i < k
-  · rw [if_pos (by omega), if_pos h]; simp [VExpr.liftN, liftVar]
-  · rw [if_neg (by omega), if_neg h, VExpr.liftN_liftN, show n + i - (k + n) = i - k by omega,
+  · rw [ite_eq_left (by omega), ite_eq_left h]; simp [VExpr.liftN, liftVar]
+  · rw [ite_eq_right (by omega), ite_eq_right h, VExpr.liftN_liftN, show n + i - (k + n) = i - k by omega,
       Nat.add_comm]
 
 /-- Instantiating the `n` variables of a nested occurrence's context, below the binders a term
@@ -133,13 +133,13 @@ theorem PTr.inst' {As : List VExpr} {args : List Expr} {ys : List VExpr}
   induction H generalizing dk k Γ' with
   | @bvar Γ i e A h =>
     rcases W.find? h with ⟨i', hi, ⟨⟩, A', h'⟩ | ⟨j, hj, ⟨⟩, rfl⟩
-    · simp only [Expr.instantiate', if_pos hi]; exact .bvar h'
-    · simp only [Expr.instantiate', show ¬dk + j < dk by omega, if_false,
+    · simp only [Expr.instantiate', ite_eq_left hi]; exact .bvar h'
+    · simp only [Expr.instantiate', show ¬dk + j < dk by omega, ite_false,
         show dk + j - dk = j by omega]
       have hj' : j < args.reverse.length := by simp; omega
-      rw [dif_pos hj']
-      rw [VExpr.subst, VExpr.Subst.liftN_apply, if_neg (by omega),
-        show k + j - k = j by omega, VExpr.Subst.consList_apply, dif_pos (by omega)]
+      rw [dite_eq_left hj']
+      rw [VExpr.subst, VExpr.Subst.liftN_apply, ite_eq_right (by omega),
+        show k + j - k = j by omega, VExpr.Subst.consList_apply, dite_eq_left (by omega)]
       obtain ⟨x, y, hx, hy, hxy⟩ : ∃ x y, args.reverse[j]? = some x ∧ ys.reverse[j]? = some y ∧
           PTr Us CL Δ x y := forall₂_getElem?_rev hys j (by omega)
       rw [List.getElem?_eq_some_iff] at hx hy
@@ -181,7 +181,7 @@ theorem lookup_zip_idxOf : ∀ {ps : List Name} {ls : List Level} {p : Name},
     · subst hq; simp
     · have hq' : (q == p) = false := by simpa using Ne.symm hq
       have hq'' : (p == q) = false := by simpa using hq
-      simp only [List.idxOf_cons, hq', cond_false, Bool.false_eq_true, ite_false,
+      simp only [List.idxOf_cons, hq', Bool.false_eq_true, ite_false,
         List.length_cons] at h ⊢
       obtain ⟨h1, h2⟩ := lookup_zip_idxOf (ps := ps) (ls := ls) (p := p) (by omega)
         (by simpa using hl)
@@ -239,7 +239,7 @@ theorem rawFn_toConstructor {ps : List Name} {ls : List Level} {l : Literal} :
       Expr.natSucc, Expr.replaceNoCache, rawFn]
   | strVal s =>
     simp only [Literal.toConstructor, Expr.strLitToConstructor]
-    simp [Expr.replaceNoCache, rawFn, substLevelParams]
+    simp [Expr.replaceNoCache, rawFn]
     induction s.toList <;> simp_all [Expr.replaceNoCache, rawFn, substLevelParams]
 
 /-- Instantiating level parameters keeps a plain translation, at the instantiated levels. -/
@@ -447,7 +447,7 @@ theorem _root_.Lean4Lean.VExpr.AuxAt.leadFree {ls₀ : List VLevel} {e : VExpr} 
         by_cases hl : xs.length = h.n
         · have : restoreAux R (.app f a) = some (h.inst ls xs) := by
             simp [restoreAux, hs, hR, hl]
-          rw [if_pos hl] at H; rw [this]
+          rw [ite_eq_left hl] at H; rw [this]
           intro c' ls' xs' hs' x hx
           simp only [Option.some.injEq, Prod.mk.injEq] at hs'
           obtain ⟨-, -, rfl⟩ := hs'
@@ -455,7 +455,7 @@ theorem _root_.Lean4Lean.VExpr.AuxAt.leadFree {ls₀ : List VLevel} {e : VExpr} 
           obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
           trivial
         · have : restoreAux R (.app f a) = none := by simp [restoreAux, hs, hR, hl]
-          rw [if_neg hl] at H; rw [this]; exact hfa H
+          rw [ite_eq_right hl] at H; rw [this]; exact hfa H
 
 theorem constSpine?_liftN : ∀ {e : VExpr} {n k : Nat},
     (e.liftN n k).constSpine? = e.constSpine?.map fun x => (x.1, x.2.1, x.2.2.map (·.liftN n k))
@@ -762,17 +762,17 @@ theorem PTr.noPartial (S : RestoreSpec r env' lparams auxRec Us CL R ren)
       · refine descend ?_
         rw [restoreFn_of_not_const hne]
         simp only [ElimNestedInductive.Result.auxFn, hs, Option.bind_some]
-        exact if_neg hr
+        exact ite_eq_right hr
     | none => exact descend (restoreFn_of_spine_none hne hs)
   | @letE _ _ _ _ _ _ _ _ _ _ _ _ _ ihv ihb =>
-    simp only [Expr.replaceNoCache, restoreFn_letE, Expr.updateLetE!, Expr.ConstsOK] at hc
+    simp only [Expr.replaceNoCache, restoreFn_letE, Expr.updateLetE!] at hc
     exact ihb (hΔ.cons (ihv hΔ hc.2.1)) hc.2.2
   | @mdata _ g g' d Hg ih =>
     intro c ls xs hh he hR
     have hne : ∀ c ls, Expr.mdata d g ≠ .const c ls := nofun
     have descend (hfn : ElimNestedInductive.Result.restoreFn r env' lparams auxRec (.mdata d g) = none) :
         hh.n ≤ xs.length := by
-      simp only [Expr.replaceNoCache, hfn, Expr.updateMData!, Expr.ConstsOK] at hc
+      simp only [Expr.replaceNoCache, hfn, Expr.updateMData!] at hc
       exact ih hΔ hc _ _ _ _ he hR
     cases hs : ElimNestedInductive.Result.constSpine? (.mdata d g) with
     | some x =>
@@ -785,7 +785,7 @@ theorem PTr.noPartial (S : RestoreSpec r env' lparams auxRec Us CL R ren)
       · refine descend ?_
         rw [restoreFn_of_not_const hne]
         simp only [ElimNestedInductive.Result.auxFn, hs, Option.bind_some]
-        exact if_neg hr
+        exact ite_eq_right hr
     | none => exact descend (restoreFn_of_spine_none hne hs)
 
 /-! ### Changing the context -/
@@ -1004,7 +1004,7 @@ theorem restoreFn_of_repl {t : Expr} (ht : ∀ c' ls', t = .const c' ls' → aux
     · rename_i c' ls'; simp [ht c' ls' rfl]
     · rfl
   rw [this]; simp only [ElimNestedInductive.Result.auxFn, hsp, Option.bind_some]
-  exact if_pos hcond
+  exact ite_eq_left hcond
 
 /-- **The restoration on translations.** A plain translation of a term gives one of what
 `restoreNested` makes of it, which is the restored translation where the leading arguments
@@ -1110,7 +1110,7 @@ theorem PTr.restore (S : RestoreSpec r env' lparams auxRec Us CL R ren)
       · refine descend ?_
         rw [restoreFn_of_not_const hne]
         simp only [ElimNestedInductive.Result.auxFn, hsp, Option.bind_some]
-        exact if_neg hcond
+        exact ite_eq_right hcond
     | none => exact descend (restoreFn_of_spine_none hne hsp)
   | lam _ _ ih1 ih2 =>
     have e1 : ∀ {n t b bi}, ρ (.lam n t b bi) = .lam n (ρ t) (ρ b) bi := by
@@ -1164,7 +1164,7 @@ theorem PTr.restore (S : RestoreSpec r env' lparams auxRec Us CL R ren)
       · refine descend ?_
         rw [restoreFn_of_not_const hne]
         simp only [ElimNestedInductive.Result.auxFn, hsp, Option.bind_some]
-        exact if_neg hcond
+        exact ite_eq_right hcond
     | none => exact descend (restoreFn_of_spine_none hne hsp)
   | proj _ ih =>
     have e1 : ∀ {s i e}, ρ (.proj s i e) = .proj s i (ρ e) := by
@@ -1269,7 +1269,7 @@ theorem RestoreSpec.repl_of_nested
       rw [instantiateLevelParamsRaw_eq, Expr.mkAppN_eq_mkAppList, replaceNoCache_rawFn_mkAppList,
         Expr.instantiateRev_eq_instantiate', instantiate'_mkAppList]
       simp [Expr.replaceNoCache, rawFn, Expr.instantiate', instantiateLevelParamsRaw_eq,
-        Expr.instantiateRev_eq_instantiate', Function.comp_def]
+        Function.comp_def]
     refine ⟨Expr.mkAppList (.const (c.replacePrefix auxI I_c)
       (I_ls.map (ElimNestedInductive.Result.substLevelParams fun x => List.lookup x (lparams.zip ls))))
       (Ds.toList.map fun d => (ElimNestedInductive.Result.instantiateLevelParamsRaw d lparams

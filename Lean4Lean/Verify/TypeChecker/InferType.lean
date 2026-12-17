@@ -22,9 +22,9 @@ theorem instantiate1'_eqv₂ {e₁ e₂ a₁ a₂ : Expr} (ha : a₁ == a₂) :
     simp [instantiate1', eqv']
   all_goals intros; subst_vars; try simp [*]
   rename_i i
-  by_cases h1 : i < k <;> simp only [h1, if_true, if_false]
+  by_cases h1 : i < k <;> simp only [h1, ite_true, ite_false]
   · simp [eqv']
-  by_cases h2 : i = k <;> simp only [h2, if_true, if_false]
+  by_cases h2 : i = k <;> simp only [h2, ite_true, ite_false]
   · simpa [(· == ·)] using liftLooseBVars'_eqv ha
   · simp [eqv']
 
@@ -291,7 +291,7 @@ theorem inferApp.loop.WF [VEnv.Injective] {c : VContext} {s : VState}
     RecM.WF c s (inferApp.loop e₀ ⟨args⟩ fType j i) fun ty _ =>
       ∃ e₁' ty', c.TrTyping (e.mkAppRevList lm |>.mkAppList lr) ty e₁' ty' := by
   subst i j; rw [inferApp.loop.eq_def]
-  simp [hargs, Expr.instantiateList_reverse]
+  simp [hargs]
   have henv := c.Ewf; have hΔ := c.Δwf
   cases lr with simp
   | cons a lr =>
@@ -307,7 +307,7 @@ theorem inferApp.loop.WF [VEnv.Injective] {c : VContext} {s : VState}
       · exact fun _ hP he => (hbelow _ hP he).2
       simp [← Expr.instantiateList_instantiate1_comm ha0.looseBVarRange_zero]
       exact .inst henv hΔ (ha'.defeqU_r henv hΔ ⟨_, uA.symm⟩) ⟨_, hbody, _, uB⟩ (ha.trExpr henv hΔ)
-    · simp [Nat.add_sub_cancel_left, Expr.instantiateRevList_reverse,
+    · simp [Nat.add_sub_cancel_left, 
         Expr.instantiate'_eq_instantiateList hlm]
       refine (ensureForallCore.WF' hfty).bind fun _ _ _ ⟨hb, ⟨_, h2, h3⟩, eq⟩ => ?_
       obtain ⟨name, ty, body, bi, rfl⟩ := eq; simp [Expr.bindingBody!]
@@ -528,7 +528,7 @@ theorem _root_.Lean4Lean.TypeChecker.LitApp.const {C : Environment} {P} {n ls ci
   intro J ls' Ds ci' h hf _
   rcases eqv_mkAppN_const h with ⟨h', hD⟩ | ⟨_, _, _, _, h', -⟩
   · cases h'; cases hci.symm.trans hf; subst hty hD
-    exact ⟨by simpa [Expr.instForall] using BEq.rfl, fun _ h => by simp at h⟩
+    exact ⟨by simp [Expr.instForall], fun _ h => by simp at h⟩
   · cases h'
 
 mutual
@@ -536,7 +536,7 @@ mutual
 theorem inferTypeCore.WF_lit [VEnv.Injective] (hb : e.hasLooseBVars = false)
     (h1 : e.FVarsIn (· ∈ c.vlctx.fvars))
     (hinf : inferOnly = true → ∃ e', c.TrExprS e e') :
-    (inferTypeCore e inferOnly).WF c s fun ty s' => (∃ e' ty', c.TrTyping e ty e' ty') ∧
+    (inferTypeCore e inferOnly).WF c s fun ty _s' => (∃ e' ty', c.TrTyping e ty e' ty') ∧
       (inferOnly = false →
         LitApp c.env (ArgTyped c.venv c.lparams c.vlctx) e ty) := by
   unfold inferTypeCore; lift_lets; intro F
@@ -667,7 +667,7 @@ type's literal binders (`LitApp`), which the cache of checked types keeps. -/
 theorem inferType'.WF_lit [VEnv.Injective]
     (h1 : e.FVarsIn (· ∈ c.vlctx.fvars))
     (hinf : inferOnly = true → ∃ e', c.TrExprS e e') :
-    (inferType' e inferOnly).WF c s fun ty s' => (∃ e' ty', c.TrTyping e ty e' ty') ∧
+    (inferType' e inferOnly).WF c s fun ty _s' => (∃ e' ty', c.TrTyping e ty e' ty') ∧
       (inferOnly = false →
         LitApp c.env (ArgTyped c.venv c.lparams c.vlctx) e ty) := by
   unfold inferType'

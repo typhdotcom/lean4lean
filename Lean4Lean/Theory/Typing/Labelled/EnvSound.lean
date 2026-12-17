@@ -420,6 +420,7 @@ theorem mutual_bodies {ds : List VDecl} {E E₁ : VEnv} {cis : List VDefVal}
   intro ci hci ls hls _
   exact (((h2 ci hci).instL hls).soundOn hS₁ hE₁ (Γ := []) trivial trivial).ty
 
+omit [LModel] in
 /-- **`SoundOn` a block's `envT` and `envR`**, from `SoundOn` the environment before it and its
 new type formers' semantic types: the new constructors are typed by their telescope in `envT`, and
 `envR` adds only recursors, no rules. -/
@@ -429,7 +430,7 @@ theorem soundOn_block [LModel] {ds : List VDecl} {E E' envT envC envR : VEnv} {d
     (hCc : envT.addConstList dcl.ctorConsts = some envC)
     (hRc : envC.addConstList dcl.recConsts = some envR)
     (hB : (envR.addDefEqList dcl.iotaRules).addBlock dcl = some E')
-    (henvT : envT.Ordered) (hTIT : ∀ U, envT.TypingInv U) (henvR : envR.Ordered)
+    (henvT : envT.Ordered) (hTIT : ∀ U, envT.TypingInv U) (_henvR : envR.Ordered)
     (hind : ∀ {s ci d₂ t T} {ls : List VLevel}, E'.constants s = some ci →
       E.constants s = none → IndSpec s d₂ t T → (∀ l ∈ ls, l.WF LModel.U) →
       ls.length = d₂.uvars →

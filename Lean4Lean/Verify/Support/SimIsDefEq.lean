@@ -20,7 +20,7 @@ theorem _root_.Lean4Lean.Supp.Closed.push {S : Supp} {c₁ : Context} {s : State
   have E := wf.ctxExt f₁ (name := name) (ty := ty) (bi := bi)
   have T := (Tele.nil (c := c₁)).push E
   have TS := (TeleSupp.nil (c := c₁) (S := S)).push Tele.nil E fun d hd => by
-    simp only [LocalContext.find?_mkLocalDecl wf.lctxWF E.fresh, beq_self_eq_true, if_true,
+    simp only [LocalContext.find?_mkLocalDecl wf.lctxWF E.fresh, beq_self_eq_true, ite_true,
       Option.some.injEq] at hd; subst hd
     exact hty.mono Supp.le_addFVars
   simpa using T.closed TS (wf.lctxWF.mkLocalDecl E.fresh) hS

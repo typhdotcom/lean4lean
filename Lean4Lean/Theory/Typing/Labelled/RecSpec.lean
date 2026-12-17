@@ -27,7 +27,7 @@ variable (d : VInductDecl)
 def recNB : Nat := d.params.length + d.allTypes.length + d.allCtors.length
 
 /-- The `j`th recursor's arguments at its own level parameters, outermost first. -/
-def recArgTys0 (j : Nat) (Tj : VInductiveType) : List VExpr :=
+def recArgTys0 (_j : Nat) (Tj : VInductiveType) : List VExpr :=
   let n := d.params.length
   let T := d.allTypes.length
   let C := d.allCtors.length

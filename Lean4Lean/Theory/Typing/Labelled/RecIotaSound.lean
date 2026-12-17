@@ -506,7 +506,7 @@ theorem bvars_liftN_lo (n a k : Nat) (h : n ≤ k) : (bvars n 0).map (·.liftN a
   apply List.map_congr_left
   intro i hi
   simp only [List.mem_reverse, List.mem_range] at hi
-  simp only [Function.comp_apply, liftN, liftVar, Nat.add_zero, if_pos (show i < k by omega)]
+  simp only [Function.comp_apply, liftN, liftVar, Nat.add_zero, ite_eq_left (show i < k by omega)]
 
 theorem majBase_liftN (a : Nat) :
     (majBase d Tj ls).liftN a Tj.indices.length = .appN (.const Tj.name (d.recLevels.map (·.inst ls)))
@@ -828,7 +828,7 @@ theorem consList_take_map_eq (τ : Subst) {L : List VExpr} {f : VExpr → VExpr}
     τ.consList ((L.take r).map f) v = f a := by
   rw [consList_lt' _ (by simp; omega), List.getElem_eq_iff]
   simp only [List.length_map, List.length_take, Nat.min_eq_left hr, List.getElem?_map,
-    List.getElem?_take, show r - 1 - v < r by omega, if_true, ha, Option.map_some]
+    List.getElem?_take, show r - 1 - v < r by omega, ite_true, ha, Option.map_some]
 
 theorem args_getElem?_idx {r : Nat} (hr : r < c.indices.length) :
     ((iotaArgs d c).map (·.instL ls))[recNB d + r]? = (idxArgs d c ls)[r]? := by
@@ -858,14 +858,14 @@ theorem stage_agree {σ : Subst} {i : Nat} (hi : i ≤ c.indices.length) :
   rw [Lift.liftVar_consN_skipN, Lift.liftVar_consN_skipN]
   simp only [liftVar]
   by_cases hvi : v < i
-  · rw [if_pos hvi, if_pos hvi]
+  · rw [ite_eq_left hvi, ite_eq_left hvi]
     obtain ⟨a, ha⟩ : ∃ a, (idxArgs d c ls)[i - 1 - v]? = some a :=
       ⟨_, List.getElem?_eq_getElem (by simp; omega)⟩
     rw [consList_take_map_eq _ (by simp; omega) hvi ha,
       consList_take_map_eq _ (by omega) (by omega)
         (by rw [show recNB d + i - 1 - v = recNB d + (i - 1 - v) by omega,
           args_getElem?_idx (by omega)]; exact ha)]
-  · rw [if_neg hvi, if_neg hvi, consList_ge' _ _ (by simp; omega),
+  · rw [ite_eq_right hvi, ite_eq_right hvi, consList_ge' _ _ (by simp; omega),
       consList_take_map_eq _ (by omega) (by simp [recNB] at hv ⊢; omega)
         (args_getElem?_bv (by simp [recNB] at hv ⊢; omega))]
     simp only [VExpr.subst, List.length_map, List.length_take, length_idxArgs,
@@ -896,7 +896,7 @@ theorem ofList_take_eq {L : List TShape} {r v : Nat} (hr : r ≤ L.length) (hv :
     (hx : L[r - 1 - v]? = some x) : Valuation.ofList (L.take r) v = x := by
   rw [Valuation.ofList_lt _ (by simp; omega), List.getElem_eq_iff]
   simp only [List.length_take, Nat.min_eq_left hr, List.getElem?_take,
-    show r - 1 - v < r by omega, if_true, hx]
+    show r - 1 - v < r by omega, ite_true, hx]
 
 /-- The two valuations the `i`th index's type is read at agree along the two lifts. -/
 theorem val_agree {ρ : Valuation} {xs : List TShape} {X : TShape}
@@ -913,16 +913,16 @@ theorem val_agree {ρ : Valuation} {xs : List TShape} {X : TShape}
   have hl : ((bvars (recNB d) c.fields.length).map (vslot ρ) ++ xs ++ [X]).length =
       recNB d + c.indices.length + 1 := by simp [hxs]; omega
   by_cases hvi : v < i
-  · rw [if_pos hvi, if_pos hvi, Valuation.pushList_lt _ _ (by simp; omega)]
+  · rw [ite_eq_left hvi, ite_eq_left hvi, Valuation.pushList_lt _ _ (by simp; omega)]
     obtain ⟨x, hx⟩ : ∃ x, xs[i - 1 - v]? = some x := ⟨_, List.getElem?_eq_getElem (by omega)⟩
     rw [ofList_take_eq (by omega) (by omega) (x := x)]
     · rw [List.getElem_eq_iff]
       simp only [List.length_take, Nat.min_eq_left (show i ≤ xs.length by omega),
-        List.getElem?_take, show i - 1 - v < i by omega, if_true, hx]
+        List.getElem?_take, show i - 1 - v < i by omega, ite_true, hx]
     · rw [show recNB d + i - 1 - v = recNB d + (i - 1 - v) by omega,
         List.getElem?_append_left (by simp; omega), List.getElem?_append_right (by simp)]
       simpa using hx
-  · rw [if_neg hvi, if_neg hvi]
+  · rw [ite_eq_right hvi, ite_eq_right hvi]
     have e := Valuation.pushList_ge ρ (xs.take i)
       (d.allTypes.length + d.allCtors.length + c.fields.length + v - i)
     rw [List.length_take, Nat.min_eq_left (show i ≤ xs.length by omega),
@@ -1108,7 +1108,7 @@ theorem iota_idxField_dom {rn} (hr : RecSpec rn d j Tj) (hls : ∀ l ∈ ls, l.W
     (hk : k < c.fields.length) (hi : i < c.indices.length) {A : VExpr}
     (hFt : c.fields[k].type = A.liftN k) (hIi : Tj.indices[i]? = some (A.liftN i)) {u : VLevel}
     (hAt : LModel.env.HasType d.uvars d.params.reverse A (.sort u))
-    (he : recNB d + i < (iotaEs d c ls ρ xs X).length) :
+    (_he : recNB d + i < (iotaEs d c ls ρ xs X).length) :
     ∃ a, Interp Δ (teleCtx (recArgTys d j Tj ls) (recNB d + i))
         (teleEntry (recArgTys d j Tj ls) (recNB d + i))
         (Subst.dflt.consList (((iotaEs d c ls ρ xs X).take (recNB d + i)).map (·.1.subst σ)))
@@ -1297,7 +1297,7 @@ theorem consList_offset {L₁ L₂ : List VExpr} {n : Nat} (h₁ : n ≤ L₁.le
   have e1 : L₁.length - 1 - (i + (L₁.length - n)) = n - 1 - i := by omega
   have e2 : L₂.length - 1 - (i + (L₂.length - n)) = n - 1 - i := by omega
   have := congrArg (·[n - 1 - i]?) h
-  simp only [List.getElem?_take, if_pos (show n - 1 - i < n by omega)] at this
+  simp only [List.getElem?_take, ite_eq_left (show n - 1 - i < n by omega)] at this
   rw [List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem (by omega)] at this
   simp only [e1, e2]
   exact Option.some.inj this
@@ -1311,7 +1311,7 @@ theorem ofList_offset {L₁ L₂ : List TShape} {n : Nat} (h₁ : n ≤ L₁.len
   have e2 : L₂.length - 1 - (i + (L₂.length - n)) = n - 1 - i := by omega
   rw [e1, e2]
   have := congrArg (·[n - 1 - i]?) h
-  simp only [List.getElem?_take, if_pos (show n - 1 - i < n by omega)] at this
+  simp only [List.getElem?_take, ite_eq_left (show n - 1 - i < n by omega)] at this
   rw [this]
 
 /-- **The major premise's input is typed at the recursor's major entry**: the constructor shape at
@@ -1320,12 +1320,12 @@ from the constructor's telescope through the iota rule's context to the recursor
 type former's label-only shape, read over the type former's own telescope and moved to the
 recursor's. -/
 theorem iota_major_dom' {rn} (hr : RecSpec rn d j Tj) (hls : ∀ l ∈ ls, l.WF LModel.U)
-    (hlen : ls.length = d.recUVars) {q : Nat} (hq : d.allCtors[q]? = some (j, c))
+    (_hlen : ls.length = d.recUVars) {q : Nat} (hq : d.allCtors[q]? = some (j, c))
     {Δ : List VExpr} (hΔ : ⊢ Δ) {σ : Subst} {ρ : Valuation}
-    (W : SubstEq Δ σ σ ((iotaCtx d c).map (·.instL ls)).reverse)
+    (_W : SubstEq Δ σ σ ((iotaCtx d c).map (·.instL ls)).reverse)
     (hwρ : ρ.WF Δ ((iotaCtx d c).map (·.instL ls)).reverse)
     {xs : List TShape} (hxs : xs.length = c.indices.length) {X : TShape}
-    (hXc : X.2 = .bot ∨ ∃ k cn ls' ps fl fv, X = Shape.T (n := k+1) (.ctor cn ls' ps fl fv))
+    (_hXc : X.2 = .bot ∨ ∃ k cn ls' ps fl fv, X = Shape.T (n := k+1) (.ctor cn ls' ps fl fv))
     (hXty : (¬∃ c', Tj.ctors = [c']) → ∀ {k as},
       Shape.WF (n := k+1) Δ (.ind Tj.name (d.recLevels.map (·.inst ls)) as .bot) →
       X.HasType Δ (Shape.T (n := k+1) (.ind Tj.name (d.recLevels.map (·.inst ls)) as .bot)))
@@ -1425,7 +1425,7 @@ theorem iota_major_dom' {rn} (hr : RecSpec rn d j Tj) (hls : ∀ l ∈ ls, l.WF 
         (recNB d + Tj.indices.length) - 1 - r := by
       intro r hr
       rw [Lift.liftVar_consN_skipN]; simp only [liftVar]
-      rw [if_neg (by omega)]; omega
+      rw [ite_eq_right (by omega)]; omega
     obtain ⟨Dc, hDI, hDT, hDS⟩ := hDc h1 (ρ₂ := fun i => Valuation.ofList
         (((iotaEs d c ls ρ xs X).take (recNB d + Tj.indices.length)).map (·.2))
         ((Lift.consN (Lift.skipN .refl (d.allTypes.length + d.allCtors.length))
@@ -1438,7 +1438,7 @@ theorem iota_major_dom' {rn} (hr : RecSpec rn d j Tj) (hls : ∀ l ∈ ls, l.WF 
         simp only [VExpr.subst, Subst.lift_l]
         rw [hlift r hr, Subst.consList_lt _ _ _ (by rw [List.length_map, hEl]; omega)]
         simp only [List.getElem_reverse, List.getElem_map, List.length_map]
-        rw [hE' r hr _ _ (by simp only [List.length_map, hEl]; omega)])
+        rw [hE' r hr _ _ (by simp only [hEl]; omega)])
       (fun r h₂ h hr => by
         rw [hbv r (by omega)]
         obtain ⟨A, hlk⟩ := Lookup.exists_of_lt (Γ := (idxTys d Tj ls).reverse ++
@@ -1452,7 +1452,7 @@ theorem iota_major_dom' {rn} (hr : RecSpec rn d j Tj) (hls : ∀ l ∈ ls, l.WF 
           simp only [List.length_reverse, List.length_map, hEl]; omega
         rw [List.getElem?_eq_getElem hi, Option.getD_some]
         simp only [List.getElem_reverse, List.getElem_map, List.length_map]
-        rw [hE' r hr _ _ (by simp only [List.length_map, hEl]; omega)]
+        rw [hE' r hr _ _ (by simp only [hEl]; omega)]
         have hvw : (vslot ρ (iotaCtorArgs d c)[r]).WF Δ := by
           have : (iotaCtorArgs d c)[r] = .bvar (d.params.length - 1 - r +
               (d.allTypes.length + d.allCtors.length + c.fields.length)) := by
@@ -2199,8 +2199,8 @@ theorem idxRep_cases (c : VConstructor) (ρ : Valuation) (i : Nat) (x : TShape) 
   split
   · rename_i v _
     by_cases h : v < c.fields.length ∧ idxOfBVar c.indices v = some i
-    · exact .inr ⟨v, h.1, h.2, if_pos h⟩
-    · exact .inl (if_neg h)
+    · exact .inr ⟨v, h.1, h.2, ite_eq_left h⟩
+    · exact .inl (ite_eq_right h)
   · exact .inl rfl
 
 theorem idxRep_field {c : VConstructor} {ρ : Valuation} {k i : Nat} (hk : k < c.fields.length)
@@ -2209,7 +2209,7 @@ theorem idxRep_field {c : VConstructor} {ρ : Valuation} {k i : Nat} (hk : k < c
   have h := idxOfBVar_spec hi
   unfold idxRep
   rw [h]
-  exact if_pos ⟨by omega, hi⟩
+  exact ite_eq_left ⟨by omega, hi⟩
 
 theorem TShape.HasType.of_bot {Δ : List VExpr} {m a : TShape} (h : m.2 = .bot)
     (ha : a.HasType Δ .type) : m.HasType Δ a := by

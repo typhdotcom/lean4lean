@@ -206,7 +206,7 @@ theorem ProjWalkD.inst_field [VEnv.Injective] {c : VContext} {L : List VExpr} {R
   refine ⟨ProjWalkD.inst_tr hb hB hv hvT hval, Nat.le_trans har hmono, inst_closed hbcl hvc,
     fun m hm => ?_, by omega⟩
   have := H.fam (m + 1) (by omega)
-  simp only [Expr.dropAfter_zero, Expr.dropU_forallE, hk, if_true] at this
+  simp only [Expr.dropAfter_zero, Expr.dropU_forallE, hk, ite_true] at this
   simpa using ProjWalkD.inst_fam (p := 0) hA (by simpa using this) (by omega) hv hvT
 
 /-- Dropping a field's binder that the rest does not mention continues the walk. -/
@@ -230,7 +230,7 @@ theorem ProjWalkD.skip_field {c : VContext} {L : List VExpr} {R : VExpr} {vals :
       ← VExpr.inst_lift_cons]
     exact this
   · have := H.fam (m + 1) (by omega)
-    simp only [Expr.dropAfter_zero, Expr.dropU_forallE, hk, Bool.false_eq_true, if_false,
+    simp only [Expr.dropAfter_zero, Expr.dropU_forallE, hk, Bool.false_eq_true, ite_false,
       Expr.lowerLooseBVars'_eq_self (show b.looseBVarRange' ≤ 1 by omega)] at this
     simpa using this
 
@@ -254,8 +254,8 @@ theorem inferProj.WF'_doms [VEnv.Injective] {c : VContext} {s : VState} {e ety :
       RecM.WF c s (do let l ← getLCtx; throw (f l) : RecM α) Q := RecM.WF.getLCtx .throw
   split <;> [rename_i I_name I_levels hhead; exact hfail']
   by_cases hst : (st != I_name) = true
-  · rw [if_pos hst]; exact hfail
-  rw [if_neg hst]
+  · rw [ite_eq_left hst]; exact hfail
+  rw [ite_eq_right hst]
   refine (M.WF.liftExcept envGet.WF).lift.bind fun ci _ _ hci => ?_
   split <;> [rename_i I_val; exact hfail']
   generalize hcn : I_val.ctors = cs
@@ -265,16 +265,16 @@ theorem inferProj.WF'_doms [VEnv.Injective] {c : VContext} {s : VState} {e ety :
   · exact hfail'
   dsimp only
   by_cases hsize : (type.getAppArgs.size != I_val.numParams + I_val.numIndices) = true
-  · rw [if_pos hsize]; exact hfail
-  rw [if_neg hsize]
+  · rw [ite_eq_left hsize]; exact hfail
+  rw [ite_eq_right hsize]
   refine (M.WF.liftExcept envGet.WF).lift.bind fun c_info _ _ hcinfo => ?_
   split <;> [rename_i c_val; exact hfail']
   by_cases hidx : i ≥ c_val.numFields
-  · rw [if_pos hidx]; exact hfail
-  rw [if_neg hidx]
+  · rw [ite_eq_left hidx]; exact hfail
+  rw [ite_eq_right hidx]
   by_cases hlvl : ((ConstantInfo.ctorInfo c_val).levelParams.length != I_levels.length) = true
-  · rw [if_pos hlvl]; exact hfail
-  rw [if_neg hlvl]
+  · rw [ite_eq_left hlvl]; exact hfail
+  rw [ite_eq_right hlvl]
   simp only [bne_iff_ne, ne_eq, Decidable.not_not, Nat.not_le] at hst hsize hlvl hidx
   subst hst
   -- the structure's type
@@ -524,7 +524,7 @@ theorem inferProj.WF'_doms [VEnv.Injective] {c : VContext} {s : VState} {e ety :
     have hDa : Ds[a]? = some (Ds[a]'(by rw [hDsl]; exact hai)) := List.getElem?_eq_getElem _
     dsimp only
     by_cases hlb : b.hasLooseBVars = true
-    · rw [if_pos hlb]
+    · rw [ite_eq_left hlb]
       have hcont (hprop : kprop a) {s''} : RecM.WF c s''
           (pure (ForInStep.yield (b.instantiate1 (.proj T.name a e)))) fun r s' =>
             (∀ b', r = .yield b' → ProjWalkD c L R vals (d.params.length + (a + 1)) 0
@@ -547,18 +547,18 @@ theorem inferProj.WF'_doms [VEnv.Injective] {c : VContext} {s : VState} {e ety :
           · obtain rfl : j = a := by omega
             exact .inr hprop
       by_cases hm : mp = true
-      · rw [if_pos hm]
+      · rw [ite_eq_left hm]
         refine (isProp.WF hdom).bind fun bp _ _ hbp => ?_
         by_cases hbp' : (!bp) = true
-        · rw [if_pos hbp']; exact hfail
-        rw [if_neg hbp']
+        · rw [ite_eq_left hbp']; exact hfail
+        rw [ite_eq_right hbp']
         refine hcont fun Dj hDj _ => ?_
         cases hDa.symm.trans hDj
         have hA0 := hbp (by simpa using hbp')
         exact (VEnv.IsDefEq.eqUpToLevels c.Ewf.ordered hΓ hA0 hAe.symm).hasType.2
-      · rw [if_neg hm]
+      · rw [ite_eq_right hm]
         exact hcont fun _ _ h => absurd h hm
-    · rw [if_neg hlb]
+    · rw [ite_eq_right hlb]
       have hcl : b.looseBVarRange' = 0 := by simpa [Expr.hasLooseBVars] using hlb
       refine .pure ⟨fun b' h => ?_, nofun⟩
       cases h
@@ -590,16 +590,16 @@ theorem inferProj.WF'_doms [VEnv.Injective] {c : VContext} {s : VState} {e ety :
     exact .pure ⟨A, fun P hP h => (hfv2 P hP h).1, .proj he ⟨_, hT⟩, hdom, htrans hT hAe⟩
   dsimp only
   by_cases hm : mp = true
-  · rw [if_pos hm]
+  · rw [ite_eq_left hm]
     refine (isProp.WF hdom).bind fun bp _ _ hbp => ?_
     by_cases hbp' : (!bp) = true
-    · rw [if_pos hbp']; exact hfail
-    rw [if_neg hbp']
+    · rw [ite_eq_left hbp']; exact hfail
+    rw [ite_eq_right hbp']
     refine hres fun Dj hDj _ => ?_
     cases hDi.symm.trans hDj
     exact (VEnv.IsDefEq.eqUpToLevels c.Ewf.ordered hΓ (hbp (by simpa using hbp'))
       hAe.symm).hasType.2
-  · rw [if_neg hm]
+  · rw [ite_eq_right hm]
     exact hres fun _ _ h => absurd h hm
 
 

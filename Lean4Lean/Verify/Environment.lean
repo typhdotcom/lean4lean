@@ -116,7 +116,7 @@ theorem addQuot.WF [VEnv.Injective] {env : Environment} {ves : VEnvs} (wf : ves.
       ∃ ves' : VEnvs, ves'.WF env' ∧ ∀ safety, ves.venv safety ≤ ves'.venv safety := by
   cases h : env.quotInit
   · exact addQuot.WF_uninit wf h
-  · unfold Environment.addQuot; rw [if_pos h]
+  · unfold Environment.addQuot; rw [ite_eq_left h]
     exact .pure ⟨ves, wf, fun _ => VEnv.LE.rfl⟩
 
 private theorem Except.WF.throw' {e : ε} {Q : α → Prop} : (throw e : Except ε α).WF Q :=

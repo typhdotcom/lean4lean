@@ -29,7 +29,7 @@ theorem VEnv.addConstList_constants_none : ∀ {env e : VEnv} {cs : List (Name �
     simp [VEnv.addConstList, Option.bind_eq_some_iff] at h hm
     obtain ⟨e₁, h1, h2⟩ := h
     refine VEnv.addConstList_constants_none h2 ?_ (by simpa using hm.2)
-    rw [VEnv.addConst_constants_eq h1]; dsimp only; rw [if_neg (Ne.symm hm.1)]; exact hn
+    rw [VEnv.addConst_constants_eq h1]; dsimp only; rw [ite_eq_right (Ne.symm hm.1)]; exact hn
 
 theorem VEnv.addConstList_constants_of_mem {env e : VEnv} :
     ∀ {cs : List (Name × VConstant)} {n ci}, env.addConstList cs = some e → (n, ci) ∈ cs →
@@ -52,7 +52,7 @@ theorem VEnv.exists_addConstList : ∀ {env : VEnv} {cs : List (Name × VConstan
     rw [List.map_cons, List.nodup_cons] at hnd
     have ⟨e, h₂⟩ := VEnv.exists_addConstList (env := env₁) (cs := cs) (fun p hp => ?_) hnd.2
     · exact ⟨e, by simp [VEnv.addConstList, h₁]; exact h₂⟩
-    · rw [VEnv.addConst_constants_eq h₁]; dsimp only; rw [if_neg]; · exact hfr p (.tail _ hp)
+    · rw [VEnv.addConst_constants_eq h₁]; dsimp only; rw [ite_eq_right]; · exact hfr p (.tail _ hp)
       intro h; apply hnd.1; simp only at h ⊢; rw [h]; exact List.mem_map_of_mem hp
 
 /-- If the bigger environment takes the constants, so does the smaller one. -/
@@ -189,6 +189,6 @@ theorem VEnv.WF.constants_of_inducts {env : VEnv} (henv : env.WF)
 /-- A block whose types have no block yet can be recorded. -/
 theorem VEnv.exists_addBlock {env : VEnv} (h : ∀ T ∈ d.types, env.inducts T.name = none) :
     ∃ env', env.addBlock d = some env' := by
-  unfold VEnv.addBlock; rw [if_pos (List.all_eq_true.2 fun T hT => by simp [h T hT])]; exact ⟨_, rfl⟩
+  unfold VEnv.addBlock; rw [ite_eq_left (List.all_eq_true.2 fun T hT => by simp [h T hT])]; exact ⟨_, rfl⟩
 
 end Lean4Lean

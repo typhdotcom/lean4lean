@@ -838,21 +838,21 @@ theorem indApp_interpX {Γ Δ : List VExpr} {σ ρ} (hΔ : ⊢ Δ) (W : SubstEq 
     · obtain ⟨hr, hpl, hst, hval, -, -⟩ := hpre hf
       by_cases hn : pre.length < d.params.length
       · obtain ⟨e1, e2⟩ := hLtake _ (Nat.le_of_lt hn)
-        rw [hpl, if_pos hn, hst, e1]
+        rw [hpl, ite_eq_left hn, hst, e1]
         rw [e2] at hval
         exact ((hD pre.length hn) hn).1.mono_val hΔ fun {i _} _ => Valuation.ofList_le hval i
-      · rw [hpl, if_neg hn]; exact .bot
+      · rw [hpl, ite_eq_right hn]; exact .bot
     · obtain ⟨hr, hpl, hst, -, htm, hi⟩ := hpre hf
       obtain ⟨k, hk, he⟩ := hi
       by_cases hn : pre.length < d.params.length
       · obtain ⟨-, hty, hsl⟩ := (hD pre.length hn) hn
         obtain ⟨e1, -⟩ := hLtake _ (Nat.le_of_lt hn)
-        rw [hpl, if_pos hn, hst, e1, htm, hLget _ hn hr]
+        rw [hpl, ite_eq_left hn, hst, e1, htm, hLget _ hn hr]
         rw [hLget _ hn hr] at he
         rw [he]
         exact ⟨hty, hsl.1.lift_subject hΔ (Nat.le_trans
           (Nat.le_trans (hgM _ (List.getElem_mem _)) (Nat.le_succ M)) (by omega)), hsl.2⟩
-      · rw [hpl, if_neg hn]
+      · rw [hpl, ite_eq_right hn]
         rw [hLbot _ (by omega) hr] at he
         rw [he]
         refine ⟨.bot (.sort rfl), ?_, TShape.WF.bot (n := 0)⟩
@@ -882,7 +882,7 @@ theorem indApp_interpX {Γ Δ : List VExpr} {σ ρ} (hΔ : ⊢ Δ) (W : SubstEq 
     · rw [← hL, List.map_append, List.map_map, ← his, ← hps]
       congr 1
       · rw [List.zip_map_left]
-        simp [Function.comp_def]
+        simp
       · simp [Function.comp_def]
     · rcases List.mem_append.1 hp with hp | hp
       · obtain ⟨r, hr, e⟩ := List.getElem_of_mem hp
@@ -976,7 +976,7 @@ theorem ctorCodeX {Γ Δ : List VExpr} {σ ρ} (hΔ : ⊢ Δ) (W : SubstEq Δ σ
       (args₂[r]'(by omega)).subst σ₂ = (es[r]'(by omega)).1.subst σ := by
     intro r hr
     have := congrArg (·[r]?) hpar
-    simp only [List.getElem?_map, List.getElem?_take, if_pos hr,
+    simp only [List.getElem?_map, List.getElem?_take, ite_eq_left hr,
       List.getElem?_eq_getElem (show r < args₂.length by omega),
       List.getElem?_eq_getElem (show r < es.length by omega), Option.map_some] at this
     exact Option.some.inj this
@@ -995,7 +995,7 @@ theorem ctorCodeX {Γ Δ : List VExpr} {σ ρ} (hΔ : ⊢ Δ) (W : SubstEq Δ σ
       have e2 : teleEntry (indArgTys d T ls) r = teleEntry (ctorArgTys d c ls) r := by
         simp only [teleEntry]
         rw [show (indArgTys d T ls)[r]? = ((indArgTys d T ls).take d.params.length)[r]? by
-          rw [List.getElem?_take, if_pos hr], htk, List.getElem?_take, if_pos hr]
+          rw [List.getElem?_take, ite_eq_left hr], htk, List.getElem?_take, ite_eq_left hr]
       refine ⟨a, ?_, h2', ?_⟩
       · rw [e1, e2, hprefix r (Nat.le_of_lt hr), ← List.map_take, List.take_take,
           Nat.min_eq_left (Nat.le_of_lt hr)]
@@ -1185,7 +1185,7 @@ theorem ctorLeaf_codeE {Γ Δ : List VExpr} {σ ρ} (hΔ : ⊢ Δ) (W : SubstEq 
           (VExpr.bvars d.params.length c.fields.length)[r] := by
         simp only [ctorResArgs]; rw [List.getElem_append_left hrb]
       have e2 := congrArg (·[r]?) hb2
-      simp only [List.getElem?_map, List.getElem?_eq_getElem hrb, List.getElem?_take, if_pos hr,
+      simp only [List.getElem?_map, List.getElem?_eq_getElem hrb, List.getElem?_take, ite_eq_left hr,
         List.getElem?_eq_getElem (show r < es.length by omega), Option.map_some,
         Option.some.injEq] at e2
       rw [e1, ← e2]
@@ -1665,7 +1665,7 @@ theorem iota_ctor_dom {g : VExpr → TShape} (hg : ∀ v, g (.bvar v) = ρ v) (h
         ← recBinders_take_params', List.take_take, Nat.min_eq_left (by omega)]
     rw [← e] at WΨ
     refine dom_of_lift hAdm hTs hL hrT WΨ (fun i hi => ?_) hBty hg
-    rw [iotaCtorArgs_getElem?, if_pos (by omega), Lift.liftVar_skipN]
+    rw [iotaCtorArgs_getElem?, ite_eq_left (by omega), Lift.liftVar_skipN]
     simp only [Lift.liftVar, Option.some.injEq, VExpr.bvar.injEq]; omega
   · obtain ⟨k, rfl⟩ : ∃ k, r = d.params.length + k := ⟨r - d.params.length, by omega⟩
     have hk : k < c.fields.length := by omega
@@ -1682,11 +1682,11 @@ theorem iota_ctor_dom {g : VExpr → TShape} (hg : ∀ v, g (.bvar v) = ρ v) (h
     refine dom_of_lift hAdm hTs hL hrT WΨ (fun i hi => ?_) hBty hg
     rw [iotaCtorArgs_getElem?, Lift.liftVar_skipN, Lift.liftVar_consN]
     by_cases hik : i < k + 1
-    · rw [if_neg (show ¬ (d.params.length + k - i < d.params.length) by omega),
-        if_pos (show d.params.length + k - i < d.params.length + c.fields.length by omega),
-        if_pos hik]
+    · rw [ite_eq_right (show ¬ (d.params.length + k - i < d.params.length) by omega),
+        ite_eq_left (show d.params.length + k - i < d.params.length + c.fields.length by omega),
+        ite_eq_left hik]
       simp only [Option.some.injEq, VExpr.bvar.injEq]; omega
-    · rw [if_pos (show d.params.length + k - i < d.params.length by omega), if_neg hik]
+    · rw [ite_eq_left (show d.params.length + k - i < d.params.length by omega), ite_eq_right hik]
       simp only [Lift.liftVar_skipN, Lift.liftVar, Option.some.injEq, VExpr.bvar.injEq]; omega
 
 end
@@ -1768,12 +1768,12 @@ theorem ctorApp_le {Γ Δ : List VExpr} {σ ρ} (hΔ : ⊢ Δ) (W : SubstEq Δ �
 
 theorem forall₂_mem_left {α β : Type _} {R : α → β → Prop} {a : α} :
     ∀ {l : List α} {l' : List β}, List.Forall₂ R l l' → a ∈ l → ∃ b ∈ l', R a b
-  | _, _, .cons h t, .head _ => ⟨_, .head _, h⟩
+  | _, _, .cons h _t, .head _ => ⟨_, .head _, h⟩
   | _, _, .cons _ t, .tail _ ha => let ⟨b, hb, h⟩ := forall₂_mem_left t ha; ⟨b, .tail _ hb, h⟩
 
 theorem forall₂_mem_right {α β : Type _} {R : α → β → Prop} {b : β} :
     ∀ {l : List α} {l' : List β}, List.Forall₂ R l l' → b ∈ l' → ∃ a ∈ l, R a b
-  | _, _, .cons h t, .head _ => ⟨_, .head _, h⟩
+  | _, _, .cons h _t, .head _ => ⟨_, .head _, h⟩
   | _, _, .cons _ t, .tail _ hb => let ⟨a, ha, h⟩ := forall₂_mem_right t hb; ⟨a, .tail _ ha, h⟩
 
 /-- **At a constructor with η and uninformative field inputs every approximant of its

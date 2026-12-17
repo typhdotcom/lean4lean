@@ -170,10 +170,10 @@ theorem Interp.to_substTerm {Δ : List VExpr} (hΔ : ⊢ Δ)
   | bvar i =>
     obtain ⟨A, hlk⟩ := hAnn.bvar_regular hΓ (.inl rfl)
     refine ⟨fun j => if j = i then m else .bot, .bvar hlk ?_, fun {j _} _ => ?_⟩
-    · simp only [if_pos]; exact .refl H.wf
+    · simp only [ite_eq_left]; exact .refl H.wf
     · by_cases hj : j = i
       · subst hj; simpa using H
-      · simp only [if_neg hj]; exact .bot
+      · simp only [ite_eq_right hj]; exact .bot
   | sort u =>
     cases H with
     | bot => exact ⟨.nil, .bot, .nil⟩

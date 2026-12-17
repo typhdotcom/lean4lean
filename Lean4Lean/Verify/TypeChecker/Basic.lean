@@ -237,7 +237,7 @@ theorem VState.WF.enterLet [VEnv.Injective] {c : VContext} {m} [cwf : c.MLCWF m]
 /-- The state at the end of a local declaration's scope, closed, is well formed. -/
 theorem VState.WF.restoreDecl {c : VContext} {m m'} [cwf : c.MLCWF m] [cwf' : c.MLCWF m']
     {s s₁ : VState} (wf : s.WF (c.withMLC m)) (wf₁ : s₁.WF (c.withMLC m')) (le : s.enter ≤ s₁)
-    (hfresh : m.lctx.find? ⟨s.ngen.curr⟩ = none)
+    (_hfresh : m.lctx.find? ⟨s.ngen.curr⟩ = none)
     (H : CtxExt (c.withMLC m).toContext (c.withMLC m').toContext ⟨s.ngen.curr⟩)
     (hb : m.Below m') (hx : m'.under ⟨s.ngen.curr⟩ = m)
     (hnew : ∀ fv ∈ m'.vlctx.fvars, fv ∉ m.vlctx.fvars → fv = ⟨s.ngen.curr⟩) :

@@ -145,7 +145,7 @@ theorem AdequacyHyps.ofBlock {E E' : VEnv} {d : VInductDecl} (hD : VDecl.WF E (.
       refine HDF hΓ ?_
       show (newBlockEnv E E').inducts s = _
       simp only [newBlockEnv]
-      rw [if_pos ho]; exact h1
+      rw [ite_eq_left ho]; exact h1
   projIota hΓ h1 h2 h3 h4 h5 _ _ h8 h9 _ _ _ _ _ _ hP _ _ _ _ iha hS :=
     AdeqStmt.projIota hΓ₀ hΓ (hle.inducts h1) h2 h3 h5 h8 h9 hP iha hS
   projEta {Γ s d t T c ls As e u} hΓ h1 := by
@@ -158,7 +158,7 @@ theorem AdequacyHyps.ofBlock {E E' : VEnv} {d : VInductDecl} (hD : VDecl.WF E (.
       refine HEta hΓ ?_
       show (newBlockEnv E E').inducts s = _
       simp only [newBlockEnv]
-      rw [if_pos ho]; exact h1
+      rw [ite_eq_left ho]; exact h1
 
 end
 

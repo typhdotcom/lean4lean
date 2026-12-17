@@ -87,7 +87,7 @@ theorem iota_fromAG {rn d j Tj} (hr : RecSpecA rn d j Tj) {ls : List VLevel}
     unfold iotaHeadArgs
     rw [List.drop_append_of_le_length (by rw [hpH]; exact Nat.le_refl _),
       List.drop_of_length_le (by rw [hpH]; exact Nat.le_refl _)]
-    simp [hpH]
+    simp
   have hHtake : (iotaHeadArgs d Tj c ls).take dH.params.length =
       headPs Tj (d.recLevels.map (·.inst ls))
         (bvars d.params.length (d.allTypes.length + d.allCtors.length + c.fields.length)) := by

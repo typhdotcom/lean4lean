@@ -165,7 +165,7 @@ theorem List.forIn_early_none {β : Type} (bad : Nat → Bool) (r : β) : ∀ (l
   | a :: l, h => by
     simp only [List.forIn_cons] at h
     cases hb : bad a
-    · simp only [hb, Bool.false_eq_true, if_false] at h
+    · simp only [hb, Bool.false_eq_true, ite_false] at h
       intro i hi; rcases List.mem_cons.1 hi with rfl | hi
       · exact hb
       · exact List.forIn_early_none bad r l h i hi
@@ -188,10 +188,10 @@ theorem List.forIn_find_some (good : Nat → Bool) : ∀ (l : List Nat),
   | a :: l => by
     simp only [List.forIn_cons]
     cases hb : good a
-    · simp only [Bool.false_eq_true, if_false]
+    · simp only [Bool.false_eq_true, ite_false]
       obtain ⟨r, h1, h2⟩ := List.forIn_find_some good l
       exact ⟨r, by simpa using h1, fun j hj => let h := h2 j hj; ⟨.tail _ h.1, h.2⟩⟩
-    · simp only [if_true]
+    · simp only [ite_true]
       exact ⟨some a, rfl, fun j hj => by cases hj; exact ⟨.head _, hb⟩⟩
 
 theorem List.forIn_early (bad : Nat → Bool) : ∀ (l : List Nat),
@@ -203,7 +203,7 @@ theorem List.forIn_early (bad : Nat → Bool) : ∀ (l : List Nat),
     simp only [List.forIn_cons, List.any_cons]
     by_cases h : bad a = true
     · simp [h]; rfl
-    · simp only [h, if_false, Bool.false_eq_true, Bool.false_or]
+    · simp only [h, ite_false, Bool.false_eq_true, Bool.false_or]
       exact List.forIn_early bad l
 
 theorem VLCtx.find?_fvar_index : ∀ {Δ : VLCtx}, Δ.FVWF →
@@ -228,7 +228,7 @@ theorem VLCtx.find?_fvar_index : ∀ {Δ : VLCtx}, Δ.FVWF →
 theorem List.idxOf_getElem_of_nodup {α} [BEq α] [LawfulBEq α] {l : List α} (h : l.Nodup)
     {j : Nat} (hj : j < l.length) : l.idxOf l[j] = j := by
   have hlt : l.idxOf l[j] < l.length := List.idxOf_lt_length_iff.2 (List.getElem_mem hj)
-  exact (List.getElem_inj (h₀ := hlt) (h₁ := hj) h).1 (List.getElem_idxOf hlt)
+  exact (List.Nodup.getElem_inj h (hi := hlt) (hj := hj)).1 (List.getElem_idxOf hlt)
 
 theorem VLevel.mapM_ofLevel_params {Us : List Name} (h : Us.Nodup) :
     (Us.map Level.param).mapM (VLevel.ofLevel Us) = some (VLevel.params Us.length) := by
@@ -508,9 +508,9 @@ theorem validIndApp_tr {venv : VEnv} {Us : List Name} (hUs : Us.Nodup)
     congr 2
     refine List.ext_getElem? fun m => ?_
     by_cases hm : m < pfvs.length
-    · rw [List.getElem?_take, if_pos hm, hparam m hm]
+    · rw [List.getElem?_take, ite_eq_left hm, hparam m hm]
       simp [VExpr.bvars, hm]
-    · rw [List.getElem?_take, if_neg hm]
+    · rw [List.getElem?_take, ite_eq_right hm]
       simp [VExpr.bvars]; omega
   · rw [List.all_eq_true]
     intro x hx
@@ -712,11 +712,11 @@ theorem _root_.Lean4Lean.VLCtx.FVLift'.mem_of_skips {Δ Δ' : VLCtx} {dk k : Nat
     | vlam B' =>
     by_cases hfv : fv'.1 = fv
     · subst hfv
-      simp only [VLCtx.find?, VLCtx.next, beq_self_eq_true, if_true] at h
+      simp only [VLCtx.find?, VLCtx.next, beq_self_eq_true, ite_true] at h
       cases h
       exact absurd (hs 0 (by simp [Lift.Drops, VLocalDecl.depth]))
         (by simp [VLocalDecl.value, VExpr.Skips'])
-    · simp only [VLCtx.find?, VLCtx.next, beq_iff_eq, hfv, if_false] at h
+    · simp only [VLCtx.find?, VLCtx.next, beq_iff_eq, hfv, ite_false] at h
       obtain ⟨⟨v₀, A₀⟩, h₀, he⟩ := Option.bind_eq_some_iff.1 h
       cases he
       refine ih hdk (fun x hx => hl x (.tail _ hx)) h₀ fun i hi => ?_
@@ -730,7 +730,7 @@ theorem _root_.Lean4Lean.VLCtx.FVLift'.mem_of_skips {Δ Δ' : VLCtx} {dk k : Nat
     | vlam A' =>
     by_cases hfv : fv'.1 = fv
     · subst hfv; simp [VLCtx.fvars]
-    · simp only [VLocalDecl.lift', VLCtx.find?, VLCtx.next, beq_iff_eq, hfv, if_false] at h
+    · simp only [VLocalDecl.lift', VLCtx.find?, VLCtx.next, beq_iff_eq, hfv, ite_false] at h
       obtain ⟨⟨v₀, A₀⟩, h₀, he⟩ := Option.bind_eq_some_iff.1 h
       cases he
       have := ih hdk (fun x hx => hl x (.tail _ hx)) h₀ fun i hi => by
@@ -894,11 +894,11 @@ theorem _root_.Lean4Lean.VExpr.inst_bvar0_liftN (e : VExpr) :
     intro k
     simp only [VExpr.liftN, liftVar, VExpr.inst, VExpr.instVar]
     by_cases h1 : i < k + 1
-    · rw [if_pos h1]
+    · rw [ite_eq_left h1]
       by_cases h2 : i = k
-      · subst h2; simp [VExpr.liftN, liftVar]
-      · rw [if_neg h2, if_pos (by omega)]
-    · rw [if_neg h1, if_neg (by omega), if_neg (by omega)]
+      · subst h2; simp
+      · rw [ite_eq_right h2, ite_eq_left (by omega)]
+    · rw [ite_eq_right h1, ite_eq_right (by omega), ite_eq_right (by omega)]
       simp only [VExpr.bvar.injEq]; omega
   | sort _ => intro _; rfl
   | const _ _ => intro _; rfl
@@ -978,29 +978,29 @@ theorem _root_.Lean.Expr.instantiate1'_instantiate1'_gt {a b : Expr}
       Expr.liftLooseBVars_eq_self (by simp [hb])
     simp only [Expr.instantiate1']
     by_cases h1 : i < k
-    · rw [if_pos h1, if_pos (by omega : i < j + 1)]
-      simp only [Expr.instantiate1', if_pos (by omega : i < j), if_pos h1]
-    · rw [if_neg h1]
+    · rw [ite_eq_left h1, ite_eq_left (by omega : i < j + 1)]
+      simp only [Expr.instantiate1', ite_eq_left (by omega : i < j), ite_eq_left h1]
+    · rw [ite_eq_right h1]
       by_cases h2 : i = k
       · subst h2
-        rw [if_pos rfl, if_pos (by omega : i < j + 1)]
-        simp only [Expr.instantiate1', if_neg (Nat.lt_irrefl i), if_pos rfl, hb0]
+        rw [ite_eq_left rfl, ite_eq_left (by omega : i < j + 1)]
+        simp only [Expr.instantiate1', ite_eq_right (Nat.lt_irrefl i), hb0]
         exact Expr.instantiate1'_eq_self (by simp [hb])
-      · rw [if_neg h2]
+      · rw [ite_eq_right h2]
         by_cases h3 : i < j + 1
-        · rw [if_pos h3]
-          simp only [Expr.instantiate1', if_pos (by omega : i - 1 < j), if_neg h1, if_neg h2]
-        · rw [if_neg h3]
+        · rw [ite_eq_left h3]
+          simp only [Expr.instantiate1', ite_eq_left (by omega : i - 1 < j), ite_eq_right h1, ite_eq_right h2]
+        · rw [ite_eq_right h3]
           by_cases h4 : i = j + 1
           · subst h4
-            rw [if_pos rfl]
-            simp only [Expr.instantiate1', if_neg (by omega : ¬j + 1 - 1 < j),
-              if_pos (by omega : j + 1 - 1 = j), ha0]
+            rw [ite_eq_left rfl]
+            simp only [Expr.instantiate1', ite_eq_right (by omega : ¬j + 1 - 1 < j),
+              ite_eq_left (by omega : j + 1 - 1 = j), ha0]
             exact (Expr.instantiate1'_eq_self (by simp [ha])).symm
-          · rw [if_neg h4]
-            simp only [Expr.instantiate1', if_neg (by omega : ¬i - 1 < j),
-              if_neg (by omega : i - 1 ≠ j), if_neg (by omega : ¬i - 1 < k),
-              if_neg (by omega : i - 1 ≠ k)]
+          · rw [ite_eq_right h4]
+            simp only [Expr.instantiate1', ite_eq_right (by omega : ¬i - 1 < j),
+              ite_eq_right (by omega : i - 1 ≠ j), ite_eq_right (by omega : ¬i - 1 < k),
+              ite_eq_right (by omega : i - 1 ≠ k)]
   | .fvar _, _, _, _ | .mvar _, _, _, _ | .sort _, _, _, _ | .const .., _, _, _
   | .lit _, _, _, _ => rfl
   | .app f x, k, j, hkj => by
@@ -1107,7 +1107,7 @@ theorem _root_.Lean4Lean.TrExprS.instantiateTop {env : VEnv} {Us : List Name} (h
         e.instantiateRev ((x :: xs).map .fvar).toArray := by
       rw [Expr.instantiateRev_eq_instantiateList (by simp [Expr.looseBVarRange']),
         Expr.instantiateRev_eq_instantiateList (by simp [Expr.looseBVarRange'])]
-      simp only [List.map_cons, List.toList_toArray, List.reverse_cons, Expr.instantiateList_append,
+      simp only [List.map_cons, List.reverse_cons, Expr.instantiateList_append,
         Expr.instantiateList]
       rw [Expr.instantiateList_instantiate1'_comm (by rfl) (xs.map Expr.fvar).reverse
         (by simp [Expr.looseBVarRange']) e 0]
@@ -1150,11 +1150,6 @@ theorem _root_.Lean.ConstantInfo.SuppIn.and {C₁ C₂ : Name → Prop} {ci : Co
   obtain ⟨t₂, r₂⟩ := h₂
   refine ⟨hS t₁ t₂, ?_⟩
   cases ci <;> simp_all
-  all_goals first
-    | exact hS r₁ r₂
-    | exact fun c hc => ⟨r₁ c hc, r₂ c hc⟩
-    | exact ⟨⟨r₁.1, r₂.1⟩, fun r hr => hS (r₁.2 r hr) (r₂.2 r hr)⟩
-    | skip
 
 theorem _root_.Lean.Expr.SuppIn.consumeTypeAnnotations' {S : Supp} {e : Expr} (h : e.SuppIn S) :
     e.consumeTypeAnnotations'.SuppIn S := by
@@ -1244,7 +1239,7 @@ theorem _root_.Lean4Lean.TypeChecker.MLCtx.mkForall_suppIn_bfree {env : VEnv} {U
     have hne : fv ≠ fv' := fun h => by rw [← h, hfr] at hd; cases hd
     exact hctx fv' d (by
       show (m'.lctx.mkLocalDecl _ _ _ _).find? fv' = _
-      rw [LocalContext.find?_mkLocalDecl hwf'.tr.1 hfr, if_neg (by simpa using hne)]
+      rw [LocalContext.find?_mkLocalDecl hwf'.tr.1 hfr, ite_eq_right (by simpa using hne)]
       exact hd)
   | n + 1, .vlet fv name ty v ty' v' m', hn, e, ⟨hwf', hfr, _, _, _⟩, hctx, he => by
     have htv : ty.SuppIn (BFree B) ∧ v.SuppIn (BFree B) := by
@@ -1255,7 +1250,7 @@ theorem _root_.Lean4Lean.TypeChecker.MLCtx.mkForall_suppIn_bfree {env : VEnv} {U
     · have hne : fv ≠ fv' := fun h => by rw [← h, hfr] at hd; cases hd
       exact hctx fv' d (by
         show (m'.lctx.mkLetDecl _ _ _ _ _).find? fv' = _
-        rw [LocalContext.find?_mkLetDecl hwf'.tr.1 hfr, if_neg (by simpa using hne)]
+        rw [LocalContext.find?_mkLetDecl hwf'.tr.1 hfr, ite_eq_right (by simpa using hne)]
         exact hd)
     · dsimp only
       split
@@ -1610,7 +1605,7 @@ theorem consumeFieldAnnotations.WF [VEnv.Injective] {env : Environment} {venv : 
 
 /-- `deepWhnfField`'s loop: reduces the spine and normalizes codomains under local binders,
 returning a closed `forallE`-telescope over `mk₀` definitionally equal to `Π xtys, T`. -/
-theorem deepWhnfField.loop.WF [VEnv.Injective] {c₀ : VContext} :
+theorem deepWhnfField.loop.WF [VEnv.Injective] :
     ∀ fuel (fvs : List FVarId) (t : Expr) (c : VContext) (mk₀ mk : MLCtx) (ρ : Lift)
       (baseFvs : List FVarId) (baseTys xtys : List VExpr) (T : VExpr)
       (B : Name → Prop) (ZB : Prop),
@@ -2059,9 +2054,9 @@ theorem validIndApp_tr_shape {venv : VEnv} {Us : List Name} (hUs : Us.Nodup)
     congr 2
     refine List.ext_getElem? fun m => ?_
     by_cases hm : m < pfvs.length
-    · rw [List.getElem?_take, if_pos hm, hparam m hm]
+    · rw [List.getElem?_take, ite_eq_left hm, hparam m hm]
       simp [VExpr.bvars, hm]
-    · rw [List.getElem?_take, if_neg hm]
+    · rw [List.getElem?_take, ite_eq_right hm]
       simp [VExpr.bvars]; omega
   · refine List.forall₂_of_getElem? (by simp [Lean4Lean.List.Forall₂.length_eq has]) fun m a b ha hb => ?_
     simp only [List.getElem?_drop] at ha hb
@@ -2219,8 +2214,8 @@ theorem checkCtorParams.WF [VEnv.Injective] {Us : List Name} {stats : InductiveS
     obtain ⟨hk0, hMp0⟩ := hMp.dropN_all
     have hex0 : stats.params.extract 0 0 = #[] := Array.extract_eq_empty_of_le (by simp)
     refine ⟨Nat.zero_le _, [], C', [], by rw [Nat.sub_zero]; exact hk0, rfl, rfl, .nil, ?_, rfl, ?_,
-      by simp, by simp [hex0, Expr.instantiateRev_eq_instantiate'], fun _ => rfl,
-      fun _ h => by simpa [hex0, Expr.instantiateRev_eq_instantiate'] using h, fun m _ H => ?_⟩
+      by simp, by simp, fun _ => rfl,
+      fun _ h => by simpa using h, fun m _ H => ?_⟩
     · rw [MLCtx.dropN_congr (Nat.sub_zero _) _ hk0, hMp0]; exact .nil
     · simpa [hex0, Expr.instantiateRev_eq_instantiate'] using hC'
     · obtain ⟨ρ₀, X₀⟩ := Ext.nil c
@@ -2246,7 +2241,7 @@ theorem checkCtorParams.WF [VEnv.Injective] {Us : List Name} {stats : InductiveS
         simp [Array.toList_extract, hpar, List.extract_eq_take_drop, List.take_add_one,
           List.getElem?_eq_getElem hjp]
       have hcl_ex : ∀ a ∈ stats.params.extract 0 j, a.looseBVarRange' = 0 := by
-        rw [hexj]; intro a ha; rw [Array.mem_toArray, List.mem_map] at ha; obtain ⟨_, _, rfl⟩ := ha; rfl
+        rw [hexj]; intro a ha; rw [List.mem_toArray, List.mem_map] at ha; obtain ⟨_, _, rfl⟩ := ha; rfl
       rw [Expr.instantiateRev_forallE hcl_ex] at hR hstrips hfree
       cases hR with | forallE hAT hBT hA hB' =>
       rename_i A B
@@ -2503,7 +2498,7 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
           c.venv.IsDefEqU c.lparams.length mk.vlctx.toCtx dk N') ?_ fun ndom ⟨N', hN', hdkN⟩ => ?_
       · unfold deepWhnfField
         refine WF.bind WF.read fun _ hr => ?_; subst hr
-        exact (deepWhnfField.loop.WF (c₀ := c) _ [] domI c mk mk ρ (pfvs ++ bvs) (params ++ Vs)
+        exact (deepWhnfField.loop.WF _ [] domI c mk mk ρ (pfvs ++ bvs) (params ++ Vs)
           [] dk (fun _ => False) False henv hcl X (by simpa using hmkT) rfl ⟨Nat.zero_le _, rfl⟩
           hdk ⟨_, hdu⟩ nofun).mono fun ndom ⟨N', h1, h2, _, _⟩ => ⟨N', h1, h2⟩
       refine WF.if_then' (x := liftM (checkPositivity stats n i ndom))
@@ -2534,12 +2529,12 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
       have hfulld : (full == domI) = true → full = domI := by
         intro h; subst hfull
         by_cases hl : domI.anySubterm (·.isLet) = true
-        · rw [if_pos hl] at h ⊢; exfalso
+        · rw [ite_eq_left hl] at h ⊢; exfalso
           have := anySub_eqv (p := (·.isLet)) (fun a b h => by
             cases a <;> cases b <;>
               simp only [(· == ·), Expr.eqv_eq, Expr.eqv', reduceCtorEq] at h <;> rfl) h
           rw [Lean.Expr.anySub_isLet_zeta, ← anySubterm_isLet_eq, hl] at this; cases this
-        · rw [if_neg hl]
+        · rw [ite_eq_right hl]
       refine WF.unless_then' (x := TypeChecker.ensureType full false)
         (ensureType_kept X hcl hlk hfk) fun hKfull => ?_
       refine WF.bind consumeTypeAnnotations.WF fun _ ⟨hx, hok⟩ => ?_; subst hx
@@ -2635,7 +2630,7 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
         cases hPk : P Vs.length with
         | true =>
           refine ⟨mP, ρP.skipN 1, XP.skip (X.trExprS hty') (X.isType htyT), ?_, ?_⟩
-          · rw [keptTysBy_succ, hPk, if_pos rfl, List.append_nil, keptTysBy_append (by omega)]
+          · rw [keptTysBy_succ, hPk, ite_eq_left rfl, List.append_nil, keptTysBy_append (by omega)]
             exact hctxP
           · rw [VConstructor.keptLiftBy_succ, hPk]
             exact .skip_fvar _ (.vlam tys) WP
@@ -2651,7 +2646,7 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
             (h1 := X.trExprS hty') (h2 := X.isType htyT)
           refine ⟨_, _, XPp, ?_, ?_⟩
           · show Yv :: mP.vlctx.toCtx = _
-            rw [keptTysBy_succ, hPk, if_neg Bool.false_ne_true, keptTysBy_append (by omega), hget, hctxP, ← hYv']
+            rw [keptTysBy_succ, hPk, ite_eq_right Bool.false_ne_true, keptTysBy_append (by omega), hget, hctxP, ← hYv']
             simp
           · rw [VConstructor.keptLiftBy_succ, hPk]
             have hsub : view.fvarsList ⊆ mP.vlctx.fvars := fun x hx =>
@@ -2765,7 +2760,7 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
             · rw [hz, show m - (Vs.length + 1) = 0 by omega]; simp
             · have h := hkeep.resolve_left hz
               obtain ⟨m', hm'⟩ : ∃ m', m - Vs.length = m' + 1 := ⟨m - Vs.length - 1, by omega⟩
-              rw [hm', Expr.dropU_forallE, if_pos h, show m - (Vs.length + 1) = m' by omega]
+              rw [hm', Expr.dropU_forallE, ite_eq_left h, show m - (Vs.length + 1) = m' by omega]
           rw [hform] at hfv ⊢
           obtain ⟨AP, uP, hAP, hAPT⟩ := hKS mP ρP XP hfv.1
           have hΔP := XP.wf.tr.wf
@@ -2816,7 +2811,7 @@ theorem checkConstructors.loop.WF [VEnv.Injective] {venv₀ : VEnv} {types : Lis
               (.forallE name domI (body.instantiateList (bvs.map .fvar).reverse 1) bi) =
               Expr.dropU (m - (Vs.length + 1))
                 ((body.instantiateList (bvs.map .fvar).reverse 1).lowerLooseBVars' 1 1) := by
-            rw [hm', Expr.dropU_forallE, if_neg (by simp [hbody]),
+            rw [hm', Expr.dropU_forallE, ite_eq_right (by simp [hbody]),
               show m - (Vs.length + 1) = m' by omega]
           have hbi : body.instantiateRev ((bvs ++ [FVarId.mk c.ngen.curr]).map Expr.fvar).toArray =
               (body.instantiateList (bvs.map .fvar).reverse 1).lowerLooseBVars' 1 1 := by
@@ -2907,7 +2902,7 @@ theorem _root_.Lean.Expr.SuppIn.zeta_bfree {B : Name → Prop} :
 /-- `checkConstructors.loop`: when the constructor's domains, parameters and environment outside
 `B` are free of `B`, so are all recorded field normal forms. -/
 theorem checkConstructors.loop.WF_free [VEnv.Injective] {stats : InductiveStats} {Mp : MLCtx}
-    {pfvs : List FVarId} {params : List VExpr} (hMp : Mp.IsTele pfvs params)
+    {pfvs : List FVarId} {params : List VExpr} (_hMp : Mp.IsTele pfvs params)
     {isUnsafe : Bool} {idx : Nat} {n : Name} {B : Name → Prop} :
     ∀ fuel t i (bvs : List FVarId) (fields : List Expr) (c : VContext) (Δc : VLCtx) (mk : MLCtx)
       (ρ : Lift) (R : VExpr) (Vs : List VExpr),
@@ -2958,7 +2953,7 @@ theorem checkConstructors.loop.WF_free [VEnv.Injective] {stats : InductiveStats}
       refine WF.bind (Q := fun ndom => ndom.SuppIn (BFree B)) ?_ fun ndom hndomB => ?_
       · unfold deepWhnfField
         refine WF.bind WF.read fun _ hr => ?_; subst hr
-        exact (deepWhnfField.loop.WF (c₀ := c) _ [] domI c mk mk ρ (pfvs ++ bvs) (params ++ Vs)
+        exact (deepWhnfField.loop.WF _ [] domI c mk mk ρ (pfvs ++ bvs) (params ++ Vs)
           [] dk B True henv hcl X (by simpa using hmkT) rfl ⟨Nat.zero_le _, rfl⟩
           hdk ⟨_, hdu⟩ (fun _ => ⟨hsp.1, hctxB, henvB, hprimB, hdummyB⟩)).mono
             fun ndom ⟨_, _, _, hB', _⟩ => hB' trivial
@@ -3138,7 +3133,7 @@ theorem checkConstructors.loop.WF_first [VEnv.Injective] {stats : InductiveStats
   | succ fuel =>
     rw [checkConstructors.loop.eq_2]
     have hinst : (Expr.const m us).instantiateRev #[] = .const m us := by
-      simp [Expr.instantiateRev_eq_instantiate']
+      simp
     rw [hinst]
     refine WF.bind (Q := fun _ => True) (fun _ _ => trivial) fun s _ => ?_
     by_cases hlv : (stats.resultLevel.isAlwaysZero || stats.resultLevel.geq' s.sortLevel!) = true
@@ -3399,7 +3394,7 @@ theorem checkCtor.WF [VEnv.Injective] {c₀ c₁ c : VContext} {nparams : Nat} {
           have hKI0 : KeptInv c Mp.vlctx params [] := fun P _ =>
             ⟨Mp, ρp, hXp, by simpa [keptTysBy, VConstructor.keptIdxBy] using hMp.toCtx, .refl⟩
           have hR0 : rawType.instantiateRev (([] : List FVarId).map .fvar).toArray = rawType := by
-            simp [Expr.instantiateRev_eq_instantiate']
+            simp
           have hloop1 := checkConstructors.loop.WF (venv₀ := c₀.venv) hUs hMp hpar hlev hind hres ht
             (n := ct.name) (isUnsafe := isUnsafe) c.fuel.inductiveFuel rawType stats.params.size [] []
             c Δc Mp ρp R rawType.domStrips [] [] rfl henv hcl rfl rfl rfl (by simpa using hMp)
@@ -3781,7 +3776,7 @@ theorem Expr.eqv'_fvar_r {a : Expr} {fv} (h : a.eqv' (.fvar fv) = true) : a = .f
 
 theorem isLargeEliminator.loop.WF [VEnv.Injective] {venv : VEnv} {Us : List Name}
     {Mp : MLCtx} {pfvs : List FVarId} {params Vs indices : List VExpr} {fields : List VField}
-    {n : Name} (hMp : Mp.IsTele pfvs params) (hVs : Vs.length = fields.length)
+    {n : Name} (_hMp : Mp.IsTele pfvs params) (hVs : Vs.length = fields.length)
     (hlvl : ∀ (k : Nat) (V : VExpr) (f : VField), Vs[k]? = some V → fields[k]? = some f → ∀ u,
       venv.HasType Us.length ((Vs.take k).reverse ++ params.reverse) V (.sort u) →
       (u ≈ .zero ↔ f.level ≈ .zero)) :
@@ -3870,9 +3865,9 @@ theorem isLargeEliminator.loop.WF [VEnv.Injective] {venv : VEnv} {Us : List Name
         exact hnew f hf hnz
     dsimp only
     by_cases hz : (!(Expr.sort u).sortLevel!.isAlwaysZero) = true
-    · rw [if_pos hz]
+    · rw [ite_eq_left hz]
       exact cont _ (fun x hx => Array.mem_push_of_mem _ hx) fun _ _ _ => Array.mem_push_self
-    · rw [if_neg hz]
+    · rw [ite_eq_right hz]
       refine cont toCheck (fun _ h => h) fun f hf hnz => absurd ((hiff f hf).1 ?_) hnz
       simp only [Expr.sortLevel!, Bool.not_eq_true', Bool.not_eq_false] at hz
       exact (ofLevel_isAlwaysZero_iff hu).1 hz
@@ -4061,7 +4056,7 @@ theorem isLargeEliminator.WF [VEnv.Injective] {c₀ c : VContext} {nparams : Nat
           have hDV := hdef.of_l henv hWFk hDu'
           rw [List.take_add_one, List.take_add_one, hVk, hDk]
           simp only [Option.toList_some, List.reverse_append, List.reverse_singleton,
-            List.singleton_append, List.cons_append]
+            List.cons_append]
           exact ⟨⟨hWFk, u, hDV.hasType.2⟩, .succ hDefk hDV.symm⟩
       have hlvlV : ∀ (k : Nat) (V : VExpr) (f : VField), Vs[k]? = some V → cv.fields[k]? = some f →
           ∀ u, c'.venv.HasType c'.lparams.length ((Vs.take k).reverse ++ params.reverse) V (.sort u) →

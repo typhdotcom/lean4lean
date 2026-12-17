@@ -25,15 +25,15 @@ theorem VExpr.inst_liftN_bvar' : ∀ (F : VExpr) (n j : Nat),
     (F.liftN (n+1) (j+1)).inst (.bvar n) j = F.liftN n j
   | .bvar i, n, j => by
     simp only [VExpr.liftN, VExpr.inst, VExpr.instVar, liftVar]
-    by_cases h : i < j + 1 <;> simp only [h, if_true, if_false]
-    · by_cases h' : i < j <;> simp only [h', if_true, if_false]
+    by_cases h : i < j + 1 <;> simp only [h, ite_true, ite_false]
+    · by_cases h' : i < j <;> simp only [h', ite_true, ite_false]
       have : i = j := by omega
       subst this
       simp; omega
     · have h1 : ¬(n + 1 + i < j) := by omega
       have h2 : ¬(n + 1 + i = j) := by omega
       have h3 : ¬(i < j) := by omega
-      simp only [h1, h2, h3, if_false]; congr 1; omega
+      simp only [h1, h2, h3, ite_false]; congr 1; omega
   | .sort .., _, _ | .const .., _, _ => rfl
   | .app .., n, j => by simp only [VExpr.liftN, VExpr.inst, inst_liftN_bvar']
   | .lam .., n, j | .forallE .., n, j => by simp only [VExpr.liftN, VExpr.inst, inst_liftN_bvar']
@@ -61,7 +61,7 @@ theorem TypeChecker.MLCtx.IsTele.find?_fvar {m : TypeChecker.MLCtx} {fvs tys}
     · have hj' : j < fvs.length := by omega
       have hne : fv ≠ fvs[j] := fun e => hnd.2.2 _ (List.getElem_mem hj') _ (.head _) e.symm
       simp only [List.getElem_append_left hj', TypeChecker.MLCtx.vlctx, VLCtx.find?, VLCtx.next]
-      rw [if_neg (by simpa using hne)]
+      rw [ite_eq_right (by simpa using hne)]
       simp only [ih hnd.1 hj']
       simp [VLocalDecl.depth, VExpr.liftN, liftVar, VExpr.liftN_liftN,
         List.getElem_append_left (hl ▸ hj')]
@@ -153,7 +153,7 @@ theorem declareCtorAxioms.WF {c : VContext} {types : List InductiveType} {isUnsa
     .axiomInfo { name := ct.name, levelParams := c.lparams, type := ct.type, isUnsafe }
   have h' : (cts.foldlM (m := Except Exception) (init := c.env) fun (env : Environment) ct => do
       env.checkName (f ct).name false; return env.add (f ct)) = .ok envCA := by
-    simp only [declareCtorAxioms, hp, Bool.false_eq_true, if_false, List.foldlM_toArray] at h
+    simp only [declareCtorAxioms, hp, Bool.false_eq_true, ite_false, List.foldlM_toArray] at h
     rw [foldlM_flatMap] at h; exact h
   have mapWF := c.envAt.tr.map_wf
   obtain ⟨hC, hq, hnd, hfr, hprim⟩ := addChecked.WF mapWF false f cts _ h'
@@ -468,7 +468,7 @@ theorem VContext.push_find? {c : VContext} {name ty ty' bi h1 h2} {fv : FVarId}
     have := (c.lctx_eq ▸ c.mlctx_wf.tr).find?_eq_some.1 ⟨_, h⟩
     exact absurd (c.reserved _ this) c.ngen.not_reserves_self
   show (c.lctx.mkLocalDecl _ name ty bi).find? fv = _
-  rw [LocalContext.find?_mkLocalDecl hb fb, if_neg]
+  rw [LocalContext.find?_mkLocalDecl hb fb, ite_eq_right]
   rintro e; simp only [beq_iff_eq] at e; subst e
   simp [LocalContext.Dom, fb] at h
 
@@ -578,7 +578,7 @@ theorem mapM_ofLevel_params : ∀ {Us : List Name} (pre : List Name), (pre ++ Us
     have h1 : VLevel.ofLevel (pre ++ u :: Us) (.param u) = some (.param pre.length) := by
       have : (pre ++ u :: Us).idxOf u = pre.length := by
         have hu : u ∉ pre := fun h => (List.nodup_append.1 hnd).2.2 u h u (.head _) rfl
-        rw [List.idxOf_append, if_neg hu]; simp
+        rw [List.idxOf_append, ite_eq_right hu]; simp
       simp [VLevel.ofLevel, this]
     have h2 := mapM_ofLevel_params (Us := Us) (pre ++ [u]) (by simpa using hnd)
     simp only [List.append_assoc, List.singleton_append, List.length_append, List.length_singleton]
@@ -742,7 +742,7 @@ theorem _root_.Lean4Lean.TypeChecker.MLCtx.IsTele.not_mentions {env : VEnv}
       refine ih hwf' i (by omega) h1 fun d hd => ?_
       have hne : fv ≠ fvs[i] := fun e => by rw [← e, hfv] at hd; cases hd
       refine hocc d ?_
-      rw [hfind, List.getElem_append_left (by omega), if_neg (by simpa using hne)]
+      rw [hfind, List.getElem_append_left (by omega), ite_eq_right (by simpa using hne)]
       exact hd
     · obtain rfl : i = tys.length := by simp at hi'; omega
       have e1 : (fvs ++ [fv])[tys.length]'hi = fv := by
@@ -750,7 +750,7 @@ theorem _root_.Lean4Lean.TypeChecker.MLCtx.IsTele.not_mentions {env : VEnv}
       have e2 : (tys ++ [ty'])[tys.length]'hi' = ty' := by
         rw [List.getElem_append_right (Nat.le_refl _)]; simp
       rw [e2]
-      have := hocc _ (by rw [e1, hfind, if_pos (by simp)])
+      have := hocc _ (by rw [e1, hfind, ite_eq_left (by simp)])
       exact hNM hwf'.tr.wf (fun x hx => (h.vlam_entries x hx).2) htr this
 
 /-- What `loopInd1` opened for a type. -/
@@ -855,11 +855,11 @@ theorem loopInd1.WF [VEnv.Injective] {cT : VContext} {X : Name → Prop} {pre : 
   induction n with
   | zero =>
     intro tds cb hn hI
-    rw [mkRecInfos.loopInd1, dif_neg (by simp; omega)]
+    rw [mkRecInfos.loopInd1, dite_eq_right (by simp; omega)]
     exact H tds cb (by omega) hI
   | succ n ih =>
     intro tds cb hn hI
-    rw [mkRecInfos.loopInd1, dif_pos (by simp; omega)]
+    rw [mkRecInfos.loopInd1, dite_eq_left (by simp; omega)]
     have hlt : tds.length < types.length := by omega
     obtain ⟨t, ht⟩ : ∃ t, types[tds.length]? = some t := ⟨_, List.getElem?_eq_getElem hlt⟩
     obtain ⟨T', hT'⟩ : ∃ T', typeTr[tds.length]? = some T' :=

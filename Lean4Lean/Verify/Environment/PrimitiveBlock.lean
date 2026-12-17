@@ -224,7 +224,7 @@ theorem declareTypeAxioms.WF_prim {c : VContext} {type : InductiveType}
   have h' : (type.ctors.foldlM (m := Except Exception) (init := env₁)
       fun (env : Environment) ct => do env.checkName (f ct).name true; return env.add (f ct)) =
       .ok envAx := by
-    simp only [declareTypeAxioms, hap, if_true, hU] at h
+    simp only [declareTypeAxioms, hap, ite_true, hU] at h
     rw [show #[type] = [type].toArray from rfl, List.foldlM_toArray] at h
     simp only [List.foldlM_cons, List.foldlM_nil, bind_pure] at h
     exact h
@@ -244,12 +244,12 @@ theorem declareTypeAxioms.WF_prim {c : VContext} {type : InductiveType}
     have := hfr₁ ct hct
     rw [he] at this
     change (c.env.constants.insert type.name (.axiomInfo typeAx)).find? type.name = none at this
-    rw [mapWF.find?_insert, if_pos (by simp)] at this
+    rw [mapWF.find?_insert, ite_eq_left (by simp)] at this
     cases this
   have hfr₀ (ct) (hct : ct ∈ type.ctors) : c.env.find? ct.name = none := by
     have := hfr₁ ct hct
     change (c.env.constants.insert type.name (.axiomInfo typeAx)).find? ct.name = none at this
-    rw [mapWF.find?_insert, if_neg (by simpa using (hne ct hct).symm)] at this
+    rw [mapWF.find?_insert, ite_eq_right (by simpa using (hne ct hct).symm)] at this
     exact this
   -- the models
   have hvT : c.venv.constants type.name = none := c.envAt.tr.constants_eq_none hfresh
@@ -585,7 +585,7 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
     · obtain ⟨ct, hct', rfl⟩ := List.mem_map.1 hax
       rcases hct ct hct' with he | ⟨nm, bi, he⟩ <;> rw [he] <;>
         simp [Expr.SuppIn, ConstantInfo.name, ConstantInfo.toConstantVal, mapWF.find?_insert]
-    · rw [mapWF.find?_insert, if_neg]
+    · rw [mapWF.find?_insert, ite_eq_right]
       · exact hpfr' ax (.tail _ hax)
       · obtain ⟨ct, hct', rfl⟩ := List.mem_map.1 hax
         simp only [beq_iff_eq]; intro he
@@ -661,7 +661,7 @@ theorem AddInductive.run.WF_primitive [VEnv.Injective] {env : Environment} {ves 
   have hcAxenv : cAx.env = envAx := by rw [← hcAx]; rfl
   have hcAxap : cAx.allowPrimitive = true := by rw [← hcAx]; exact hcp
   refine AddInductive.WF.bind (Q := (· = cAx.env)) (fun e h => by
-    simp only [AddInductive.declareCtorAxioms, hcAxap, if_true] at h; cases h; rfl)
+    simp only [AddInductive.declareCtorAxioms, hcAxap, ite_true] at h; cases h; rfl)
     fun envCA henvCA => ?_
   subst henvCA
   refine AddInductive.WF.withEnv cAx.envAt VEnv.LE.rfl ?_

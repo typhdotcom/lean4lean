@@ -70,7 +70,7 @@ theorem insertConsts_isSome : ∀ {cis : List ConstantInfo} {C : ConstMap} {name
     rw [List.map_cons, List.nodup_cons] at hnd
     have hC' := hC.insert ci.name ci (hfr ci (.head _))
     refine insertConsts_isSome (cis := cis) hC' (fun c hc => ?_) hnd.2 ?_
-    · rw [hC.find?_insert, if_neg]; · exact hfr c (.tail _ hc)
+    · rw [hC.find?_insert, ite_eq_right]; · exact hfr c (.tail _ hc)
       simp only [beq_iff_eq]; intro hh; exact hnd.1 (by rw [hh]; exact List.mem_map_of_mem hc)
     · rw [hC.find?_insert]
       rcases h with h | h
@@ -123,7 +123,7 @@ theorem TrEnv'.namesDeclared [VEnv.Injective] {C Q venv} (H : TrEnv' .unsafe C Q
         rw [List.map_cons, List.nodup_cons] at hnd
         have hfr₀ := hfr d (.head _)
         refine ih' _ (hC.insert _ _ hfr₀) (plain hC hfr₀ hP nofun nofun nofun) (fun e he => ?_) hnd.2
-        rw [hC.find?_insert, if_neg]; · exact hfr e (.tail _ he)
+        rw [hC.find?_insert, ite_eq_right]; · exact hfr e (.tail _ he)
         simp only [beq_iff_eq]; intro hh; exact hnd.1 (by rw [hh]; exact List.mem_map_of_mem he)
     exact this _ _ H.map_wf ih hfr hnd
   | @quot C C' _ _ _ h1 H ih =>
@@ -396,7 +396,7 @@ theorem ConstMap.Closed.addAxioms : ∀ (axs : List AxiomVal) {env : Environment
         ⟨fun _ => id, fun _ => id, fun _ => mono⟩ _ (hty a (.tail _ ha))) hnd.2
       (fun a ha => by
         show (env.constants.insert _ _).find? _ = none
-        rw [hC.find?_insert, if_neg]; · exact hfr a (.tail _ ha)
+        rw [hC.find?_insert, ite_eq_right]; · exact hfr a (.tail _ ha)
         simp only [beq_iff_eq]; intro hh
         exact hnd.1 (by rw [show ax.name = a.name from hh]; exact List.mem_map_of_mem ha))
     exact ⟨h1, h2, fun m h => h3 m (mono h)⟩
@@ -699,7 +699,7 @@ theorem Sub.skip {X pre ρ cs cb} (H : Sub X pre ρ cs cb) {name : Name} {ty : E
     exact absurd (cb.reserved _ this) cb.ngen.not_reserves_self
   refine { H with lift := .skip_fvar (_, _) (.vlam _) H.lift, lctx := fun fv hfv => ?_ }
   show Option.map _ ((cb.lctx.mkLocalDecl _ name ty bi).find? fv) = _
-  rw [LocalContext.find?_mkLocalDecl hb fb, if_neg]; · exact H.lctx fv hfv
+  rw [LocalContext.find?_mkLocalDecl hb fb, ite_eq_right]; · exact H.lctx fv hfv
   rintro h; simp only [beq_iff_eq] at h; subst h
   have hd := H.dom hfv
   simp [LocalContext.Dom, fb] at hd
@@ -818,7 +818,7 @@ theorem Ext.skip {m cb ρ} (H : Ext m cb ρ) {name : Name} {ty : Expr} {Ty : VEx
     exact absurd (cb.reserved _ this) cb.ngen.not_reserves_self
   refine ⟨H.wf.mono (VEnv.LE.rfl), .skip_fvar (_, _) (.vlam _) H.lift, fun fv hfv => ?_⟩
   show Option.map _ ((cb.lctx.mkLocalDecl _ name ty bi).find? fv) = _
-  rw [LocalContext.find?_mkLocalDecl hb fb, if_neg]; · exact H.lctx fv hfv
+  rw [LocalContext.find?_mkLocalDecl hb fb, ite_eq_right]; · exact H.lctx fv hfv
   rintro h; simp only [beq_iff_eq] at h; subst h
   have := H.lctx _ hfv
   rw [fb] at this

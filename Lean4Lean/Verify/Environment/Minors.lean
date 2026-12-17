@@ -739,7 +739,7 @@ theorem recArgIdx?_noOcc {stats : InductiveStats} {B : Name → Prop}
       rw [hI] at hfn
       have hf := h.getAppFn
       cases hfe : Expr.getAppFn _ <;> rw [hfe] at hfn hf <;>
-        simp only [(· == ·), Expr.eqv_eq, Expr.eqv', reduceCtorEq, Bool.false_eq_true] at hfn
+        simp only [(· == ·), Expr.eqv_eq, Expr.eqv', Bool.false_eq_true] at hfn
       rename_i n' us'
       simp only [Bool.and_eq_true] at hfn
       obtain rfl : n' = n := beq_iff_eq.mp hfn.1
@@ -787,7 +787,7 @@ theorem recArgIdx?_tr {venv : VEnv} {Us : List Name} (hUs : Us.Nodup)
     obtain ⟨As, is, hj, hisl, hBeq, hisM, hAsM, -⟩ := ih hΔ' hbody' hrec
     refine ⟨A :: As, is, hj, hisl, ?_, hisM, ?_, fun _ _ h => by cases h⟩
     · rw [hBeq]
-      simp only [VExpr.foralls, List.length_append, List.length_singleton, List.length_cons,
+      simp only [VExpr.foralls, List.length_append, List.length_cons,
         List.length_nil]
       have : k + (ys.length + (0 + 1)) + As.length = k + ys.length + (As.length + 1) := by omega
       rw [this]
@@ -1031,7 +1031,7 @@ structure CtorArgsInv (cT : VContext) (pre : List Name)
   ks_pw : ks.Pairwise (· < ·)
   ks_lt : ∀ k ∈ ks, k < fvs.length
   u_rel : List.Forall₂ (RecFieldEntry cT stats fields Vs fvs Mf) ks u
-  ks_iff : ∀ k (hk : k < fvs.length),
+  ks_iff : ∀ k (_hk : k < fvs.length),
     k ∈ ks ↔ (recArgIdx? stats (fields[k]!.instantiateRev ((fvs.take k).map .fvar).toArray)).isSome = true
 
 theorem loopCtorArgs.loop.WF [VEnv.Injective] {cT : VContext} {pre : List Name}
@@ -1220,7 +1220,7 @@ theorem loopCtorArgs.loop.WF [VEnv.Injective] {cT : VContext} {pre : List Name}
             · obtain rfl : k = fvs.length := by omega
               rw [List.take_append_of_le_length (Nat.le_refl _), List.take_length]
               exact ⟨fun _ => hrec, fun _ => List.mem_append_right _ (.head _)⟩ }
-    · simp only [hrec, ↓reduceIte]
+    · simp only [hrec]
       rw [harr1]
       refine ih body (fvs ++ [FVarId.mk cb.ngen.curr]) ks u _ hMf' _
         { tele := htele'
@@ -1368,9 +1368,12 @@ theorem only_ctorAppAt (d : VInductDecl) (j c) :
   funext j' c' ls ps fs
   have := only_allTypes_getElem? d j c j'
   simp only [ctorAppAt, List.getOpt_eq_getElem?]
-  cases h1 : (d.only j c).allTypes[j']? <;> cases h2 : d.allTypes[j']? <;>
-    rw [h1, h2] at this <;> simp at this <;>
-    first | rfl | (simp only [Option.getD_some]; unfold VInductiveType.ctorApp; rw [this.2.2])
+  cases h1 : (d.only j c).allTypes[j']? <;> cases h2 : d.allTypes[j']?
+  · rfl
+  · simp [h1, h2] at this
+  · simp [h1, h2] at this
+  · rw [h1, h2] at this; simp at this
+    simp only [Option.getD_some]; unfold VInductiveType.ctorApp; rw [this.2.2]
 
 theorem ctorAppAt_of_none {d : VInductDecl} {j : Nat} {T : VInductiveType}
     (h : d.allTypes[j]? = some T) (hno : T.nested = none) (c ls ps fs) :
@@ -1837,12 +1840,12 @@ theorem loopU.WF [VEnv.Injective] {blockNames : NameSet} {cT : VContext} {pre : 
   induction n with
   | zero =>
     intro i vfvs c E ρE cb hn hI
-    rw [mkRecInfos.loopU, dif_neg (by simp [hul]; omega)]
+    rw [mkRecInfos.loopU, dite_eq_right (by simp [hul]; omega)]
     obtain rfl : i = ks.length := by omega
     exact H _ _ _ _ _ hI
   | succ n ih =>
     intro i vfvs c E ρE cb hn hI
-    rw [mkRecInfos.loopU, dif_pos (by simp [hul]; omega)]
+    rw [mkRecInfos.loopU, dite_eq_left (by simp [hul]; omega)]
     have hi : i < ks.length := by omega
     have hiu : i < u.length := by omega
     have hrel_i : RecFieldEntry cT stats fields ftys fvs Mf ks[i] u[i] := by
@@ -1954,11 +1957,11 @@ theorem loopU.WF [VEnv.Injective] {blockNames : NameSet} {cT : VContext} {pre : 
     have hF := hBF.only hC'
     have hcj := VInductDecl.mem_only_ctors_self (c := c.setRecArg ks[i] ra) hTj
     have hk'' : (c.setRecArg ks[i] ra).fields[ks[i]]? = some { f with recArg := some ra } := by
-      rw [VConstructor.setRecArg_getElem?, if_pos rfl, hfk]; rfl
+      rw [VConstructor.setRecArg_getElem?, ite_eq_left rfl, hfk]; rfl
     have hty := VInductDecl.minor_ih (v := ml) hF (VInductDecl.mem_allCtors_of_ctors hcj) hk'' rfl
       Qs' (ihsOf (VLevel.shift pre.length cT.lparams.length) types.length q fvs.length c) hq hihl
     simp only [VInductDecl.only_allTypes_length, VInductDecl.allTypes_of_aux hBF.aux,
-      VInductDecl.only_types_length, VInductDecl.only_motiveTypes, VInductDecl.only_params,
+      VInductDecl.only_motiveTypes, VInductDecl.only_params,
       VConstructor.map_type_instL_setRecArg, VConstructor.setRecArg_length, hd₀T, hd₀p] at hty
     have hEctx : E.vlctx.toCtx =
         (ihsOf (VLevel.shift pre.length cT.lparams.length) types.length q fvs.length c).reverse ++
@@ -2000,8 +2003,8 @@ theorem loopU.WF [VEnv.Injective] {blockNames : NameSet} {cT : VContext} {pre : 
         simp [hmot, hmin]; omega) = fvs[ks[i]] := by
       simp only [List.append_assoc]
       rw [List.getElem_append_right (by omega)]
-      rw [List.getElem_append_right (by simp only [List.length_append, hmot]; omega)]
-      rw [List.getElem_append_right (by simp only [List.length_append, hmot, hmin]; omega)]
+      rw [List.getElem_append_right (by simp only [hmot]; omega)]
+      rw [List.getElem_append_right (by simp only [hmot, hmin]; omega)]
       rw [List.getElem_append_left (by omega)]
       congr 1; omega
     have hmi : (pfvs ++ motfvs ++ minfvs ++ fvs ++ vfvs).length - 1 - (pfvs.length + itIdx) =
@@ -2101,7 +2104,7 @@ theorem loopU.WF [VEnv.Injective] {blockNames : NameSet} {cT : VContext} {pre : 
         rw [hndom_eq, hfc, Expr.instantiateRev_eq_instantiate',
           Expr.instantiate'_eq_instantiateList (by
             intro a ha
-            simp only [List.toList_toArray, List.mem_reverse] at ha
+            simp only [List.mem_reverse] at ha
             have ha' : a ∈ List.map Expr.fvar (List.take ks[i] fvs) := ha
             obtain ⟨x, -, rfl⟩ := List.mem_map.1 ha'
             rfl)]
@@ -2531,7 +2534,7 @@ theorem ctorMinor.WF [VEnv.Injective] {blockNames : NameSet} {cT : VContext} {X 
     if hk : k < Vs.length then Classical.choose (hlv k hk) else .zero
   have hlvS : ∀ k (hk : k < Vs.length), cT.venv.HasType cT.lparams.length
       ((Vs.take k).reverse ++ params.reverse) (Vs[k]'hk) (.sort (lv k)) := by
-    intro k hk; simp only [lv, dif_pos hk]; exact Classical.choose_spec (hlv k hk)
+    intro k hk; simp only [lv, dite_eq_left hk]; exact Classical.choose_spec (hlv k hk)
   let c₀ : VConstructor :=
     ⟨ct.name, C', Vs.zipIdx.map fun (A, k) => ⟨A, lv k, none⟩, is⟩
   have hc₀t : c₀.fields.map (·.type) = Vs := by
@@ -2658,7 +2661,7 @@ theorem ctorMinor.WF [VEnv.Injective] {blockNames : NameSet} {cT : VContext} {X 
   rw [VInductDecl.ctorAppAt_of_none (VInductDecl.allTypes_getElem?_of_types hT'')
     (VInductDecl.only_nested hBF2.nested _ _ _ (List.mem_of_getElem? hT''))] at hconc
   simp only [VInductDecl.only_allTypes_length, VInductDecl.allTypes_of_aux hBF2.aux,
-    VInductDecl.only_types_length, VInductDecl.only_motiveTypes,
+    VInductDecl.only_motiveTypes,
     VInductDecl.only_params, hS.d₀len, hS.d₀params, hcl, hrl, hcfm] at hconc
   have hEctx : E.vlctx.toCtx =
       (ihsOf (VLevel.shift pre.length cT.lparams.length) types.length q fvs.length c).reverse ++
@@ -2975,8 +2978,8 @@ theorem ctorMinor.WF [VEnv.Injective] {blockNames : NameSet} {cT : VContext} {X 
               (fun A B h => hnf _ _ A B h) (fun A B h => hnf _ _ A B h) hEq'
             have hhd := congrArg VExpr.appHead hbodyEq
             simp only [VExpr.appHead_appN, VExpr.appHead, VExpr.const.injEq] at hhd
-            exact (List.getElem_inj (xs := types.map (·.name)) (h₀ := by simpa) (h₁ := by simpa)
-              hS.names).1 (by simpa using hhd.1.symm)
+            exact (List.Nodup.getElem_inj (xs := types.map (·.name)) hS.names
+              (hi := by simpa) (hj := by simpa)).1 (by simpa using hhd.1.symm)
           subst hit_eq
           exact ⟨hit, hitT, by rw [htake]; exact htrF⟩ }
     (hsub2.skip _ _) (hEm2.push htrM hTM) (hP _ _ _ _ _ _ _ hP2) ⟨_, hP2, rfl⟩
@@ -3204,7 +3207,7 @@ theorem loopCtors.WF [VEnv.Injective] {blockNames : NameSet} {cT : VContext} {X 
             (fun t ht h => by simpa using hI.later t (by simpa using ht) h), hI.minors]
           simp
         later := fun t ht h => by
-          rw [Array.getElem_modify, if_neg (by omega)]
+          rw [Array.getElem_modify, ite_eq_right (by omega)]
           exact hI.later t (by simpa using ht) h
         minfresh := fun fv hfv => by
           rcases List.mem_append.1 hfv with hfv | hfv
@@ -3352,12 +3355,12 @@ theorem loopInd2.WF [VEnv.Injective] {blockNames : NameSet} {cT : VContext} {X :
   induction n with
   | zero =>
     intro dIdx css recInfos minfvs Mmin cb ρp ρmin hn hcl hcs hI _
-    rw [mkRecInfos.loopInd2, dif_neg (by simp; omega)]
+    rw [mkRecInfos.loopInd2, dite_eq_right (by simp; omega)]
     exact H _ _ _ _ _ _ _ (hI.weaken (by omega)) (by omega) hcs
   | succ n ih =>
     intro dIdx css recInfos minfvs Mmin cb ρp ρmin hn hcl hcs hI hlater
     have hd : dIdx < types.length := by omega
-    rw [mkRecInfos.loopInd2, dif_pos (by simp; omega)]
+    rw [mkRecInfos.loopInd2, dite_eq_left (by simp; omega)]
     simp only [List.getElem_toArray]
     have hI0 : CtorsInv cT X pre Mp hMp pfvs params stats types d₀ motfvs heads ml P dIdx recInfos
         (flatCtors css ++ ([] : List VConstructor).map (dIdx, ·)) minfvs Mmin cb ρp ρmin := by

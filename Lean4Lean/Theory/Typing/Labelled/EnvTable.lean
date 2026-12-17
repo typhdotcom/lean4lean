@@ -259,7 +259,7 @@ theorem defeqs_cases (H : VEnv.WF' ds env) :
       have hu : ∀ c, env.constants c ≠ none →
           (VDecl.def ci).unfolds (VDecl.table ds) c = VDecl.table ds c := fun c hc => by
         simp only [VDecl.unfolds]
-        rw [if_neg]
+        rw [ite_eq_right]
         rintro rfl
         unfold VEnv.addConst at h1; split at h1
         · cases h1

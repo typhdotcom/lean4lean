@@ -101,7 +101,7 @@ theorem IndSpec.projs_congr (hlen : ls.length = d.uvars) (hI : T.indices = []) {
       Subst.consList_concat, Subst.consList_concat, List.take_add_one, hfk]
     simp only [Option.toList_some, List.map_append, List.map_cons, List.map_nil,
       List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
-      List.singleton_append, List.cons_append]
+      List.cons_append]
     refine .cons (u := c.fields[k].level.inst ls) Wk
       (by simpa [List.map_map, Function.comp_def] using hE) ?_
     simpa [VConstructor.projType, List.getOpt_eq_getElem?, hfk] using H
@@ -347,7 +347,7 @@ theorem RecSpecG.eta_head {q : Nat} {c : VConstructor} (hq : d.allCtors[q]? = so
     simp only [VExpr.Subst.consList_comp, VExpr.Subst.dflt_comp, indArgTys, hI₀,
       List.append_nil] at W
     have hb : ∀ k, bvars 0 k = [] := fun _ => by simp [bvars]
-    simp only [hb, List.append_nil, List.map_append, List.map_nil] at W
+    simp only [hb, List.append_nil] at W
     have htk {p : List VExpr} (hp : p.length = (recArgTys d j Tj ls).length) :
         (headPs Tj (d.recLevels.map (·.inst ls)) (bvars d.params.length
           (d.allTypes.length + d.allCtors.length))).map

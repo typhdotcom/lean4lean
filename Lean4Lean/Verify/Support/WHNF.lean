@@ -459,51 +459,51 @@ theorem reduceNat.SWF {c : Context} {s : State} (he : Dom c e) :
         obtain ⟨b, rfl⟩ := h e₁ eq
         exact fun S hS h => Expr.SuppIn.toExprBool (hS.2.bool f hf h.1.1.1)
     by_cases hX : (f == ``Nat.add) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX
       exact hop (by simp [natOps]) (fun _ _ _ => .pure trivial) (fun _ _ => checkNatResult.SWF)
-    rw [if_neg hX]
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.sub) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.mul) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX
       exact hop (by simp [natOps]) (fun _ _ _ => .pure trivial) (fun _ _ => checkNatResult.SWF)
-    rw [if_neg hX]
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.pow) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX
       exact hop (by simp [natOps]) (fun _ _ _ => checkNatPow.SWF) (fun _ _ => .pure trivial)
-    rw [if_neg hX]
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.gcd) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.mod) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.div) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.beq) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hpred (by simp)
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hpred (by simp)
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.ble) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hpred (by simp)
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hpred (by simp)
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.land) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.lor) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.xor) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.shiftLeft) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX
       exact hop (by simp [natOps]) (fun _ _ _ => checkNatShiftLeft.SWF) (fun _ _ => .pure trivial)
-    rw [if_neg hX]
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.shiftRight) = true
-    · rw [if_pos hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; simp only [beq_iff_eq] at hX; subst hX; exact hop₀ (by simp [natOps])
+    rw [ite_eq_right hX]
     exact .pure nofun
   · split <;> [skip; exact .pure nofun]
     rename_i hf

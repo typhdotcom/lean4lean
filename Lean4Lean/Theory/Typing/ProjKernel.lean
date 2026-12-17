@@ -108,7 +108,7 @@ theorem VEnv.Ctx.SubstEq.getElem_teleDefEq [VEnv.Injective] {env envT : VEnv} {U
   simp only [List.getElem_map] at hX
   have hdf := (VEnv.TeleDefEq.getElem hT a P _ hP (List.getElem?_eq_getElem hpa)).instL hls
     |>.mono hle
-  simp only [List.append_nil, List.map_reverse, ← List.map_take] at hdf
+  simp only [List.append_nil, List.map_reverse] at hdf
   have hsplit : (params.map (·.instL ls)).reverse = ((params.drop a).map (·.instL ls)).reverse ++
       ((params.take a).map (·.instL ls)).reverse := by
     rw [← List.reverse_append, ← List.map_append, List.take_append_drop]

@@ -109,10 +109,10 @@ noncomputable def upd (ρ σ : Name → Role) (N : Name → Prop) : Name → Rol
 
 theorem upd_old {ρ σ : Name → Role} {N : Name → Prop} (H : Roles env ρ)
     (hN : ∀ m, N m → env.constants m = none) (h : ρ n ≠ .other) : upd ρ σ N n = ρ n := by
-  unfold upd; rw [if_neg fun hn => H.const h (hN _ hn)]
+  unfold upd; rw [ite_eq_right fun hn => H.const h (hN _ hn)]
 
 theorem upd_new {ρ σ : Name → Role} {N : Name → Prop} (h : N n) : upd ρ σ N n = σ n := by
-  unfold upd; rw [if_pos h]
+  unfold upd; rw [ite_eq_left h]
 
 theorem quotDefEq_lhs : ∃ A b, quotDefEq.lhs = .lam A b := ⟨_, _, rfl⟩
 
@@ -341,7 +341,7 @@ theorem Names.def' {env env₁ : VEnv} {ci : VDefVal} (H : Names env)
   · intro n hn
     change env₁.constants n = none at hn
     have hn' : n ≠ ci.name := fun e => (f2 n).2 (.inr e) hn
-    unfold upd; rw [if_neg hn']
+    unfold upd; rw [ite_eq_right hn']
     exact hρ.fresh (Classical.byContradiction fun h => (f2 n).2 (.inl h) hn)
   · intro s d t T h hT; change env₁.inducts s = _ at h; rw [hi₁] at h; exact H.ctorNodup h hT
   · intro s d t df h hdf
@@ -400,7 +400,7 @@ theorem Names.mutualDef' {env env₁ : VEnv} {cis : List VDefVal} (H : Names env
     have hn' : ¬N n := fun e => (g3 n).2 (.inr (by
       obtain ⟨ci, hci, rfl⟩ := List.mem_map.1 e
       exact List.mem_map.2 ⟨_, List.mem_map_of_mem hci, rfl⟩)) hn
-    unfold upd; rw [if_neg hn']
+    unfold upd; rw [ite_eq_right hn']
     exact hρ.fresh (Classical.byContradiction fun h => (g3 n).2 (.inl h) hn)
   · intro s d t T h hT
     rw [VEnv.addDefEqs_inducts, hi₁] at h; exact H.ctorNodup h hT
@@ -437,7 +437,7 @@ theorem Names.quot' {env env' : VEnv} (H : Names env) (h1 : env.addQuot = some e
   · intro n hn
     have := mt (f3 n).2 (by simpa using hn)
     simp only [not_or] at this
-    unfold upd; rw [if_neg (by simp [N, this.2.1, this.2.2.1, this.2.2.2.1])]
+    unfold upd; rw [ite_eq_right (by simp [N, this.2.1, this.2.2.1, this.2.2.2.1])]
     exact hρ.fresh (by simpa using this.1)
   · intro s d t T h hT; rw [hi₁] at h; exact H.ctorNodup h hT
   · intro s d t df h hdf
@@ -459,7 +459,7 @@ theorem _root_.Lean4Lean.VEnv.mem_addDefEqList : ∀ {env : VEnv} {dfs : List VD
 theorem newRole_rec {d : VInductDecl} (hnd : (d.recConsts.map (·.1)).Nodup) {j : Nat}
     (hj : j < d.allTypes.length) : newRole d (d.recName j) = .recr d j := by
   have h : ∃ j', j' < d.allTypes.length ∧ d.recName j' = d.recName j := ⟨j, hj, rfl⟩
-  unfold newRole; rw [dif_pos h]
+  unfold newRole; rw [dite_eq_left h]
   obtain ⟨h1, h2⟩ := h.choose_spec
   rw [recName_inj hnd h1 hj h2]
 
@@ -492,7 +492,7 @@ theorem newRole_ctor {d : VInductDecl} {n : Name} (h : n ∉ d.recConsts.map (·
   have h2 : ¬∃ (t : Nat) (T : VInductiveType), d.types[t]? = some T ∧ T.name = n := fun ⟨_, _, h1, h2⟩ =>
     ht (h2 ▸ mem_typeNames h1)
   have h3 : ∃ p : Nat × VConstructor, p ∈ d.ctors ∧ p.2.name = n := ⟨p, hp, hn⟩
-  unfold newRole; rw [dif_neg (fun h' => h (mem_recNames.2 h')), dif_neg h2, dif_pos h3]
+  unfold newRole; rw [dite_eq_right (fun h' => h (mem_recNames.2 h')), dite_eq_right h2, dite_eq_left h3]
   obtain ⟨hq, hqn⟩ := h3.choose_spec
   have hnd' : (d.ctors.map (·.2.name)).Nodup := by
     simpa [VInductDecl.ctorConsts, List.map_map, Function.comp_def] using hnd
@@ -502,7 +502,7 @@ theorem newRole_indTy {d : VInductDecl} {n : Name} (h : n ∉ d.recConsts.map (�
     (hnd : (d.typeConsts.map (·.1)).Nodup) {t : Nat} {T : VInductiveType}
     (hT : d.types[t]? = some T) (hn : T.name = n) : newRole d n = .indTy d t := by
   have h2 : ∃ (t : Nat) (T : VInductiveType), d.types[t]? = some T ∧ T.name = n := ⟨t, T, hT, hn⟩
-  unfold newRole; rw [dif_neg (fun h' => h (mem_recNames.2 h')), dif_pos h2]
+  unfold newRole; rw [dite_eq_right (fun h' => h (mem_recNames.2 h')), dite_eq_left h2]
   obtain ⟨T', h1, h2'⟩ := h2.choose_spec
   have hnd' : (d.types.map (·.name)).Nodup := by
     simpa [VInductDecl.typeConsts, List.map_map, Function.comp_def] using hnd
@@ -626,7 +626,7 @@ theorem Names.induct' {env env' : VEnv} {d : VInductDecl} (H : Names env) (hd : 
     have hC' := mt (c3 n).2 (by simpa using hR'.1)
     simp only [not_or, Classical.not_not] at hC'
     unfold upd
-    rw [if_neg (by rintro (h | h | h); exact hR'.2 h; exact hC'.2 h; exact (t3 n).2 (.inr h) hC'.1)]
+    rw [ite_eq_right (by rintro (h | h | h); exact hR'.2 h; exact hC'.2 h; exact (t3 n).2 (.inr h) hC'.1)]
     exact hρ.fresh (envT_none hC'.1)
   · intro s d' t T h hT'
     rcases hi' h with h | e

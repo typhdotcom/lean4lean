@@ -50,7 +50,7 @@ theorem ctorApp_interpN {Γ Δ : List VExpr} {σ ρ} (hΔ : ⊢ Δ) (W : SubstEq
       (T.ctors = [c] → ∀ {Γ₂ : List VExpr} {σ₂ ρ₂}, SubstEq Δ σ₂ σ₂ Γ₂ → ∀ {args₂ : List VExpr},
         ArgsEq Γ₂ (indArgTys d T ls) args₂ args₂ →
         (args₂.take d.params.length).map (·.subst σ₂) = (es.take d.params.length).map (·.1.subst σ) →
-        (∀ r (hr : r < d.params.length) (h₂ : r < args₂.length) (h : r < es.length),
+        (∀ r (_hr : r < d.params.length) (h₂ : r < args₂.length) (h : r < es.length),
           Interp Δ Γ₂ args₂[r] σ₂ ρ₂ es[r].2) →
         ∃ Dc', Interp Δ Γ₂ (.appN (.const T.name ls) args₂) σ₂ ρ₂ Dc' ∧ Dc'.HasType Δ .type ∧
           Dc'.Slot Δ ((VExpr.appN (.const T.name ls) args₂).subst σ₂)

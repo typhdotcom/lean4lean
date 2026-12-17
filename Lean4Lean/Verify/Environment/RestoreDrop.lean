@@ -41,7 +41,7 @@ theorem lowerLooseBVars'_liftLooseBVars' : ∀ (e : Expr) {t k j : Nat}, j < k �
     (e.liftLooseBVars' t k).lowerLooseBVars' (t + j + 1) 1 = e.liftLooseBVars' t (k - 1)
   | .bvar i, t, k, j, h => by
     simp only [Expr.liftLooseBVars', Expr.lowerLooseBVars', show ¬t + j + 1 < 1 by omega,
-      if_false, Expr.bvar.injEq]
+      ite_false, Expr.bvar.injEq]
     split <;> split <;> omega
   | .app f a, t, k, j, h => by
     simp [Expr.liftLooseBVars', Expr.lowerLooseBVars', lowerLooseBVars'_liftLooseBVars' f h,
@@ -111,7 +111,7 @@ theorem bvs_lower {n k j : Nat} (h : j < k) :
   | zero => rfl
   | succ n ih =>
     simp only [bvs, List.map_cons, ih, List.cons.injEq, and_true]
-    simp only [Expr.lowerLooseBVars', show ¬j + 1 < 1 by omega, if_false, Expr.bvar.injEq]
+    simp only [Expr.lowerLooseBVars', show ¬j + 1 < 1 by omega, ite_false, Expr.bvar.injEq]
     split <;> omega
 
 theorem const_lowerLooseBVars' {c : Name} {ls : List Level} {s d : Nat} :
@@ -228,14 +228,14 @@ theorem PlacedFn.hasLooseBVar' : ∀ {e : Expr} {K j : Nat}, AuxPlaced isAux lvl
     split at hA
     · rename_i c ls xs hs
       by_cases hc : isAux c = true ∧ xs.length = n
-      · rw [if_pos hc] at hA
+      · rw [ite_eq_left hc] at hA
         obtain ⟨rfl, rfl⟩ := hA
         obtain ⟨N, hN, -, hFN⟩ := hF.aux c hc.1
         have ht := spineNM_eq hs
         rw [ht, Expr.replaceNoCache.eq_def, hFN K, hasLooseBVar'_mkAppList_bvs hj]
         have h1 := hasLooseBVar'_liftLooseBVars' N (t := 0) (k := K) hj
         simpa using h1
-      · rw [if_neg hc] at hA
+      · rw [ite_eq_right hc] at hA
         rw [Expr.replaceNoCache_app (hF.spine _ c ls xs hs hc (spineNM_anySub hs hr))]
         have hr' := anySub_constP_app.1 hr
         simp [Expr.hasLooseBVar', ih1 hA.1 hj hr'.1, ih2 hA.2 hj hr'.2]
@@ -315,7 +315,7 @@ theorem PlacedFn.lower : ∀ {e : Expr} {K j : Nat}, AuxPlaced isAux lvls n K e 
     split at hA
     · rename_i c ls xs hs
       by_cases hc : isAux c = true ∧ xs.length = n
-      · rw [if_pos hc] at hA
+      · rw [ite_eq_left hc] at hA
         obtain ⟨rfl, rfl⟩ := hA
         obtain ⟨N, hN, -, hFN⟩ := hF.aux c hc.1
         have ht := spineNM_eq hs
@@ -335,7 +335,7 @@ theorem PlacedFn.lower : ∀ {e : Expr} {K j : Nat}, AuxPlaced isAux lvls n K e 
         have := lowerLooseBVars'_liftLooseBVars' N (t := 0) (k := K) hj
         simp only [Nat.zero_add] at this
         rw [r2, r1, this]
-      · rw [if_neg hc] at hA
+      · rw [ite_eq_right hc] at hA
         obtain ⟨a1, a2, a3⟩ := ih1 hA.1 hj hr'.1 hl'.1
         obtain ⟨b1, b2, b3⟩ := ih2 hA.2 hj hr'.2 hl'.2
         have hs' : spineNM (.app (f.lowerLooseBVars' (j + 1) 1) (a.lowerLooseBVars' (j + 1) 1)) =
@@ -345,7 +345,7 @@ theorem PlacedFn.lower : ∀ {e : Expr} {K j : Nat}, AuxPlaced isAux lvls n K e 
           simpa using hc
         rw [lowerLooseBVars'_app h1]
         refine ⟨?_, anySub_constP_app.2 ⟨a2, b2⟩, ?_⟩
-        · unfold AuxPlaced; rw [hs']; dsimp only; rw [if_neg hc']; exact ⟨a1, b1⟩
+        · unfold AuxPlaced; rw [hs']; dsimp only; rw [ite_eq_right hc']; exact ⟨a1, b1⟩
         · rw [Expr.replaceNoCache_app (hF.spine _ c ls _ hs' hc' (spineNM_anySub hs hr)),
             Expr.replaceNoCache_app (hF.spine _ c ls xs hs hc (spineNM_anySub hs hr)),
             lowerLooseBVars'_app h1, a3, b3]
@@ -463,7 +463,7 @@ theorem PlacedFn.not_forallE {e : Expr} {K : Nat} (hA : AuxPlaced isAux lvls n K
     split at hA
     · rename_i c ls xs hs
       by_cases hc : isAux c = true ∧ xs.length = n
-      · rw [if_pos hc] at hA
+      · rw [ite_eq_left hc] at hA
         obtain ⟨rfl, rfl⟩ := hA
         obtain ⟨N, -, hN, hFN⟩ := hF.aux c hc.1
         rw [spineNM_eq hs, Expr.replaceNoCache.eq_def, hFN K]; exact hlift hN.1 K
@@ -501,7 +501,7 @@ theorem PlacedFn.not_var {e : Expr} {K : Nat} (hA : AuxPlaced isAux lvls n K e)
     split at hA
     · rename_i c ls xs hs
       by_cases hc : isAux c = true ∧ xs.length = n
-      · rw [if_pos hc] at hA
+      · rw [ite_eq_left hc] at hA
         obtain ⟨rfl, rfl⟩ := hA
         obtain ⟨N, -, hN, hFN⟩ := hF.aux c hc.1
         rw [spineNM_eq hs, Expr.replaceNoCache.eq_def, hFN K]; exact hlift hN.2 K
@@ -516,6 +516,7 @@ theorem PlacedFn.not_var {e : Expr} {K : Nat} (hA : AuxPlaced isAux lvls n K e)
   | mvar | sort | lit =>
     rw [Expr.replaceNoCache.eq_def, hF.noSpine _ rfl]; exact ⟨nofun, nofun⟩
 
+omit hF in
 theorem dropU_of_not_forallE {e : Expr} (he : ∀ nm d b bi, e ≠ .forallE nm d b bi) :
     ∀ m, Expr.dropU m e = e
   | 0 => by simp
@@ -539,7 +540,7 @@ theorem PlacedFn.dropU : ∀ (m : Nat) {e : Expr} {K : Nat}, AuxPlaced isAux lvl
         obtain ⟨b1, b2, b3⟩ := hF.lower hA.2 (Nat.zero_lt_succ K) hr'.2 (by simpa using hb)
         rw [← b3, PlacedFn.dropU m b1 b2]
     · have he' : ∀ nm d b bi, e ≠ .forallE nm d b bi := fun nm d b bi h => he ⟨nm, d, b, bi, h⟩
-      rw [dropU_of_not_forallE hF he', dropU_of_not_forallE hF (hF.not_forallE hA hr he')]
+      rw [dropU_of_not_forallE he', dropU_of_not_forallE (hF.not_forallE hA hr he')]
 
 /-- Restoring leaves a term without auxiliary constants alone. -/
 theorem PlacedFn.id_of_free : ∀ {e : Expr}, e.anySub (constP isAux) = false →

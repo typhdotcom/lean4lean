@@ -1053,7 +1053,7 @@ theorem WShape.mk_ctor {n} (l : List (Shape n)) (wf : Shape.WF (n := n+1) (.ctor
   · simp [ListNonZero]; let ⟨_, h1, h2⟩ := wf.2 h; exact ⟨_, ⟨_, h1, rfl⟩, h2⟩
   · simp [WShape.ctor]; congr 1; rw [List.map_pmap, List.pmap_eq_map, List.map_id']
 
-theorem WShape.ctor_eq_ctor' : ctor c l h = ctor' c l := by rw [ctor', dif_pos]
+theorem WShape.ctor_eq_ctor' : ctor c l h = ctor' c l := by rw [ctor', dite_eq_left]
 
 def WShape.indTy (r : Bool) (c : IndHead) (l : List (WShape n)) : WShape (n + 1) := by
   refine ⟨.indTy r c (l.map (·.1)), fun _ h => ?_⟩
@@ -1298,7 +1298,7 @@ theorem WShape.lift_eq_lam' {s : WShape (n+1)} (le : n ≤ m)
   have eq := congrArg (·.1) eq; simp [lift_val (Nat.succ_le_succ le)] at eq
   unfold lam' at eq; split at eq <;> rename_i h <;>
     obtain ⟨⟨⟩, wf⟩ := s <;> simp [lam, Shape.lift] at eq <;> cases eq
-  · refine .inr ⟨⟨_, wf.1⟩, ?_⟩; rw [lam', dif_pos (by exact (ShapeFun.NonZero.lift_iff le).1 h)]
+  · refine .inr ⟨⟨_, wf.1⟩, ?_⟩; rw [lam', dite_eq_left (by exact (ShapeFun.NonZero.lift_iff le).1 h)]
     exact ⟨rfl, WShapeFun.ext (WShapeFun.lift_val le ▸ rfl)⟩
   · refine .inl ⟨rfl, WShapeFun.LE.def'.2 fun x y h => ?_⟩; rename_i hn
     refine ⟨_, _, WShapeFun.mem_bot.2 ⟨rfl, rfl⟩, Shape.bot_le, Decidable.by_contra (hn ⟨_, h, ·⟩)⟩
@@ -1312,8 +1312,8 @@ theorem WShape.lift_ctor {c : Name} {l : List (WShape n)} {hc} (le : n ≤ m) :
 @[simp] theorem WShape.lift_ctor' {c : Name} {l : List (WShape n)} (le : n ≤ m) :
     (WShape.ctor' c l).lift (m+1) = .ctor' c (l.map (.lift m)) := by
   ext1; simp [ctor']; split <;> rename_i hc <;>
-    [rw [dif_pos ((WShape.ListNonZero.lift_iff le).2 ∘ hc)];
-     rw [dif_neg (mt ((WShape.ListNonZero.lift_iff le).1 ∘ ·) hc)]] <;>
+    [rw [dite_eq_left ((WShape.ListNonZero.lift_iff le).2 ∘ hc)];
+     rw [dite_eq_right (mt ((WShape.ListNonZero.lift_iff le).1 ∘ ·) hc)]] <;>
     simp [lift_val (Nat.succ_le_succ le), ctor, Shape.lift]
   congr 2; ext1 x; simp [lift_val le]
 
@@ -1744,7 +1744,7 @@ theorem WShape.join_val {a b : WShape n} (h : a.Compat b) : (a.join b).1 = a.1.j
   simp [WShape.join, h]
 theorem WShape.Join.le (H : WShape.Join x y z) : x ≤ z ∧ y ≤ z := (H _).1 .rfl
 theorem WShape.Join.mk (h : x.Compat y) : WShape.Join x y (x.join y) := by
-  simp only [join, dif_pos h]; exact (WShape.join_prop.2 h).2
+  simp only [join, dite_eq_left h]; exact (WShape.join_prop.2 h).2
 
 theorem WShape.Join.compat (H : WShape.Join x y z) : x.Compat y :=
   WShape.Compat.iff.2 ⟨z, (H _).1 .rfl⟩
@@ -1758,8 +1758,8 @@ theorem WShape.Join.iff {x y z : WShape n} :
 theorem WShape.lift_join {x y : WShape n} (le : n ≤ m) :
     (x.join y).lift m = (x.lift m).join (y.lift m) := by
   simp [join]; split <;> rename_i h
-  · rw [dif_pos ((WShape.Compat.lift le).2 h)]; ext1; simp [lift_val le, Shape.lift_join le]
-  · rw [dif_neg (mt (WShape.Compat.lift le).1 h), lift_bot]
+  · rw [dite_eq_left ((WShape.Compat.lift le).2 h)]; ext1; simp [lift_val le, Shape.lift_join le]
+  · rw [dite_eq_right (mt (WShape.Compat.lift le).1 h), lift_bot]
 
 theorem WShapeFun.join_mem {f : WShapeFun n}
     (hx : (x, y) ∈ f) (hy : (x', y') ∈ f) (hc : x.Compat x') :
@@ -1805,7 +1805,7 @@ def WShapeFun.join (x y : WShapeFun n) : WShapeFun n :=
   else .bot
 
 theorem WShapeFun.join_val {x y : WShapeFun n} (H : Compat x y) :
-    (x.join y).1 = x.1.join Shape.join y.1 := by simp [join, dif_pos H]
+    (x.join y).1 = x.1.join Shape.join y.1 := by simp [join, dite_eq_left H]
 
 @[simp] theorem WShape.forallE_join_forallE {a a' : WShape n} {f f' : WShapeFun n}
     (hc1 : a.Compat a') (hc2 : WShapeFun.Compat f f') :
@@ -2165,7 +2165,7 @@ theorem WShape.Join.lam' {a b c : WShapeFun n} :
     unfold WShape.lam'; split <;> rename_i h
     · simp [← NonZero.not_iff, h, WShape.LE.def, lam, Shape.lam_le]
       obtain ⟨_, wf⟩ := z; rintro _ h1 ⟨⟩; refine hz ⟨⟨_, wf.1⟩, ?_⟩
-      rw [WShape.lam', dif_pos (by exact wf.2)]; rfl
+      rw [WShape.lam', dite_eq_left (by exact wf.2)]; rfl
     · simp [NonZero.not_iff.1 h]
   simp only [this, H _]
 
@@ -2201,19 +2201,19 @@ theorem WShape.ctor'_join {l l' : List (WShape n)} {c : Name}
         exact ⟨w, .inr hwL, hwnz⟩
   ext1; rw [join_val (Compat.ctor'_ctor' h)]
   unfold WShape.ctor'; split <;> rename_i h1 <;> split <;> rename_i h2
-  · rw [dif_pos (key.mpr (.inl h1))]; simp [ctor, Shape.join]
+  · rw [dite_eq_left (key.mpr (.inl h1))]; simp [ctor, Shape.join]
     congr 1; clear h1 h2 key
     induction h with
     | nil => rfl
     | @cons x y L L' hh _ ih => simp [WShape.join_val hh, ih]
-  · rw [dif_pos (key.mpr (.inl h1))]; simp [ctor, bot, Shape.join_bot]
+  · rw [dite_eq_left (key.mpr (.inl h1))]; simp [ctor, bot, Shape.join_bot]
     have h2' : ∀ x ∈ l', x.1 ≤ Shape.bot := by simpa [ListNonZero] using fun hNZ => h2 fun _ => hNZ
     congr 1; clear h1 h2 key
     induction h with | nil => rfl | @cons x y L L' hh _ ih
     have hy_bot : y.1 = .bot := Shape.le_bot.1 (h2' y (.head _))
     simp [WShape.join_val hh, hy_bot, Shape.join_bot]
     exact ih (fun z hz => h2' z (.tail _ hz))
-  · rw [dif_pos (key.mpr (.inr h2))]; simp [ctor, bot, Shape.bot_join]
+  · rw [dite_eq_left (key.mpr (.inr h2))]; simp [ctor, bot, Shape.bot_join]
     have h1' : ∀ x ∈ l, x.1 ≤ Shape.bot := by
       have ⟨_, hNZ⟩ := Decidable.not_imp_iff_and_not.1 h1
       simp [ListNonZero] at hNZ; exact hNZ
@@ -2222,7 +2222,7 @@ theorem WShape.ctor'_join {l l' : List (WShape n)} {c : Name}
     have hx_bot : x.1 = .bot := Shape.le_bot.1 (h1' x (.head _))
     simp [WShape.join_val hh, hx_bot, Shape.bot_join]
     exact ih fun z hz => h1' z (.tail _ hz)
-  · rw [dif_neg fun hh => (key.mp hh).elim h1 h2]; rfl
+  · rw [dite_eq_right fun hh => (key.mp hh).elim h1 h2]; rfl
 
 theorem WShape.ctor_le :
     WShape.ctor c l h ≤ s ↔ ∃ l' h', s = WShape.ctor c l' h' ∧ l.Forall₂ (· ≤ ·) l' := by
@@ -2242,7 +2242,7 @@ theorem WShape.ctor'_le_ctor' (h : List.Forall₂ (· ≤ ·) l l') :
     WShape.ctor' c l ≤ WShape.ctor' c l' := by
   unfold ctor'
   split <;> rename_i h1 <;> [skip; exact WShape.bot_le]
-  rw [dif_pos (WShape.ListNonZero.mono h ∘ h1)]
+  rw [dite_eq_left (WShape.ListNonZero.mono h ∘ h1)]
   exact Shape.LE.def.2 ⟨rfl, by simpa⟩
 
 theorem TShape.ctor_not_le_forallE :
@@ -2616,7 +2616,7 @@ theorem Shape.HasType.unfold_iff {m a : Shape n} : HasType m a ↔ HasTypeU m a 
   | bot h =>
     cases n with
     | zero => rfl
-    | succ n => cases a <;> first | rfl | simpa [HasType, hasType] using h
+    | succ n => cases a <;> simp [HasType, hasType] at h ⊢ <;> exact h
   | sort h => cases n <;> exact h
   | forallE H => simpa [HasType, hasType, hasType.core.iff, HasTypePi] using H
   | lam H => simp [HasType, hasType, hasType.core.iff]; exact H
@@ -2780,6 +2780,7 @@ omit [ShapeEnv] in
 theorem Shape.HasTypePi.toType (H : HasTypePi b a r) : HasTypePi b a true :=
   ⟨H.1, fun _ _ h => (H.2 _ _ h).toType⟩
 
+omit [ShapeEnv] in
 /-- Typing at a sort reads only whether the sort is relevant. -/
 theorem Shape.HasType.sort_congr {m : Shape n} {r r' : SortTag} (h : r.rel = r'.rel) :
     HasType m (.sort r) ↔ HasType m (.sort r') := by
@@ -2899,12 +2900,14 @@ theorem WShape.FitsPi.mono
       (ihr ?_ (hlift.app_isType x))
     exact WShapeFun.app_mono_l (WShapeFun.lift_mono (Nat.le_succ _) a2) _
 
+omit [ShapeEnv] in
 theorem Shape.forall₂_getD {R : α → β → Prop} {d₁ : α} {d₂ : β} (hd : R d₁ d₂) :
     ∀ {l₁ : List α} {l₂ : List β}, l₁.Forall₂ R l₂ → ∀ k, R (l₁.getD k d₁) (l₂.getD k d₂)
   | _, _, .nil, _ => by simpa using hd
   | _, _, .cons h _, 0 => by simpa using h
   | _, _, .cons _ h, k+1 => by simpa using Shape.forall₂_getD hd h k
 
+omit [ShapeEnv] in
 theorem Shape.mem_drop_getD {as : List (Shape n)} (h : k ≤ i) :
     as.getD i .bot = .bot ∨ as.getD i .bot ∈ as.drop k := by
   rw [List.getD_eq_getElem?_getD]
@@ -2915,6 +2918,7 @@ theorem Shape.mem_drop_getD {as : List (Shape n)} (h : k ≤ i) :
     obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 e
     rw [List.mem_iff_getElem?]; exact ⟨i - k, by rw [List.getElem?_drop]; simp [Nat.add_sub_cancel' h, e]⟩
 
+omit [ShapeEnv] in
 theorem Shape.ctorTy_type {as : List (Shape n)} (H : ctysOK hasType h as = true)
     (hc : ctorTy h as c = some cty) : cty.HasType .type := by
   simp only [ctorTy, Option.map_eq_some_iff] at hc; obtain ⟨i, -, rfl⟩ := hc
@@ -2965,24 +2969,29 @@ theorem Shape.ctorOK_mono
     exact ⟨ctorFits_mono ih (wd _ was _) (wd _ was' _) (Shape.forall₂_getD Shape.bot_le hle _)
       (ctorTy_type H' e') hl H.1, H.2⟩
 
+omit [ShapeEnv] in
 theorem List.forall₂_drop' {R : α → β → Prop} :
     ∀ {l : List α} {l' : List β} {k : Nat}, l.Forall₂ R l' → (l.drop k).Forall₂ R (l'.drop k)
   | _, _, 0, h => h
   | _, _, _+1, .nil => .nil
   | _, _, k+1, .cons _ h => List.forall₂_drop' (k := k) h
 
+omit [ShapeEnv] in
 theorem Shape.map_val_pmap {P : Shape n → Prop} :
     ∀ {l : List (Shape n)} (w : ∀ x ∈ l, P x), (l.pmap Subtype.mk w).map (·.1) = l
   | [], _ => rfl
   | _ :: _, _ => by simp [List.pmap, Shape.map_val_pmap]
 
+omit [ShapeEnv] in
 theorem Shape.ctorOK_congr {hT : Shape n → Shape n → Bool} {as as' l l' : List (Shape n)}
     (e1 : as = as') (e2 : l = l') : ctorOK hT h as c l = ctorOK hT h as' c l' := by
   subst e1 e2; rfl
 
+omit [ShapeEnv] in
 theorem Shape.ctysOK_congr {hT : Shape n → Shape n → Bool} {as as' : List (Shape n)}
     (e1 : as = as') : ctysOK hT h as = ctysOK hT h as' := by subst e1; rfl
 
+omit [ShapeEnv] in
 theorem Shape.forall₂_pmap {P Q : Shape n → Prop} {R : Shape n → Shape n → Prop} :
     ∀ {l l' : List (Shape n)} (hl : ∀ x ∈ l, P x) (hl' : ∀ x ∈ l', Q x), l.Forall₂ R l' →
       (l.pmap Subtype.mk hl).Forall₂ (fun a b => R a.1 b.1) (l'.pmap Subtype.mk hl')
@@ -3372,7 +3381,7 @@ theorem WShape.HasType.unfold {m a : WShape n} (H : HasType m a) : HasTypeU m a 
   | forallE h => exact .forallE (a := ⟨_, mwf.1⟩) (b := ⟨_, mwf.2⟩) h
   | lam h =>
     have := HasTypeU.lam (f := ⟨_, mwf.1⟩) (a := ⟨_, awf.1⟩) (b := ⟨_, awf.2⟩) h
-    rwa [lam', dif_pos (by exact mwf.2)] at this
+    rwa [lam', dite_eq_left (by exact mwf.2)] at this
   | @ctor _ _ as _ l H' =>
     exact WShape.mk_indTy _ awf ▸ (WShape.mk_ctor _ mwf).2 ▸
       .ctor ((Shape.ctorOK_congr (Shape.map_val_pmap (P := Shape.WF) awf)
@@ -3536,14 +3545,14 @@ theorem WShape.HasType.join {m₁ m₂ a : WShape n} (hJ : m₁.Compat m₂)
   | @ctor _ _ _ _ _ H₁ =>
     (cases h2.unfold with | bot => exact h1 | @ctor _ _ _ _ _ H₂ | _) <;>
       simp only [Shape.Compat, Bool.and_eq_true, decide_eq_true_eq] at hJ
-    simp only [Shape.join, if_pos hJ.1]
+    simp only [Shape.join, ite_eq_left hJ.1]
     obtain ⟨rfl, hc⟩ := hJ
     exact Shape.HasType.unfold_iff.2 <| .ctor <|
       Shape.ctorOK_join ih (WShape.HasType.mono_r) wf' wf₁.1 wf₂.1 hc H₁ H₂
   | indTy h hct₁ =>
     (cases h2.unfold with | bot => exact h1 | indTy _ hct₂ | _) <;>
       simp only [Shape.Compat, Bool.and_eq_true, decide_eq_true_eq, Bool.false_eq_true] at hJ
-    simp only [Shape.join, if_pos hJ.1]
+    simp only [Shape.join, ite_eq_left hJ.1]
     obtain ⟨⟨rfl, rfl⟩, hc⟩ := hJ
     exact Shape.HasType.indTy h (Shape.ctysOK_join ih wf₁ wf₂ hc hct₁ hct₂)
 

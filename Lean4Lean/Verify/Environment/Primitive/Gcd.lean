@@ -101,7 +101,7 @@ theorem checkNatGcd.WF [VEnv.Injective] {ves : VEnvs} (wf : ves.WF env)
     -- and finally the first argument evaluates: this is what the branch's `Nat.mod` guard buys
     have hmodeq := E.mono (ctx.natBinLit wf.hasPrimitives.natMod hmod a (b+1))
     have hΔ0 : OnCtx [] (E.venv.IsType ctx.lparams.length) := trivial
-    simp [VExpr.Subst.tail, VExpr.liftN_subst, VLocalDecl.depth, VExpr.appN, VExpr.natLit,
+    simp [VExpr.Subst.tail, VExpr.liftN_subst, VLocalDecl.depth, VExpr.natLit,
       ha, hb, hn1, hm, hn, succb, modb, TrTerm.of, TrTerm.ofConst, TrTerm.fvar, TrTerm.natSucc,
       TrTerm.natUnApp, TrTerm.natBinApp, TrTerm.app', TrTerm.wk] at hc hpT3 hfT3 haT3 haT3' ⊢
     exact .trans E.wf hΔ0 hc <| .app_fun' E.wf hΔ0 (.app_arg' E.wf hΔ0 hmodeq hpT3 haT3) hfT3 haT3'

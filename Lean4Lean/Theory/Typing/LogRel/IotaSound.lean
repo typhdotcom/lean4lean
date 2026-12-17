@@ -87,8 +87,8 @@ theorem LE_Interp.closed_le (hcl : ClosedRules env) {M : VExpr} {k : Nat} (cl : 
     LE_Interp.closed hcl cl (fun i hi => by simp [ρ'', hi]) H
   refine h1.mono_l fun i => ?_
   by_cases hi : i < k
-  · simp only [ρ'', if_pos hi]; exact h i hi
-  · simp only [ρ'', if_neg hi]; exact .rfl
+  · simp only [ρ'', ite_eq_left hi]; exact h i hi
+  · simp only [ρ'', ite_eq_right hi]; exact .rfl
 
 /-! ### Realizing a lambda telescope -/
 
@@ -122,7 +122,7 @@ theorem LE_Interp.lams_realize {M : VExpr} : ∀ {ρ : Valuation} {Bs : List VEx
       refine (h1.lift hk.1).mono_l (Valuation.LE.push.2 ⟨.rfl, ?_⟩)
       exact (TShape.lift_eqv hk.2.1).2.trans hz.T
     · refine .cons (f := WShape.lam' f) (x := x.2.lift k) .rfl (TShape.lift_eqv hk.2.1).1 ?_
-      rw [WShape.lam'_app, WShapeFun.single_app, if_pos .rfl]
+      rw [WShape.lam'_app, WShapeFun.single_app, ite_eq_left .rfl]
       exact h2.mono .rfl (TShape.lift_eqv hk.1).2
 
 /-- What the bodies of two lambda telescopes do at each typed extension of a fitting valuation,
@@ -214,7 +214,7 @@ theorem pushAll_le_of {σ : Valuation} {N m : Nat} {pre fs : List TShape} (hpl :
     (hf : ∀ k (h : k < fs.length), fs[k] ≤ σ (m - 1 - k)) :
     ∀ i < N + m, pushAll σ (pre ++ fs) i ≤ σ i := by
   intro i hi
-  rw [pushAll_apply, dif_pos (by simp; omega), List.getElem_reverse]
+  rw [pushAll_apply, dite_eq_left (by simp; omega), List.getElem_reverse]
   simp only [List.length_append, hpl, hfl]
   by_cases h : N + m - 1 - i < N
   · rw [List.getElem_append_left (by omega)]
@@ -371,7 +371,7 @@ theorem iota_body_le (hM : ModelEnv env) {s : Name} {d : VInductDecl} {t₀ j q 
 omit [AxInterp] in
 theorem pushAll_bvar {ρ : Valuation} {zs : List TShape} {N m : Nat} (hl : zs.length = N + m)
     (i : Nat) (hi : i < zs.length) : pushAll ρ zs (N + m - 1 - i) = zs[i] := by
-  rw [pushAll_apply, dif_pos (by omega), List.getElem_reverse]
+  rw [pushAll_apply, dite_eq_left (by omega), List.getElem_reverse]
   congr 1; omega
 
 /-- The backward direction of an iota rule at levels where its type is not a proposition, under
@@ -417,7 +417,7 @@ theorem iota_body_ge (hM : ModelEnv env) {s : Name} {d : VInductDecl} {t₀ j q 
   let pre : List (WShape (K+1)) := (zs.take N).map (·.2.lift (K+1))
   let idxS : List (WShape (K+1)) := idx.map fun _ => .bot
   have hxI : LE_Interp env (pushAll ρ₀ zs) x.T major := by
-    have := hx.lift (n := K + 1) (by simp [WShape.T]; omega)
+    have := hx.lift (n := K + 1) (by simp; omega)
     simpa [x, rfK, WShape.lift_ctor' hKN] using this
   have hrfl : rf.length = m := by
     rw [← List.Forall₂.length_eq hrf]; simp [hzl]
@@ -441,7 +441,7 @@ theorem iota_body_ge (hM : ModelEnv env) {s : Name} {d : VInductDecl} {t₀ j q 
     refine List.forall₂_of_getElem? (by
       rw [List.length_map, List.length_take, VExpr.length_bvars]; omega) fun i a A ha hA => ?_
     have hi : i < N := by have := (List.getElem?_eq_some_iff.1 hA).1; simpa using this
-    simp only [pre, List.getElem?_map, List.getElem?_take, if_pos hi] at ha
+    simp only [pre, List.getElem?_map, List.getElem?_take, ite_eq_left hi] at ha
     obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 ha
     rw [List.getElem?_eq_some_iff] at hA hz
     obtain ⟨-, rfl⟩ := hA; obtain ⟨hiz, rfl⟩ := hz
@@ -536,7 +536,7 @@ theorem iota_body_ge_k (hM : ModelEnv env) {s : Name} {d : VInductDecl} {t₀ j 
         have hii := hidx k i hk hi
         rw [List.getD_eq_getElem?_getD, List.getElem?_map]
         simp only [isS, List.getElem?_map, hii, Option.map_some, Option.getD_some, ishape]
-        rw [dif_pos (by omega)]
+        rw [dite_eq_left (by omega)]
         have key : ∀ (a b : Nat) (ha : a < zs.length) (hb : b < zs.length), a = b →
             zs[a] ≤ (WShape.lift (K + 1) zs[b].snd).T := by
           intro a b ha hb e; subst e; exact (TShape.lift_eqv (hKz _ (List.getElem_mem _))).2
@@ -547,7 +547,7 @@ theorem iota_body_ge_k (hM : ModelEnv env) {s : Name} {d : VInductDecl} {t₀ j 
     refine List.forall₂_of_getElem? (by
       rw [List.length_map, List.length_take, VExpr.length_bvars]; omega) fun i a A ha hA => ?_
     have hi : i < N := by have := (List.getElem?_eq_some_iff.1 hA).1; simpa using this
-    simp only [pre, List.getElem?_map, List.getElem?_take, if_pos hi] at ha
+    simp only [pre, List.getElem?_map, List.getElem?_take, ite_eq_left hi] at ha
     obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 ha
     rw [List.getElem?_eq_some_iff] at hA hz
     obtain ⟨-, rfl⟩ := hA; obtain ⟨hiz, rfl⟩ := hz
@@ -595,8 +595,8 @@ theorem _root_.Lean4Lean.VExpr.ClosedN.subst_dflt_consList_subst {e : VExpr} {as
       e.subst (VExpr.Subst.dflt.consList (as.map (·.subst σ))) := by
   rw [VExpr.subst_subst, VExpr.Subst.consList_comp]
   refine he.subst_congr fun i hi => ?_
-  rw [VExpr.Subst.consList_apply, VExpr.Subst.consList_apply, dif_pos (by simpa using hi),
-    dif_pos (by simpa using hi)]
+  rw [VExpr.Subst.consList_apply, VExpr.Subst.consList_apply, dite_eq_left (by simpa using hi),
+    dite_eq_left (by simpa using hi)]
   try simp [← List.map_reverse]
 
 /-- Terms typed along a telescope over a closed telescope, instantiated by terms typed along that
@@ -657,7 +657,7 @@ theorem SoundLe.forallE (hM : ModelEnv env) (H : SoundLe env Γ (.forallE A B) (
         Valuation.LE.push.2 ⟨.rfl, (TShape.lift_eqv hk.1.1).1⟩
     · intro x'; simp [WShapeFun.single_app]
       split <;> [rename_i h; exact ⟨_, WShape.bot_le, .bot' b4'.isType, WShape.bot_le⟩]
-      refine ⟨_, h, b4', if_pos ?_ ▸ .rfl⟩; exact .rfl
+      refine ⟨_, h, b4', ite_eq_left ?_ ▸ .rfl⟩; exact .rfl
     · intro x' h1; simp [WShapeFun.single_app]; split <;> [rename_i h2; exact .bot]
       refine (h.lift hk.1.2).mono_l <| Valuation.LE.push.2 ⟨.rfl, ?_⟩
       exact (TShape.lift_eqv hk.1.1).2.trans h2.T
@@ -1082,13 +1082,13 @@ theorem recLevels_inst (d : VInductDecl) {ls : List VLevel} (hlen : ls.length = 
     d.recLevels.map (·.inst ls) = d.blockLevels ls := by
   unfold VInductDecl.recLevels VInductDecl.blockLevels VInductDecl.recUVars at *
   by_cases h : d.LargeElim
-  · rw [if_pos h] at hlen ⊢
-    rw [if_pos (show d.largeElim = true from h)]
+  · rw [ite_eq_left h] at hlen ⊢
+    rw [ite_eq_left (show d.largeElim = true from h)]
     refine List.ext_getElem (by simp; omega) fun i h1 h2 => ?_
     simp [VLevel.inst, List.getOr_eq_getD, List.getD_eq_getElem?_getD]
     rw [List.getElem?_eq_getElem (by simp at h2; omega)]; rfl
-  · rw [if_neg h] at hlen ⊢
-    rw [if_neg (show ¬d.largeElim = true from h)]
+  · rw [ite_eq_right h] at hlen ⊢
+    rw [ite_eq_right (show ¬d.largeElim = true from h)]
     exact VLevel.inst_map_id hlen
 
 omit [ShapeEnv] in
@@ -1098,11 +1098,11 @@ theorem bvars_subst_consList (σ : VExpr.Subst) {a b : Nat} {l : List VExpr}
   refine List.ext_getElem (by simp; omega) fun i h1 h2 => ?_
   simp only [List.getElem_map, List.getElem_take, List.getElem_drop]
   rw [getElem_bvars (by simpa using h1), VExpr.subst_bvar, VExpr.Subst.consList_apply,
-    dif_pos (by simp at h1; omega), List.getElem_reverse]
+    dite_eq_left (by simp at h1; omega), List.getElem_reverse]
   congr 1; simp at h1; omega
 
 /-- The recursor's telescope at the iota rule's levels, read off the recursor's type. -/
-theorem rec_tele_facts (hM : ModelEnv env) {d : VInductDecl} {j : Nat} {Tj : VInductiveType}
+theorem rec_tele_facts (_hM : ModelEnv env) {d : VInductDecl} {j : Nat} {Tj : VInductiveType}
     {ls : List VLevel} {u₀ : VLevel}
     (hrecS : StrongSound env U [] ((d.recType d.recLevels d.motiveLevel j Tj).instL ls) (.sort u₀))
     (hrecCl : ∀ i (A : VExpr), (d.recTele (d.recLevels.map (·.inst ls)) (d.motiveLevel.inst ls)
@@ -1163,7 +1163,7 @@ theorem iota_major_own (hM : ModelEnv env) {envT : VEnv} (hX : SoundHyps envT en
     (hcC : env.constants c.name = some ⟨d.uvars, c.type⟩)
     (hrecC : env.constants (d.recName j) =
       some ⟨d.recUVars, d.recType d.recLevels d.motiveLevel j Tj⟩)
-    {ls : List VLevel} (hls : ∀ l ∈ ls, l.WF U) (hlen : ls.length = d.recUVars)
+    {ls : List VLevel} (_hls : ∀ l ∈ ls, l.WF U) (_hlen : ls.length = d.recUVars)
     (hlsB : ∀ l ∈ d.recLevels.map (·.inst ls), l.WF U)
     (hP : ¬d.PropAt (d.recLevels.map (·.inst ls))) {u₀ : VLevel}
     (hrecS : StrongSound env U [] ((d.recType d.recLevels d.motiveLevel j Tj).instL ls) (.sort u₀))
@@ -1333,7 +1333,7 @@ theorem iota_major_own (hM : ModelEnv env) {envT : VEnv} (hX : SoundHyps envT en
       omega, this]
     exact .rfl
   have hps := hbv d.params.length 0 (zs.take d.params.length) (by simp [hzl]; omega)
-    (by omega) (fun i h => by simp [List.getElem?_take, h]) hzl
+    (by omega) (fun i h => by simp [h]) hzl
   have hfs := hbv c.fields.length N (zs.drop N) (by simp [hzl]) (by omega)
     (fun i h => by simp [List.getElem?_drop]) hzl
   rw [show N + c.fields.length - 0 - d.params.length =

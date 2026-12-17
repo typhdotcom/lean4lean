@@ -398,6 +398,7 @@ theorem iotaArgs_envR {env₀ envT envC envR : VEnv} {d : VInductDecl} {j : Nat}
   have := (hAs.onCtx (Γ := []) trivial)
   simpa [recArgTys] using this
 
+omit [LModel] in
 theorem idxOfBVar_of_mem : ∀ {es : List VExpr} {v : Nat}, .bvar v ∈ es → ∃ i, idxOfBVar es v = some i
   | [], _, h => nomatch h
   | .bvar k :: es, v, h => by

@@ -360,7 +360,7 @@ theorem Opens.mkForall {lctx ty xs lctx' ty'} (H : Opens lctx ty xs lctx' ty') (
     rw [LocalContext.mkBindingList_cons hZ (fun y hy => hsome y (.tail _ hy))
       (List.nodup_cons.2 hnd), ih]
     simp only [LocalContext.mkBindingList1, hfx, Expr.abstractList, Bool.false_eq_true,
-      if_false, List.length_cons, setBody]
+      ite_false, List.length_cons, setBody]
     simp only [Expr.instantiate1_eq]
     have e := Expr.abstract1_abstractList' (e := Z) (k := 0) (List.nodup_cons.2 hnd)
     rw [Nat.zero_add] at e
@@ -863,7 +863,7 @@ theorem replaceIfNested_spec {env : Environment} {lctx : LocalContext} {params A
   have hmv' : (Expr.const fn ls).FVarsIn (fun _ => True) ∧
       ∀ a ∈ e.getAppArgs.toList, a.FVarsIn fun _ => True := by
     rw [← fvarsIn_mkAppList, ← mkAppN_eq_mkAppList, ← he]; exact hmv
-  rw [if_pos hle] at h
+  rw [ite_eq_left hle] at h
   obtain ⟨Ip, s₂, h2, h⟩ := bind_ok h
   rw [replaceParams_eq hAs] at h2; cases h2
   obtain ⟨st, s₃, h3, h⟩ := bind_ok h
@@ -1735,7 +1735,7 @@ theorem tm_get?_insert {m : TM} {n a : Name} {e : Expr} :
   rw [Std.TreeMap.get?_eq_getElem?, Std.TreeMap.getElem?_insert, Std.TreeMap.get?_eq_getElem?]
   by_cases h : n = a
   · subst h; simp
-  · rw [if_neg, if_neg h]; rw [Std.LawfulBEqCmp.compare_eq_iff_beq]; simpa using h
+  · rw [ite_eq_right, ite_eq_right h]; rw [Std.LawfulBEqCmp.compare_eq_iff_beq]; simpa using h
 
 theorem foldl_insert_get?_of_not_mem {a : Name} : ∀ {pairs : List (Expr × Name)} {m : TM},
     a ∉ pairs.map (·.2) →
@@ -1743,7 +1743,7 @@ theorem foldl_insert_get?_of_not_mem {a : Name} : ∀ {pairs : List (Expr × Nam
   | [], _, _ => rfl
   | (e, n) :: pairs, m, h => by
     simp only [List.map_cons, List.mem_cons, not_or] at h
-    rw [List.foldl_cons, foldl_insert_get?_of_not_mem h.2, tm_get?_insert, if_neg (Ne.symm h.1)]
+    rw [List.foldl_cons, foldl_insert_get?_of_not_mem h.2, tm_get?_insert, ite_eq_right (Ne.symm h.1)]
 
 theorem auxMap_find? {pairs : List (Expr × Name)} (hnd : (pairs.map (·.2)).Nodup) {N : Expr}
     {a : Name} (h : (N, a) ∈ pairs) : (auxMap pairs).find? a = some N := by
@@ -1755,7 +1755,7 @@ theorem auxMap_find? {pairs : List (Expr × Name)} (hnd : (pairs.map (·.2)).Nod
     simp only [List.map_cons, List.nodup_cons] at hnd
     rw [List.foldl_cons]
     rcases List.mem_cons.1 h with rfl | h
-    · rw [foldl_insert_get?_of_not_mem hnd.1, tm_get?_insert, if_pos rfl]
+    · rw [foldl_insert_get?_of_not_mem hnd.1, tm_get?_insert, ite_eq_left rfl]
     · exact ih hnd.2 h _
 
 theorem foldl_insert_contains {c : Name} : ∀ {pairs : List (Expr × Name)} {m : TM},
@@ -1802,7 +1802,7 @@ theorem abstractList_bvar {i d : Nat} (h : d ≤ i) :
     ∀ {xs : List FVarId}, (Expr.bvar i).abstractList xs d = .bvar (i + xs.length)
   | [] => rfl
   | x :: xs => by
-    simp only [Expr.abstractList, Expr.abstract1, if_neg (Nat.not_lt.2 h)]
+    simp only [Expr.abstractList, Expr.abstract1, ite_eq_right (Nat.not_lt.2 h)]
     rw [abstractList_bvar (Nat.le_succ_of_le h)]; simp; omega
 
 theorem abstractList_fvar_not_mem {y : FVarId} :
@@ -1826,7 +1826,7 @@ theorem abstractList_fvars {d : Nat} :
     rw [← abstractList_fvars h.2, List.map_map, List.map_map]
     refine List.map_congr_left fun y hy => ?_
     simp only [Function.comp, Expr.abstract1]
-    rw [if_neg (by simpa using fun (e : x = y) => h.1 (e ▸ hy))]
+    rw [ite_eq_right (by simpa using fun (e : x = y) => h.1 (e ▸ hy))]
 
 /-- Instantiating at fresh variables and abstracting them again is the identity. -/
 theorem abstractList_instantiateList_fvars : ∀ (n : Nat) {ps : List FVarId} {E : Expr},
@@ -2227,7 +2227,7 @@ theorem instantiate'_bvs {n d : Nat} : ∀ {E : Expr} {k},
     by_cases hik : i < k
     · simp [hik]
     · have hl : i - k < (bvs n d).reverse.length := by simp [bvs_length]; omega
-      rw [if_neg hik, dif_pos hl, bvs_reverse_getElem]
+      rw [ite_eq_right hik, dite_eq_left hl, bvs_reverse_getElem]
       simp [Expr.liftLooseBVars', hik]; omega
   | app f a ihf iha =>
     intro k h; simp only [Expr.looseBVarRange', Nat.max_le] at h
@@ -2452,7 +2452,7 @@ theorem spineHead?_abstractList {xs : List FVarId} {d : Nat} :
     rw [ih]
     induction e with
     | app f a ihf => simp [Expr.abstract1, Result.spineHead?, ihf]
-    | mdata m b ih' => simp [Expr.abstract1, Result.spineHead?, ih']
+    | mdata m b ih' => simp [Expr.abstract1, Result.spineHead?]
     | fvar v => simp only [Expr.abstract1]; split <;> rfl
     | bvar => simp only [Expr.abstract1]; rfl
     | _ => rfl
@@ -2696,7 +2696,7 @@ theorem auxPlaced_of_free {isAux : Name → Bool} {lvls n} :
     unfold AuxPlaced
     split
     · rename_i c ls xs hs
-      rw [if_neg (fun hc => by have := spineNM_anySub hs h; simp_all)]
+      rw [ite_eq_right (fun hc => by have := spineNM_anySub hs h; simp_all)]
       exact ⟨ih1 h'.1, ih2 h'.2⟩
     · exact ⟨ih1 h'.1, ih2 h'.2⟩
   | lam _ t b _ ih1 ih2 =>
@@ -2740,7 +2740,7 @@ theorem auxPlaced_node {isAux : Name → Bool} {lvls : List Level} {c : Name} (h
           (f := .const c lvls) (acc := []) rfl
       rw [hx, Expr.mkAppList_append] at hs ⊢
       simp only [Expr.mkAppList] at hs ⊢
-      unfold AuxPlaced; rw [hs]; dsimp only; rw [if_pos ⟨hc, by rw [← hx]; exact bvs_length⟩]
+      unfold AuxPlaced; rw [hs]; dsimp only; rw [ite_eq_left ⟨hc, by rw [← hx]; exact bvs_length⟩]
       exact ⟨hx.symm, rfl⟩
   | m + 1, n, rest, hl, hR => by
     obtain ⟨Q, R, rfl⟩ : ∃ Q R, rest = Q ++ [R] :=
@@ -2753,7 +2753,7 @@ theorem auxPlaced_node {isAux : Name → Bool} {lvls : List Level} {c : Name} (h
     rw [← List.append_assoc, Expr.mkAppList_append]
     rw [Expr.mkAppList_append] at hs
     simp only [Expr.mkAppList] at hs ⊢
-    unfold AuxPlaced; rw [hs]; dsimp only; rw [if_neg (by simp [bvs_length])]
+    unfold AuxPlaced; rw [hs]; dsimp only; rw [ite_eq_right (by simp [bvs_length])]
     refine ⟨?_, auxPlaced_of_free (hR R (by simp))⟩
     exact auxPlaced_node hc m Q hl fun R h => hR R (by simp [h])
 
@@ -2844,7 +2844,7 @@ theorem Replaced.auxPlaced {isAux : Name → Bool} {pairs : List (Expr × Name)}
     unfold AuxPlaced
     split
     · rename_i c ls ys hs
-      rw [if_neg]
+      rw [ite_eq_right]
       · exact ⟨ih1 (anySub_constP_app.1 hX).1 d, ih2 (anySub_constP_app.1 hX).2 d⟩
       · rintro ⟨hc, hl⟩
         simp only [ElimNestedInductive.spineNM, Option.map_eq_some_iff, spineNM_abstractList] at hs
@@ -2900,7 +2900,7 @@ theorem AuxAt.app {k : Nat} {f a : VExpr} (hf : f.AuxAt R ls₀ k) (ha : a.AuxAt
   · rename_i c ls xs hs
     split
     · rename_i h hR
-      rw [if_neg]
+      rw [ite_eq_right]
       · exact ⟨hf, ha⟩
       · intro hl
         simp only [VExpr.constSpine?, Option.map_eq_some_iff] at hs
@@ -3174,8 +3174,8 @@ theorem Expr.suppIn_of_fvarsIn : ∀ {e : Expr}, e.FVarsIn (fun _ => False) →
     e.SuppIn (ElimNestedInductive.FVOnly fun _ => False)
   | .bvar _, _ | .mvar _, _ => trivial
   | .fvar _, h => h.elim
-  | .sort u, _ => Level.LParamsIn.true
-  | .const _ us, _ => ⟨trivial, fun u _ => Level.LParamsIn.true⟩
+  | .sort _u, _ => Level.LParamsIn.true
+  | .const _ _us, _ => ⟨trivial, fun _u _ => Level.LParamsIn.true⟩
   | .lit (.natVal _), _ => ⟨trivial, trivial, trivial⟩
   | .lit (.strVal _), _ => ⟨trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial,
       trivial⟩

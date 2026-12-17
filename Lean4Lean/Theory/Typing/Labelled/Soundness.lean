@@ -204,7 +204,7 @@ theorem IsPropRule.soundEq {df : VDefEq} {ls : List VLevel} {u : VLevel} (h : Is
 
 /-- Two terms typed at a type that is a proposition have only `⊥`. -/
 theorem sound_of_proofs {Γ : List VExpr} {t t' T : VExpr} {u : VLevel} (hu : u.WF LModel.U)
-    (h0 : u ≈ .zero) (hT : Γ ⊢ T : .sort u) (ihT : SoundTy Γ T (.sort u))
+    (h0 : u ≈ .zero) (_hT : Γ ⊢ T : .sort u) (ihT : SoundTy Γ T (.sort u))
     (iht : SoundTy Γ t T) (iht' : SoundTy Γ t' T) : SoundEq Γ t t' := by
   have hs : Γ ⊢ VExpr.sort u ≡ .sort .zero : .sort (.succ u) := .sortDF hu trivial h0
   have he : SoundEq Γ (.sort u) (.sort .zero) := by
@@ -572,7 +572,7 @@ theorem sound_const [LabelledSound] {Γ : List VExpr} {c : Name} {ls ls' : List 
     {ci : VConstant} {u : VLevel} (hΓ : ⊢ Γ) (hc : LModel.env.constants c = some ci)
     (hls : ∀ l ∈ ls, l.WF LModel.U) (hls' : ∀ l ∈ ls', l.WF LModel.U)
     (hlen : ls.length = ci.uvars) (heq : List.Forall₂ (· ≈ ·) ls ls')
-    (hT : [] ⊢ ci.type.instL ls : .sort u) :
+    (_hT : [] ⊢ ci.type.instL ls : .sort u) :
     Sound Γ (.const c ls) (.const c ls') (ci.type.instL ls) := by
   have hlen' : ls'.length = ci.uvars := (Lean4Lean.List.Forall₂.length_eq heq).symm.trans hlen
   -- the interpretation is blind to equivalent levels

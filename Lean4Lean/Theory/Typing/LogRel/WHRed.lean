@@ -184,7 +184,7 @@ theorem kFieldsOf_spec {env : VEnv} {U : Nat} {Γ : List VExpr} {T : VInductiveT
     (kFieldsOf env U Γ T c lsB ps is).length = c.fields.length ∧
       KFields env U Γ T c lsB ps is (kFieldsOf env U Γ T c lsB ps is) := by
   have h : ∃ fs, fs.length = c.fields.length ∧ KFields env U Γ T c lsB ps is fs := ⟨_, h1, h2⟩
-  simp only [kFieldsOf, dif_pos h]; exact Classical.choose_spec h
+  simp only [kFieldsOf, dite_eq_left h]; exact Classical.choose_spec h
 
 /-- Some term of type `α`, if the context provides one. -/
 noncomputable def quotWit (env : VEnv) (U : Nat) (Γ : List VExpr) (α : VExpr) : VExpr :=
@@ -194,7 +194,7 @@ noncomputable def quotWit (env : VEnv) (U : Nat) (Γ : List VExpr) (α : VExpr) 
 theorem quotWit_spec {env : VEnv} {U : Nat} {Γ : List VExpr} {α a : VExpr}
     (h : env.HasType U Γ a α) : env.HasType U Γ (quotWit env U Γ α) α := by
   have h' : ∃ a, env.HasType U Γ a α := ⟨_, h⟩
-  simp only [quotWit, dif_pos h']; exact Classical.choose_spec h'
+  simp only [quotWit, dite_eq_left h']; exact Classical.choose_spec h'
 
 /-! ### Steps -/
 
@@ -300,8 +300,8 @@ theorem _root_.Lean4Lean.VExpr.ClosedN.subst_consList_subst {e : VExpr} {as : Li
       e.subst (VExpr.Subst.id.consList (as.map (·.subst σ))) := by
   rw [VExpr.subst_subst, VExpr.Subst.consList_comp]
   refine he.subst_congr fun i hi => ?_
-  rw [VExpr.Subst.consList_apply, VExpr.Subst.consList_apply, dif_pos (by simpa using hi),
-    dif_pos (by simpa using hi)]
+  rw [VExpr.Subst.consList_apply, VExpr.Subst.consList_apply, dite_eq_left (by simpa using hi),
+    dite_eq_left (by simpa using hi)]
   try simp [← List.map_reverse]
 
 theorem _root_.Lean4Lean.VExpr.ClosedN.inst_consList_subst {e : VExpr} {as : List VExpr}
@@ -317,8 +317,8 @@ theorem _root_.Lean4Lean.VExpr.ClosedN.lift'_consList_subst {e : VExpr} {as : Li
   rw [VExpr.lift'_subst]
   refine he.subst_congr fun i hi => ?_
   simp only [VExpr.Subst.lift_r]
-  rw [VExpr.Subst.consList_apply, VExpr.Subst.consList_apply, dif_pos (by simpa using hi),
-    dif_pos (by simpa using hi)]
+  rw [VExpr.Subst.consList_apply, VExpr.Subst.consList_apply, dite_eq_left (by simpa using hi),
+    dite_eq_left (by simpa using hi)]
   try simp [← List.map_reverse]
 
 

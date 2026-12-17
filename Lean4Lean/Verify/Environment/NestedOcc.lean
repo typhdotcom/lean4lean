@@ -25,7 +25,7 @@ theorem VLCtx.find?_append_fvars {x : FVarId} : ∀ {E : VLCtx} {Δ : VLCtx},
   | e :: E, Δ, hE => by
     obtain ⟨y, deps, A, rfl, hy⟩ := hE e (.head _)
     have ih := VLCtx.find?_append_fvars (E := E) (Δ := Δ) fun e he => hE e (.tail _ he)
-    simp only [List.cons_append, VLCtx.find?, VLCtx.next, beq_iff_eq, hy, if_false, ih]
+    simp only [List.cons_append, VLCtx.find?, VLCtx.next, beq_iff_eq, hy, ite_false, ih]
     cases h : Δ.find? (.inr x) <;>
       simp [VLocalDecl.depth, VExpr.liftN_liftN]
 
@@ -209,7 +209,7 @@ theorem foldl_insert_getElem? {pairs : List (Expr × Name)} :
   | cons p pairs ih =>
     intro m n hn
     simp only [List.map_cons, List.mem_cons, not_or] at hn
-    rw [List.foldl_cons, ih _ hn.2, Std.TreeMap.getElem?_insert, if_neg]
+    rw [List.foldl_cons, ih _ hn.2, Std.TreeMap.getElem?_insert, ite_eq_right]
     rw [Std.LawfulEqCmp.compare_eq_iff_eq]; exact fun h => hn.1 h.symm
 
 /-- The map of recorded occurrences has each record, when their names are distinct. -/

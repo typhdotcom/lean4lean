@@ -234,11 +234,11 @@ theorem TrExprS.restoreLets [VEnv.Injective] {F : Name → Option VExpr}
     split at hA
     · rename_i c ls xs hs
       by_cases hcx : (R c).isSome = true ∧ xs.length = n
-      · rw [if_pos hcx] at hA
+      · rw [ite_eq_left hcx] at hA
         obtain ⟨rfl, rfl⟩ := hA
         rw [spineNM_eq hs]
         exact hrepl c hcx.1 C
-      · rw [if_neg hcx] at hA
+      · rw [ite_eq_right hcx] at hA
         rw [Expr.replaceNoCache_app (hF.spine _ c ls xs hs hcx (spineNM_anySub hs hr))] at hc ⊢
         exact ⟨ih1 C hA.1 hr'.1 har.1 hc.1, ih2 C hA.2 hr'.2 har.2 hc.2⟩
     · rename_i hs

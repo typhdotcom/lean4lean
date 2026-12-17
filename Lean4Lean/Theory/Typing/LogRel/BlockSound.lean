@@ -279,7 +279,7 @@ theorem aux_levelRel (hM : ModelEnv env) {envT : VEnv} (hX : SoundHyps envT env)
         Option.some.injEq] at hy
       subst hy
       have := hσ (dI.params.length - 1 - i)
-      rw [VExpr.Subst.consList_apply, dif_pos (by omega), List.getElem_reverse] at this
+      rw [VExpr.Subst.consList_apply, dite_eq_left (by omega), List.getElem_reverse] at this
       obtain ⟨-, rfl⟩ := List.getElem?_eq_some_iff.1 hx
       have e : args'.length - 1 - (dI.params.length - 1 - i) = i := by omega
       simpa [e] using this)
@@ -295,7 +295,7 @@ theorem aux_levelRel (hM : ModelEnv env) {envT : VEnv} (hX : SoundHyps envT env)
   have hB2 : LE_Interp env (pushAll .nil Pv) (piTele (L.drop d.params.length)
       (.sort (levelRel (d.level.inst lsB)))) (Bt.instL (lvls.map (·.inst lsB))) := by
     refine LE_Interp.closed_le hM.closed hBcl (fun i hi => ?_) hB1
-    rw [pushAll_apply, dif_pos (by omega), List.getElem_reverse]
+    rw [pushAll_apply, dite_eq_left (by omega), List.getElem_reverse]
     have hj : dI.params.length - 1 - i < Pv.length := by omega
     have hyj := List.Forall₂.getElem?_l hyP (j := dI.params.length - 1 - i)
       (a := ρ' i) (by
@@ -343,7 +343,7 @@ theorem iota_major_aux (hM : ModelEnv env) {envT : VEnv} (hX : SoundHyps envT en
     (hcC : env.constants cI.name = some ⟨dI.uvars, cI.type⟩)
     (hrecC : env.constants (d.recName j) =
       some ⟨d.recUVars, d.recType d.recLevels d.motiveLevel j Tj⟩)
-    {ls : List VLevel} (hls : ∀ l ∈ ls, l.WF U) (hlen : ls.length = d.recUVars)
+    {ls : List VLevel} (_hls : ∀ l ∈ ls, l.WF U) (_hlen : ls.length = d.recUVars)
     (hlsB : ∀ l ∈ d.recLevels.map (·.inst ls), l.WF U)
     (hP : ¬dI.PropAt (n.lvls.map (·.inst (d.recLevels.map (·.inst ls))))) {u₀ : VLevel}
     (hrecS : StrongSound env U [] ((d.recType d.recLevels d.motiveLevel j Tj).instL ls) (.sort u₀))
@@ -672,8 +672,8 @@ theorem iotaRuleSound_block (hM : ModelEnv env) (henv : env.WF) {E₁ E₂ : VEn
             simp [(List.getElem?_eq_some_iff.1 hci).2], fun k hk => ?_⟩
           simp only [List.getElem_map]
           intro he
-          have e2 := (List.getElem_inj (xs := Tj.ctors.map (·.name)) (i := k) (j := i)
-            (h₀ := by simp; omega) (h₁ := by simpa using hil) hnd).1
+          have e2 := (List.Nodup.getElem_inj (xs := Tj.ctors.map (·.name)) (i := k) (j := i) hnd
+            (hi := by simp; omega) (hj := by simpa using hil)).1
             (by simp [he, (List.getElem?_eq_some_iff.1 hci).2])
           omega
         have hleT : envT ≤ env := hleTC.trans hleR
@@ -732,8 +732,8 @@ theorem iotaRuleSound_block (hM : ModelEnv env) (henv : env.WF) {E₁ E₂ : VEn
             simp [(List.getElem?_eq_some_iff.1 hci).2], fun k hk => ?_⟩
           simp only [List.getElem_map]
           intro he
-          have e2 := (List.getElem_inj (xs := TI.ctors.map (·.name)) (i := k) (j := i)
-            (h₀ := by simp; omega) (h₁ := by simpa using hil) hnd).1
+          have e2 := (List.Nodup.getElem_inj (xs := TI.ctors.map (·.name)) (i := k) (j := i) hnd
+            (hi := by simp; omega) (hj := by simpa using hil)).1
             (by simp [he, (List.getElem?_eq_some_iff.1 hci).2])
           omega
         have hcT : env.constants n.ind = some ⟨dI.uvars, TI.type⟩ :=

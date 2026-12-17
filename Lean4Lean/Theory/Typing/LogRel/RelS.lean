@@ -496,9 +496,11 @@ theorem LRS.LamClause.not_neRed (hU : StepUniq env) :
     LRS.LamClause IH M N A f a₁ a₂ → ¬NeRed env U Γ A
   | ⟨_, _, _, _, rA, _⟩, h => h.not_forallE hU rA
 
+omit [ShapeEnv] in
 theorem NeRed.not_sort' (hU : StepUniq env) : ¬NeRed env U Γ (.sort u) :=
   fun h => h.not_sort hU .rfl
 
+omit [ShapeEnv] in
 theorem not_sort_forallE : ¬StepS env U Γ (.sort u) (.forallE A B) := fun h => by
   cases StepS.of_whnf sort_whnf h
 
@@ -559,8 +561,8 @@ theorem conv (hU : StepUniq env) (hE : TyEq env U Γ A B)
     rintro (H | hA | H)
     · refine .inl ?_
       by_cases hs : StructOK env U Γ h A c
-      · rw [if_pos hs] at H; rw [if_pos (hS.1 hs)]; exact H.conv hU hE hR hT hBB
-      · rw [if_neg hs] at H; rw [if_neg (mt hS.2 hs)]; exact H.conv hU hE hR hT hBB
+      · rw [ite_eq_left hs] at H; rw [ite_eq_left (hS.1 hs)]; exact H.conv hU hE hR hT hBB
+      · rw [ite_eq_right hs] at H; rw [ite_eq_right (mt hS.2 hs)]; exact H.conv hU hE hR hT hBB
     · exact (hR.not_neRed hU hA).elim
     · exact .inr (.inr ⟨mt hS.2 H.1, H.2.1.tyEq hE, H.2.2.tyEq hE⟩)
   · exact fun _ => .inr (.inl hB)
@@ -588,8 +590,8 @@ theorem mono_r (hU : StepUniq env) (hl : l.Forall₂ (· ≤ ·) l')
   rintro (H | H)
   · refine .inl ?_
     by_cases hs : StructOK env U Γ h A c
-    · rw [if_pos hs] at H ⊢; exact H.mono_r hU hl htel htel' hfit
-    · rw [if_neg hs] at H ⊢; exact H.mono_r hU hl htel htel' hfit
+    · rw [ite_eq_left hs] at H ⊢; exact H.mono_r hU hl htel htel' hfit
+    · rw [ite_eq_right hs] at H ⊢; exact H.mono_r hU hl htel htel' hfit
   · exact .inr H
 
 theorem mono_up (hU : StepUniq env) (hl : l.Forall₂ (· ≤ ·) l')
@@ -602,8 +604,8 @@ theorem mono_up (hU : StepUniq env) (hl : l.Forall₂ (· ≤ ·) l')
   · rcases hA with ⟨-, hT⟩ | ⟨hA, -⟩
     · refine .inl ?_
       by_cases hs : StructOK env U Γ h A c
-      · rw [if_pos hs] at H ⊢; exact H.mono_up hU hl htel htel' hfit' hT
-      · rw [if_neg hs] at H ⊢; exact H.mono_up hU hl htel htel' hfit' hT
+      · rw [ite_eq_left hs] at H ⊢; exact H.mono_up hU hl htel htel' hfit' hT
+      · rw [ite_eq_right hs] at H ⊢; exact H.mono_up hU hl htel htel' hfit' hT
     · exact .inr (.inl hA)
   · exact .inr H
 
@@ -615,8 +617,8 @@ theorem mono_l (hfs : fs.Forall₂ (· ≤ ·) fs')
   rintro (H | H)
   · refine .inl ?_
     by_cases hs : StructOK env U Γ h A c
-    · rw [if_pos hs] at H ⊢; exact H.mono_l hfs htel hfit
-    · rw [if_neg hs] at H ⊢; exact H.mono_l hfs htel hfit
+    · rw [ite_eq_left hs] at H ⊢; exact H.mono_l hfs htel hfit
+    · rw [ite_eq_right hs] at H ⊢; exact H.mono_l hfs htel hfit
   · exact .inr H
 
 end LRS.IndVal
@@ -798,7 +800,7 @@ theorem LRS.DefEq.mono_l (henv : env.Ordered) (hU : StepUniq env) {m m' : WShape
           refine h.imp (fun h => ?_) id
           let ⟨A₁, A₂, u, v, rA, eA, hA1, hA2, hA₂, hE, hP⟩ := h
           exact ⟨A₁, A₂, u, v, rA, eA, hA1, hA2, hA₂, hE, hP.mono_l le_g hm_lam hm'_lam⟩
-        · simp only [WShape.lam', dif_neg hg''nz] at hg''
+        · simp only [WShape.lam', dite_eq_right hg''nz] at hg''
           cases WShape.le_bot.1 (hg'' ▸ le)
       · cases hgf'
     | _ => cases hm

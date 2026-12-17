@@ -74,7 +74,7 @@ theorem etaSpine_subst {F : VExpr} (hF : F.ClosedN) (Bs : List VExpr) (σ : VExp
 theorem StepS.appN (H : StepS env U Γ f f') :
     ∀ (as : List VExpr), StepS env U Γ (f.appN as) (f'.appN as)
   | [] => H
-  | a :: as => StepS.appN H.app as
+  | _a :: as => StepS.appN H.app as
 
 /-- A lambda telescope applied to as many arguments beta reduces to its body at them. -/
 theorem StepS.lams_appN : ∀ {Bs : List VExpr} {as : List VExpr} {b : VExpr} {τ : VExpr.Subst},
@@ -250,7 +250,7 @@ theorem quotTele {E : VEnv} (hEq : E.constants ``Eq = some eqConst) :
     .cons ⟨_, by type_tac⟩ <| .cons ⟨_, by type_tac⟩ <| .cons ⟨_, by type_tac⟩ .nil
 
 /-- The quotient rule's right body is typed in an environment with `Eq`. -/
-theorem quotRb_typed {E : VEnv} (hEq : E.constants ``Eq = some eqConst) :
+theorem quotRb_typed {E : VEnv} (_hEq : E.constants ``Eq = some eqConst) :
     E.HasType 2 (QuotRed.liftBinders ++ [VExpr.bvar 4]).reverse (.app (.bvar 2) (.bvar 0))
       (.bvar 3) := by
   simp only [QuotRed.liftBinders, List.cons_append, List.nil_append,
@@ -295,7 +295,7 @@ theorem quotRule_adeq (henvW : env.WF) (hM : ModelEnv env) {E E' : VEnv} (hEE : 
     (hE'le : E' ≤ env) (hEo : E.Ordered) (hE'o : E'.Ordered) (hEq : E.constants ``Eq = some eqConst)
     (hS : ∀ {Γ M N A}, E'.IsDefEqStrong U Γ M N A → StrongSoundEq env U Γ M N A)
     (hΓ₀ : OnCtx Γ₀ (env.IsType U)) (IH : AdequacyHyps (U := U) henv hU E Γ₀)
-    (hdf : E'.defeqs quotDefEq) (hq : E'.constants ``Quot = some quotConst)
+    (hdf : E'.defeqs quotDefEq) (_hq : E'.constants ``Quot = some quotConst)
     (hmk : E'.constants ``Quot.mk = some quotMkConst)
     (hlift : E'.constants ``Quot.lift = some quotLiftConst)
     {Γ : List VExpr} {u v : VLevel} (hΓ : OnCtx Γ (env.IsType U)) (hu : u.WF U) (hv : v.WF U) :

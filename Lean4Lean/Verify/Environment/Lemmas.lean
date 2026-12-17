@@ -90,8 +90,8 @@ theorem insertConsts_find?_of_not_mem : ∀ {cis : List ConstantInfo} {C : Const
     have hC' := hC.insert ci.name ci (hfr ci (.head _))
     have hne (a b : Name) (h : a ≠ b) : ¬(a == b) = true := by simpa using h
     rw [insertConsts_find?_of_not_mem hC' (fun c hc => ?_) hnd.2 hn.2, hC.find?_insert,
-      if_neg (hne _ _ (Ne.symm hn.1))]
-    rw [hC.find?_insert, if_neg (hne _ _ fun h => hnd.1 (by rw [h]; exact List.mem_map_of_mem hc))]
+      ite_eq_right (hne _ _ (Ne.symm hn.1))]
+    rw [hC.find?_insert, ite_eq_right (hne _ _ fun h => hnd.1 (by rw [h]; exact List.mem_map_of_mem hc))]
     exact hfr c (.tail _ hc)
 
 theorem insertConsts_wf : ∀ {cis : List ConstantInfo} {C : ConstMap}, C.WF →
@@ -100,7 +100,7 @@ theorem insertConsts_wf : ∀ {cis : List ConstantInfo} {C : ConstMap}, C.WF →
   | ci :: cis, C, hC, hfr, hnd => by
     rw [List.map_cons, List.nodup_cons] at hnd
     refine insertConsts_wf (cis := cis) (hC.insert _ _ (hfr _ (.head _))) (fun c hc => ?_) hnd.2
-    rw [hC.find?_insert, if_neg]; · exact hfr c (.tail _ hc)
+    rw [hC.find?_insert, ite_eq_right]; · exact hfr c (.tail _ hc)
     simp only [beq_iff_eq]; intro hh
     exact hnd.1 (by rw [hh]; exact List.mem_map_of_mem hc)
 
@@ -112,7 +112,7 @@ theorem insertConsts_find? : ∀ {cis : List ConstantInfo} {C : ConstMap} {name 
     rw [List.map_cons, List.nodup_cons] at hnd
     have hfr' : ∀ e ∈ cs, (C.insert c.name c).find? e.name = none := by
       intro e he
-      rw [hC.find?_insert, if_neg]; · exact hfr e (.tail _ he)
+      rw [hC.find?_insert, ite_eq_right]; · exact hfr e (.tail _ he)
       simp only [beq_iff_eq]; intro hh; exact hnd.1 (by rw [hh]; exact List.mem_map_of_mem he)
     rcases insertConsts_find? (cis := cs) (hC.insert _ _ (hfr _ (.head _))) hfr' hnd.2 h with
       h | h
@@ -136,7 +136,7 @@ theorem Aligned.insertConsts {cis : List ConstantInfo} {vcs : List (Name × VCon
     rw [List.map_cons, List.nodup_cons] at hnd
     refine ih (H.const (hfr _ (.head _)) htr (hname ▸ h1) rfl) hnd.2 (fun c hc => ?_)
       (Lean4Lean.List.Forall₂.imp (fun _ _ h => ⟨h.1, h.2.mono (VEnv.addConst_le h1)⟩) hblk) h2
-    rw [H.map_wf.find?_insert, if_neg]; · exact hfr c (.tail _ hc)
+    rw [H.map_wf.find?_insert, ite_eq_right]; · exact hfr c (.tail _ hc)
     simp only [beq_iff_eq]; intro hh; exact hnd.1 (by rw [hh]; exact List.mem_map_of_mem hc)
 
 theorem insertConsts_find?_of_some {cis : List ConstantInfo} {C : ConstMap} (hC : C.WF)
@@ -153,7 +153,7 @@ theorem insertConsts_find?_of_mem : ∀ {cis : List ConstantInfo} {C : ConstMap}
     have hC' := hC.insert c.name c (hfr _ (.head _))
     have hfr' : ∀ e ∈ cs, (C.insert c.name c).find? e.name = none := by
       intro e he
-      rw [hC.find?_insert, if_neg]; · exact hfr e (.tail _ he)
+      rw [hC.find?_insert, ite_eq_right]; · exact hfr e (.tail _ he)
       simp only [beq_iff_eq]; intro hh; exact hnd.1 (by rw [hh]; exact List.mem_map_of_mem he)
     show (insertConsts (C.insert c.name c) cs).find? ci.name = some ci
     rcases List.mem_cons.1 hm with rfl | hm

@@ -142,7 +142,7 @@ include hT hls hlen
 /-- **Below a type former applied to arguments**, every approximant is below a curried shape
 at the arguments read at the stage and at approximants of them, along the rest of the
 telescope. -/
-theorem spine_inv (hΓ : ⊢ Γ) {Δ σ ρ} (hΔ : ⊢ Δ) (W : SubstEq Δ σ σ Γ) :
+theorem spine_inv (_hΓ : ⊢ Γ) {Δ σ ρ} (hΔ : ⊢ Δ) (W : SubstEq Δ σ σ Γ) :
     ∀ (pre : List VExpr), pre.length ≤ (indArgTys d T ls).length →
       ArgsEq Γ ((indArgTys d T ls).take pre.length) pre pre →
       ∀ {m : TShape}, Interp Δ Γ (.appN (.const s ls) pre) σ ρ m →

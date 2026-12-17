@@ -25,7 +25,7 @@ theorem abstract1_instantiate' {x : FVarId} : ∀ {b : Expr} {as : List Expr} {d
     by_cases h1 : i < d
     · simp [h1, Expr.abstract1]
     · have h2 : i - d < as.length := by omega
-      simp only [h1, if_false, dif_pos h2, List.length_map, List.getElem_map]
+      simp only [h1, ite_false, dite_eq_left h2, List.length_map, List.getElem_map]
       have := ElimNestedInductive.abstract1_liftLooseBVars (x := x) (δ := d) (e := as[i - d])
         (s := 0) (k := 0) (Nat.le_refl _)
       simpa using this

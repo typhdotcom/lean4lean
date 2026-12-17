@@ -275,7 +275,7 @@ theorem toNode_spec (wf : m.WFE ids E B) (e : Expr) :
       wf.dom.2 ⟨_, h'⟩
     refine ⟨{ sized := ?_, parent_lt := ?_, dom := ?_, inj := ?_, links := ?_, sids := ?_
               bids := wf.bids },
-      fun h' => by rw [hget, hold h']; exact h', by rw [hget, if_pos BEq.rfl]⟩
+      fun h' => by rw [hget, hold h']; exact h', by rw [hget, ite_eq_left BEq.rfl]⟩
     · exact ⟨by simp [wf.sized.lvl], by simp [wf.sized.sid]⟩
     · intro n p hp
       simp only [Array.size_push]
@@ -290,7 +290,7 @@ theorem toNode_spec (wf : m.WFE ids E B) (e : Expr) :
         rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
         · obtain ⟨e', h'⟩ := wf.dom.1 hi
           exact ⟨e', by rw [hget, hold h']; exact h'⟩
-        · exact ⟨e, by rw [hget, if_pos BEq.rfl]⟩
+        · exact ⟨e, by rw [hget, ite_eq_left BEq.rfl]⟩
       · rintro ⟨e', h'⟩
         rw [hget] at h'
         split at h'
@@ -649,11 +649,11 @@ theorem Scopes.labelId_push (ids : Scopes) (x l : Nat) :
     · rfl
     · rename_i h0
       simp only [beq_iff_eq] at h0
-      rw [Array.getElem?_push, if_neg (by omega)]
+      rw [Array.getElem?_push, ite_eq_right (by omega)]
   · refine ⟨0, ?_⟩
     unfold Scopes.labelId
     simp only [beq_self_eq_true, ↓reduceIte]
-    rw [if_neg (by simp; omega), Array.getElem?_eq_none (by omega)]
+    rw [ite_eq_right (by simp; omega), Array.getElem?_eq_none (by omega)]
     rfl
 
 end Lean4Lean.ScopedEquivManager

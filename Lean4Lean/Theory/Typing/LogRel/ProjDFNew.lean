@@ -317,7 +317,7 @@ theorem projDom_interp (hM : ModelEnv env) {E₁ envT : VEnv} (hE₁ : E₁.WF) 
   have hρLE : (pushAll .nil pp).LE (pushAll .nil P) := fun i => by
     by_cases hi : i < As.length
     · exact hP3 i hi
-    · rw [pushAll_apply, pushAll_apply, dif_neg (by omega), dif_neg (by omega), hppl, hPl]
+    · rw [pushAll_apply, pushAll_apply, dite_eq_right (by omega), dite_eq_right (by omega), hppl, hPl]
       exact .rfl
   -- each field's domain shape interprets its declared domain over `P`
   have hccl : (c.type.instL ls).ClosedN := by
@@ -340,7 +340,7 @@ theorem projDom_interp (hM : ModelEnv env) {E₁ envT : VEnv} (hE₁ : E₁.WF) 
         rw [pushAll_apply, pushAll_apply]
         have : i < (pp ++ (l'.take j).map (·.T)).length := by
           simp [hppl, hAs, ← hPs]; omega
-        rw [dif_pos this, dif_pos this]) h0
+        rw [dite_eq_left this, dite_eq_left this]) h0
     refine h1.mono_l ?_
     rw [pushAll_append, pushAll_append]
     exact pushAll_mono hρLE (List.forall₂_refl' fun _ => .rfl)
@@ -1123,7 +1123,7 @@ theorem indProjEtaNew : IndProjEtaNew := by
     exact hPA k hk
   simp only [LR, LRS, LRS.DefEq.ctor_indTy] at H0 ⊢
   unfold LRS.IndVal at H0 ⊢
-  rw [if_pos hSO] at H0 ⊢
+  rw [ite_eq_left hSO] at H0 ⊢
   replace H0 := H0.resolve_right fun h => h.elim
     (fun hNA => NeRed.not_inert henvW.stepUniq (hIn ▸ hInS) hNA .rfl) fun ⟨hn, _⟩ => hn hSO
   have hIeq := (blockTy_inv hMX hnd hs h2 (args := As) (by simp [hA, hidx]) ha).1

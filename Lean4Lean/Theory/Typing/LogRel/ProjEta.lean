@@ -210,7 +210,7 @@ theorem projEta_ge (hst : IsStruct c.name = true) {m : TShape}
         fs[j]? = some x' ∧ x.T ≤ x'.T := by
     intro j x hx hnz
     have hj : j < c.fields.length := hrfl ▸ (List.getElem?_eq_some_iff.1 hx).1
-    have hp := hrf.getElem?' hx (by rw [getElem?_projs, if_pos hj])
+    have hp := hrf.getElem?' hx (by rw [getElem?_projs, ite_eq_left hj])
     generalize hX : x.T = X at hp
     cases hp with
     | bot => exact absurd (hX ▸ TShape.bot_eqv.1) hnz
@@ -261,7 +261,7 @@ theorem projEta_ge (hst : IsStruct c.name = true) {m : TShape}
         ((h1.trans hb).trans TShape.bot_eqv.2)) (fun _ => hnz' _ h2 h3 hnz2)
       simp [WShape.ext_iff, WShape.ctor, WShape.bot, Shape.bot] at heq
     have : WShape.ctor' c.name rf = .bot := by
-      unfold WShape.ctor'; rw [dif_neg (fun h => hz (h hst))]
+      unfold WShape.ctor'; rw [dite_eq_right (fun h => hz (h hst))]
     rw [this] at hmle
     exact LE_Interp.mono (hmle.trans TShape.bot_eqv.1) .bot
   refine LE_Interp.mono (hmle.trans (TShape.ctor'_mono ?_)) hle'

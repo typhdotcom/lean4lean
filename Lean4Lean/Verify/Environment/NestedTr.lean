@@ -533,7 +533,7 @@ theorem restore_getAppFn_of_aux {c : Name} {ls : List Level} :
           rw [restoreFn_of_not_const fun _ _ h => by cases h]
           simp only [ElimNestedInductive.Result.auxFn, ElimNestedInductive.Result.constSpine?, h1,
             Option.map_some, Option.bind_some]
-          rw [if_neg fun h => hs h.1]
+          rw [ite_eq_right fun h => hs h.1]
         rw [Expr.replaceNoCache_app hn]
         simp only [Expr.getAppFn]
         refine restore_getAppFn_of_aux h1 haux hren (by simp at hle hs; omega) ?_
@@ -675,7 +675,7 @@ theorem restoreNested_types_getElem?_of {j : Nat} {T : VInductiveType} (hj : j <
     (hT : d.types[j]? = some T) :
     (d.restoreNested R ren n ns cname).types[j]? = some (T.restore R ren cname none) := by
   have hl := (List.getElem?_eq_some_iff.1 hT).1
-  simp only [restoreNested, List.getElem?_map, List.getElem?_take, if_pos hj,
+  simp only [restoreNested, List.getElem?_map, List.getElem?_take, ite_eq_left hj,
     List.getElem?_zipIdx, hT, Option.map_some]
   simp [nestedAt, hj]
 
@@ -1694,7 +1694,7 @@ theorem nestedAddInduct [VEnv.Injective] {env envTk envF : Kernel.Environment} {
     refine List.ext_getElem (by simp [hn]; omega) fun i h1 h2 => ?_
     simp only [List.getElem_map, List.getElem_zipIdx, Nat.zero_add]
     have hi2 : i < d.types.length := by simpa using h2
-    rw [VInductDecl.recName, dif_pos hi2]
+    rw [VInductDecl.recName, dite_eq_left hi2]
     by_cases hin : i < n
     · rw [List.getElem_append_left (by simpa [hn] using hin), List.getElem_map]
       have := hnm i hin types[i] d.types[i] (List.getElem?_eq_getElem (by omega))

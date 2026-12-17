@@ -86,7 +86,7 @@ theorem MLCtx.Below.under_eq {m₁ : MLCtx} {fv : FVarId} (hfv : fv ∈ m₁.vlc
   | .vlam y .., .vlam h, wf | .vlet y .., .vlet h, wf => by
     have hne : y ≠ fv := fun e => by
       subst e; exact (wf.1.tr.find?_eq_none.1 wf.2.1) (h.fvars hfv)
-    simp only [MLCtx.under, if_neg (FVarId.name_ne hne)]; exact under_eq hfv h wf.1
+    simp only [MLCtx.under, ite_eq_right (FVarId.name_ne hne)]; exact under_eq hfv h wf.1
 
 /-- The context at level `l`, of a context `m` whose open scopes declare `fvs`. Levels from the
 ceiling up are set aside, and stand for `top`: the context a computation is run again in. -/

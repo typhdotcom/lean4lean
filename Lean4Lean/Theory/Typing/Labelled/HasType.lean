@@ -1176,7 +1176,7 @@ theorem TEvaluates.eq_bot {Δ : List VExpr} (hΔ : ⊢ Δ) {n} {f : ShapeFun n}
   | lower hle _ ih => exact TShape.le_bot hΔ ih hle
   | join _ _ _ ih₁ ih₂ => exact TShape.join_eq_bot ih₁ ih₂
 
-theorem TShape.HasType.bot_r {Δ : List VExpr} (hΔ : ⊢ Δ) {x a : TShape}
+theorem TShape.HasType.bot_r {Δ : List VExpr} (_hΔ : ⊢ Δ) {x a : TShape}
     (ha : a.2 = .bot) (h : x.HasType Δ a) : x.2 = .bot := by
   cases h with
   | bot => rfl
@@ -1426,7 +1426,7 @@ theorem subst {Θ : List VExpr} (hΘ : ⊢ Θ) {τ : Subst} (W : SubstEq Θ τ �
   | join _ _ hc ih₁ ih₂ => rw [TShape.join_subst]; exact .join ih₁ ih₂ (hc.subst hΘ W)
 
 /-- A chain along labels related to the first's moves to them. -/
-theorem relabel (hΔ : ⊢ Δ) {dt' : List VExpr → VExpr} {pre' p ls' vs r}
+theorem relabel (_hΔ : ⊢ Δ) {dt' : List VExpr → VExpr} {pre' p ls' vs r}
     (h : Reach Δ dt' pre' p ls' vs r) :
     ∀ {pre ls}, ls'.length = ls.length →
       (∀ j, j ≤ ls.length → TyEq Δ (dt' (pre' ++ ls'.take j)) (dt (pre ++ ls.take j))) →
@@ -1754,7 +1754,7 @@ theorem SubstEq.eqUpToLevels {Θ Γ : List VExpr} {σ σ' : Subst} (hΘ : ⊢ Θ
   EqUpToLevels.subst_closed he hc fun i hi => .of_levelWF (W.levelWF_lt hΘ i hi).1
 
 
-theorem TShape.ProjNamed.subst {Δ Θ₀ : List VExpr} {τ₀ : Subst} (hΘ₀ : ⊢ Θ₀)
+theorem TShape.ProjNamed.subst {Δ Θ₀ : List VExpr} {τ₀ : Subst} (_hΘ₀ : ⊢ Θ₀)
     (W₀ : SubstEq Θ₀ τ₀ τ₀ Δ) {x : TShape} {t : VExpr} (h : x.ProjNamed Δ t) :
     (x.subst τ₀).ProjNamed Θ₀ (t.subst τ₀) := by
   intro cn ls ps d t₁ T c he hc h1 Θ τ hΘ W k l hl hP
@@ -2411,7 +2411,7 @@ theorem TShape.forall₂_take_join {Δ : List VExpr} (hΔ : ⊢ Δ) {n} :
 theorem forall₂_compat_refl {Δ : List VExpr} (hΔ : ⊢ Δ) :
     ∀ {xs : List TShape}, (∀ x ∈ xs, x.WF Δ) → List.Forall₂ (TShape.Compat Δ) xs xs
   | [], _ => .nil
-  | x :: xs, h =>
+  | x :: _xs, h =>
     have hx := h x (.head _)
     .cons (.of_common_upper hΔ hx (.refl hx) (.refl hx))
       (forall₂_compat_refl hΔ fun y hy => h y (.tail _ hy))
@@ -2456,8 +2456,8 @@ theorem relabel_ctor (hΔ : ⊢ Δ) {cn ls ps fs cn' ls' ps' fs'}
     have hji : j < i := by
       by_cases hji : j < i
       · exact hji
-      · rw [if_neg hji] at hl; cases hl
-    rw [if_pos hji] at hl hl'
+      · rw [ite_eq_right hji] at hl; cases hl
+    rw [ite_eq_left hji] at hl hl'
     simp only [List.nil_append, List.take_take, Nat.min_eq_left (Nat.le_of_lt hji)]
     exact (hcl.field hΔ hc hl hl').2
 

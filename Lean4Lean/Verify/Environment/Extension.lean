@@ -61,17 +61,17 @@ theorem VEnvAt.safePrimitives_add {env : Environment} {venv : VEnv}
   safePrimitives_add' wf.tr.map_wf wf.safePrimitives ci hfresh hok hfind hp
 
 theorem Environment.find?_add_of_ne {env : Environment} (mapWF : env.constants.WF)
-    (ci : ConstantInfo) (hfresh : env.find? ci.name = none) {n : Name}
+    (ci : ConstantInfo) (_hfresh : env.find? ci.name = none) {n : Name}
     (hne : ci.name ≠ n) (h : env.find? n = none) : (env.add ci).find? n = none := by
   change (env.constants.insert ci.name ci).find? n = none
-  rw [mapWF.find?_insert, if_neg (by simpa using hne)]
+  rw [mapWF.find?_insert, ite_eq_right (by simpa using hne)]
   exact h
 
 /-- Adding a declaration that mentions no free variables keeps the environment's declarations
 so. -/
 theorem Environment.envClosed_add {env : Environment} (mapWF : env.constants.WF)
     (hcl : ∀ n ci, env.find? n = some ci → ci.SuppIn fun _ => True)
-    (ci : ConstantInfo) (hfresh : env.find? ci.name = none) (hci : ci.SuppIn fun _ => True) :
+    (ci : ConstantInfo) (_hfresh : env.find? ci.name = none) (hci : ci.SuppIn fun _ => True) :
     ∀ n ci', (env.add ci).find? n = some ci' → ci'.SuppIn fun _ => True := by
   intro n ci' h
   change (env.constants.insert ci.name ci).find? n = some ci' at h

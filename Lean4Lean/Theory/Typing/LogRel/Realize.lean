@@ -46,7 +46,7 @@ theorem piTele_piAppS : ∀ (L : List (TShape × TShape)) (r : TShape),
     have hn2 : (piTele L r).1 ≤ max b.1 (max x.1 (piTele L r).1) := by omega
     refine .cons .rfl (TShape.lift_eqv hn1).1 ?_
     rw [WShape.piApp, WShape.piCod_forallE, WShape.lam'_app, WShapeFun.single_app,
-      if_pos WShape.LE.rfl]
+      ite_eq_left WShape.LE.rfl]
     exact PiAppS.mono_h (TShape.lift_eqv hn2).2 ih
 
 /-- The telescope interprets a pi type whose binders its domain shapes interpret, at the
@@ -133,7 +133,7 @@ theorem piTele_fitsPi : ∀ (L : List (TShape × TShape)) (r : TShape) (n : Nat)
       exact (TShape.HasType.def hx1 (by omega)).1 (hL b x (.head _))
     · rw [WShapeFun.lift_single (Nat.le_succ n), WShapeFun.single_app,
         WShape.lift_lift (.inl hk), WShape.lift_lift (.inl hk), WShape.lift_lift (.inl (by omega)),
-        if_pos WShape.LE.rfl,
+        ite_eq_left WShape.LE.rfl,
         WShape.lift_lift (.inl (by omega))]
       exact piTele_fitsPi L r n (fun b' x' h => hL b' x' (.tail _ h)) (by omega)
         (fun x' h => hxs x' (.tail _ h))
@@ -265,7 +265,7 @@ theorem piTele_append_piAppS : ∀ (L₁ L₂ : List (TShape × TShape)) (r : TS
     have hn2 : (piTele (L₁ ++ L₂) r).1 ≤ max b.1 (max x.1 (piTele (L₁ ++ L₂) r).1) := by omega
     refine .cons .rfl (TShape.lift_eqv hn1).1 ?_
     rw [WShape.piApp, WShape.piCod_forallE, WShape.lam'_app, WShapeFun.single_app,
-      if_pos WShape.LE.rfl]
+      ite_eq_left WShape.LE.rfl]
     exact PiAppS.mono_h (TShape.lift_eqv hn2).2 ih
 
 
@@ -306,7 +306,7 @@ theorem forall₂_le_of_pushAll {ys P : List TShape} (hl : ys.length = P.length)
   refine List.forall₂_of_getElem? hl fun j a b ha hb => ?_
   have hj : j < ys.length := (List.getElem?_eq_some_iff.1 ha).1
   have := h (ys.length - 1 - j) (by omega)
-  rw [pushAll_apply, pushAll_apply, dif_pos (by omega), dif_pos (by omega),
+  rw [pushAll_apply, pushAll_apply, dite_eq_left (by omega), dite_eq_left (by omega),
     List.getElem_reverse, List.getElem_reverse] at this
   obtain ⟨_, rfl⟩ := List.getElem?_eq_some_iff.1 ha
   obtain ⟨_, rfl⟩ := List.getElem?_eq_some_iff.1 hb
@@ -493,12 +493,12 @@ theorem ctorApp_realize (hM : ModelEnv env) {envT : VEnv} (hX : SoundHyps envT e
       by_cases hji : j = i
       · subst hji
         obtain rfl : c' = c := Option.some.inj (hc'.symm.trans hci)
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
         refine ⟨_, hcI, PiAppS.mono_m (TShape.lift_eqv hK1).1 (PiAppS.mono_args ?_ hPi)⟩
         have := forall₂_le_lift (K := K+1) (xs := Lp.map (·.2)) fun x hx => hK2 x (by
           rw [hLp] at hx; exact List.mem_of_mem_take hx)
         simpa [params, lft, List.map_map] using this
-      · rw [if_neg hji]
+      · rw [ite_eq_right hji]
         exact ⟨_, .bot, (PiAppS.bot _).mono_m TShape.bot_eqv.1⟩
     · rw [hrel', hlT, List.reverse_reverse]; exact .rfl
   have hsortI : LE_Interp env ρ (WShape.sort (n := K+2) (levelRel u)).T (.sort u) := by

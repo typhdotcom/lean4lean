@@ -40,8 +40,8 @@ theorem quotLiftTele {E : VEnv} (hEq : E.constants ``Eq = some eqConst)
     .cons ⟨_, by type_tac⟩ <| .cons ⟨_, by type_tac⟩ <| .cons ⟨_, by type_tac⟩ .nil
 
 /-- `Quot.lift`'s result type is a type over its binders. -/
-theorem quotLift_resTy {E : VEnv} (hEq : E.constants ``Eq = some eqConst)
-    (hq : E.constants ``Quot = some quotConst) :
+theorem quotLift_resTy {E : VEnv} (_hEq : E.constants ``Eq = some eqConst)
+    (_hq : E.constants ``Quot = some quotConst) :
     E.IsType 2 (QuotRed.liftBinders ++
       [VExpr.app (.app (.const ``Quot [.param 0]) (.bvar 4)) (.bvar 3)]).reverse (.bvar 3) := by
   simp only [QuotRed.liftBinders, List.cons_append, List.nil_append, List.reverse_cons,
@@ -180,6 +180,7 @@ theorem LR.SubstWF.varTy (hM : ModelEnv env) {Γ : List VExpr} {σ σ' : VExpr.S
   simp only [VExpr.subst] at H
   exact LR.toValTy le_n le_a ht ha' hty H
 
+omit [AxInterp] in
 /-- Related functions at a pi type, applied to related arguments. -/
 theorem LR.app_val {k : Nat} {g : WShapeFun k} {hg : g.NonZero} {a₁ : WShape k}
     {a₂ : WShapeFun k} {F F' X X' A B : VExpr} {p : WShape k}
@@ -516,7 +517,7 @@ theorem quotTy_ctorTel_dom (hM : ModelEnv env) (hdf : env.defeqs quotDefEq)
       cases l[2]? <;> simp
     rw [e1] at htel
     simp only [List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
-      List.singleton_append, List.map_cons, List.getD_cons_succ, List.getD_cons_zero] at htel
+      List.map_cons, List.getD_cons_succ, List.getD_cons_zero] at htel
     have hT : (ctorTel ⟨``Quot, 2, [``Quot.mk], [1]⟩ l 0).T ≤ cty.T :=
       (TShape.LE.def (m := N) hK hn).2 htel
     have hctel := hcty.mono hT

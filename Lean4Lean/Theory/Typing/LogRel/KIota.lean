@@ -38,7 +38,7 @@ theorem VExpr.lams_inj : ∀ {As As' : List VExpr} {B B' : VExpr},
 /-- The variable `as.length - 1 - i` under a substitution consing `as` is `as[i]`. -/
 theorem VExpr.bvar_subst_consList (σ : Subst) (as : List VExpr) (i : Nat) (h : i < as.length) :
     (VExpr.bvar (as.length - 1 - i)).subst (σ.consList as) = as[i] := by
-  rw [subst_bvar, Subst.consList_apply, dif_pos (by omega), List.getElem_reverse]
+  rw [subst_bvar, Subst.consList_apply, dite_eq_left (by omega), List.getElem_reverse]
   congr 1; omega
 
 namespace VEnv

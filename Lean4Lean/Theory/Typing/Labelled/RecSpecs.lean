@@ -252,7 +252,7 @@ theorem RecSpec0.of_block {env₀ envT envC envR : VEnv} {d : VInductDecl} {j : 
     have h2' := VInductDecl.ctors_getElem?_of_allCtors h2 hjl
     obtain ⟨hq, e1⟩ := List.getElem?_eq_some_iff.1 h1'
     obtain ⟨hq', e⟩ := List.getElem?_eq_some_iff.1 h2'
-    exact (List.getElem_inj hnd').1 (e.trans e1.symm).symm
+    exact (List.Nodup.getElem_inj hnd').1 (e.trans e1.symm).symm
   · exact (hrule hq).1.mono fun h => h.mono hle
   · obtain ⟨B, h⟩ := (hrule hq).2.2
     exact ⟨B, h.mono hle⟩

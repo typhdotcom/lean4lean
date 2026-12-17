@@ -302,7 +302,7 @@ theorem addChecked.WF {env : Environment} (mapWF : env.constants.WF) (allow : Bo
       obtain ⟨ci, hci, he⟩ := List.mem_map.1 hm
       have := h4 ci hci
       change (env.constants.insert (f x).name (f x)).find? ci.name = none at this
-      rw [mapWF.find?_insert, if_pos (by simp [he])] at this; cases this
+      rw [mapWF.find?_insert, ite_eq_left (by simp [he])] at this; cases this
     · simp only [List.map_cons, List.mem_cons, forall_eq_or_imp]
       refine ⟨hn', fun ci hci => ?_⟩
       have := h4 ci hci

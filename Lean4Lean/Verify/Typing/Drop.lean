@@ -89,19 +89,19 @@ theorem lowerLooseBVars'_instantiate1' {v : Expr} (hv : v.looseBVarRange' = 0) :
   | bvar i =>
     intro j k h
     simp only [hasLooseBVar', decide_eq_false_iff_not] at h
-    simp only [lowerLooseBVars', show ¬j + 1 < 1 by omega, if_false, instantiate1']
+    simp only [lowerLooseBVars', show ¬j + 1 < 1 by omega, ite_false, instantiate1']
     by_cases h1 : i < j + 1
-    · rw [if_pos h1, if_pos (by omega : i < k + j), if_pos (by omega : i < k + j + 1)]
+    · rw [ite_eq_left h1, ite_eq_left (by omega : i < k + j), ite_eq_left (by omega : i < k + j + 1)]
       simp [lowerLooseBVars', h1]
-    · rw [if_neg h1]
+    · rw [ite_eq_right h1]
       by_cases h2 : i - 1 < k + j
-      · rw [if_pos h2, if_pos (by omega : i < k + j + 1)]
+      · rw [ite_eq_left h2, ite_eq_left (by omega : i < k + j + 1)]
         simp [lowerLooseBVars', h1]
-      · rw [if_neg h2, if_neg (by omega : ¬i < k + j + 1)]
+      · rw [ite_eq_right h2, ite_eq_right (by omega : ¬i < k + j + 1)]
         by_cases h3 : i - 1 = k + j
-        · rw [if_pos h3, if_pos (by omega : i = k + j + 1), hv', hv', hvl]
-        · rw [if_neg h3, if_neg (by omega : ¬i = k + j + 1)]
-          simp only [lowerLooseBVars', show ¬j + 1 < 1 by omega, if_false,
+        · rw [ite_eq_left h3, ite_eq_left (by omega : i = k + j + 1), hv', hv', hvl]
+        · rw [ite_eq_right h3, ite_eq_right (by omega : ¬i = k + j + 1)]
+          simp only [lowerLooseBVars', show ¬j + 1 < 1 by omega, ite_false,
             show ¬i - 1 < j + 1 by omega]
   | app f a ih1 ih2 =>
     intro j k h

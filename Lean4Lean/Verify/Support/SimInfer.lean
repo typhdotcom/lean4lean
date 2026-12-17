@@ -209,7 +209,7 @@ theorem TeleAgree.push {S : Supp} {c c₁ c₂ : Context} {xs : List FVarId} {s 
   have E := wf.ctxExt f₁ (name := name) (ty := ty) (bi := bi)
   refine ⟨H.tele.push E, H.supp.push H.tele E fun d hd => ?_,
     (H.agree.mkLocalDecl wf f₁ f₂).mono Supp.addFVars_append.1⟩
-  simp only [LocalContext.find?_mkLocalDecl wf.lctxWF E.fresh, beq_self_eq_true, if_true,
+  simp only [LocalContext.find?_mkLocalDecl wf.lctxWF E.fresh, beq_self_eq_true, ite_true,
     Option.some.injEq] at hd; subst hd
   exact hty
 
@@ -223,7 +223,7 @@ theorem TeleAgree.pushLet {S : Supp} {c c₁ c₂ : Context} {xs : List FVarId} 
   have E := wf.ctxExtLet f₁ (name := name) (ty := ty) (val := val)
   refine ⟨H.tele.push E, H.supp.push H.tele E fun d hd => ?_,
     (H.agree.mkLetDecl wf f₁ f₂).mono Supp.addFVars_append.1⟩
-  simp only [LocalContext.find?_mkLetDecl wf.lctxWF E.fresh, beq_self_eq_true, if_true,
+  simp only [LocalContext.find?_mkLetDecl wf.lctxWF E.fresh, beq_self_eq_true, ite_true,
     Option.some.injEq] at hd; subst hd
   exact ⟨hty, hval⟩
 
@@ -442,25 +442,25 @@ theorem inferProj.SS {S : Supp} {c₁ c₂ : Context} {s : State} {struct struct
       htype S hS (hst S hS h)
     have hIS : S.const I_name := (heq ▸ (hI S hS hs).getAppFn : Expr.SuppIn S (.const _ _)).1
     by_cases h1 : (typeName != I_name) = true
-    · rw [if_pos h1, if_pos h1]; exact .failBind
-    rw [if_neg h1, if_neg h1]
+    · rw [ite_eq_left h1, ite_eq_left h1]; exact .failBind
+    rw [ite_eq_right h1, ite_eq_right h1]
     refine (RecM.SS.liftExcept envGet.SWF (envGet_agree hA hIS)).bind fun ci _ _ hci => ?_
     split
     · rename_i I_val
       split
       · rename_i ctor hctor
         by_cases h2 : (type.getAppArgs.size != I_val.numParams + I_val.numIndices) = true
-        · rw [if_pos h2, if_pos h2]; exact .failBind
-        rw [if_neg h2, if_neg h2]
+        · rw [ite_eq_left h2, ite_eq_left h2]; exact .failBind
+        rw [ite_eq_right h2, ite_eq_right h2]
         have hcS : S.const ctor := (hS.2.find _ _ hci hIS).2 ctor (by simp [hctor])
         refine (RecM.SS.liftExcept envGet.SWF (envGet_agree hA hcS)).bind fun ci' _ _ hci' => ?_
         split <;> [rename_i cval; exact .fail (RecM.SWF.getLCtx .throw)]
         by_cases h3 : idx ≥ cval.numFields
-        · rw [if_pos h3, if_pos h3]; exact .failBind
-        rw [if_neg h3, if_neg h3]
+        · rw [ite_eq_left h3, ite_eq_left h3]; exact .failBind
+        rw [ite_eq_right h3, ite_eq_right h3]
         by_cases h4 : ((ConstantInfo.ctorInfo cval).levelParams.length != I_levels.length) = true
-        · rw [if_pos h4, if_pos h4]; exact .failBind
-        rw [if_neg h4, if_neg h4]
+        · rw [ite_eq_left h4, ite_eq_left h4]; exact .failBind
+        rw [ite_eq_right h4, ite_eq_right h4]
         have hlen := h4
         let P r := SuppBelow c₁ (.proj typeName idx struct) r
         have hdP : Dom c₁ (.proj typeName idx struct) := hd

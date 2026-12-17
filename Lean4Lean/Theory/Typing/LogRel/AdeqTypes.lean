@@ -156,8 +156,8 @@ theorem _root_.Lean4Lean.VEnv.addBlock_inducts_of {E E' : VEnv} {d : VInductDecl
   rw [show d.types.findIdx? (·.name == T.name) = some j from
     List.findIdx?_eq_some_iff_getElem.2 ⟨hjl, by simp [ht], fun i hi => by
       have hil : i < d.types.length := by omega
-      have := mt (List.getElem_inj (xs := d.types.map (·.name)) (i := i) (j := j)
-        (h₀ := by simpa using hil) (h₁ := by simpa using hjl) hnd).1 (Nat.ne_of_lt hi)
+      have := mt (List.Nodup.getElem_inj (xs := d.types.map (·.name)) (i := i) (j := j) hnd
+        (hi := by simpa using hil) (hj := by simpa using hjl)).1 (Nat.ne_of_lt hi)
       simp only [List.getElem_map] at this
       rw [← ht]; simpa using this⟩]
 
@@ -344,6 +344,7 @@ theorem _root_.Lean4Lean.VEnv.IsDefEqCtx.mono' {env env' : VEnv} (henv : env ≤
   | .zero => .zero
   | .succ h1 h2 => .succ (VEnv.IsDefEqCtx.mono' henv h1) (h2.mono henv)
 
+omit [ShapeEnv] in
 /-- A structure's constructor is its type's only constructor. -/
 theorem ctors_eq_single_of_eta {env : VEnv} (henvW : env.WF) {s : Name} {d : VInductDecl}
     {t : Nat} {T : VInductiveType} {c : VConstructor} (hs : env.inducts s = some (d, t))

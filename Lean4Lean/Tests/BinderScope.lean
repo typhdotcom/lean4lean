@@ -76,7 +76,7 @@ run_meta do
 under `p`. `snd` is `c`, at `G b0`, outside `p`; `fst` also has `snd` checked under `p` when
 `α` is `Unit × G b0`, so the check is cached. -/
 private def leakDecl (name : Name) (cached : Bool) : Declaration :=
-  let a := Expr.bvar 3; let hI := Expr.bvar 2; let c := Expr.bvar 1; let d := Expr.bvar 0
+  let a := Expr.bvar 3; let _hI := Expr.bvar 2; let c := Expr.bvar 1; let d := Expr.bvar 0
   let F' (a h : Expr) := mkApp2 (.const ``F []) a h
   let gb0 := mkApp (.const ``G []) (.const ``b0 [])
   let idc (c : Expr) := mkApp2 (.const ``id [1]) gb0 c

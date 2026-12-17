@@ -469,7 +469,7 @@ theorem mkCode {Δ : List VExpr} (hΔ : ⊢ Δ) :
     have hwa := TShape.WF.quotAtom hl
     have hta : (TShape.quotAtom ls ([VExpr.bvar 2, .bvar 1].map (·.subst
         (Subst.dflt.consList p)))).HasType Δ .type := .quot hwa fun _ _ => Bool.le_true _
-    refine ⟨_, hI, hta, ⟨hwa.1, ls, _, hl, .inl (by simp [VExpr.subst_appN, VExpr.subst])⟩, ?_⟩
+    refine ⟨_, hI, hta, ⟨hwa.1, ls, _, hl, .inl (by simp [VExpr.subst])⟩, ?_⟩
     refine .base (fun h => h) ?_ ?_
     · rcases hm with hb | ⟨hr, k, ls', as, y, rfl, _⟩
       · obtain ⟨k, x⟩ := m; have : x = .bot := hb; subst this; exact .bot hta

@@ -285,7 +285,7 @@ theorem saturated_ctor {Γ : List VExpr} {s d t T c ls As e}
     (hI : T.indices = []) (hrec : d.isRec = false) (h5 : ∀ l ∈ ls, l.WF LModel.U)
     (h6 : ls.length = d.uvars) (h7 : As.length = d.params.length)
     (hAll : ∀ k < c.fields.length, d.ProjAllowed c ls k)
-    (he : Γ ⊢ e : .appN (.const s ls) As)
+    (_he : Γ ⊢ e : .appN (.const s ls) As)
     {Δ σ ρ} (hAdm : Adm Δ Γ σ ρ) {x' ae : TShape} (hx' : Interp Δ Γ e σ ρ x')
     (hae : Interp Δ Γ (.appN (.const s ls) As) σ ρ ae)
     (hSl : TShape.Slot Δ ((VExpr.appN (.const s ls) As).subst σ) ae (e.subst σ) x')
@@ -465,10 +465,10 @@ theorem projIota_soundEq {Γ : List VExpr} {s d t T c k f fs a ls As X}
     obtain ⟨K, fv, hX, -, hfle, -⟩ := ctorApp_teleN hAdm hc hδ hi hls hlen hrel hargs
       (fun r hr => hsound r (by rw [hal]; exact hr)) hpin hys hy
       (.inr ⟨d.params.length + k, by omega, by rw [hys]; exact hkl,
-        by rw [hyr _ hkl, if_pos rfl]; exact hnb'⟩)
+        by rw [hyr _ hkl, ite_eq_left rfl]; exact hnb'⟩)
     have hyk : (ys.drop d.params.length)[k]? = some m := by
       simp only [ys, List.getElem?_drop, List.getElem?_map, List.getElem?_range hkl,
-        Option.map_some, if_true]
+        Option.map_some, ite_true]
     obtain ⟨z, hz, hmz⟩ := forall₂_getElem?_left hfle hyk
     refine .proj hX (y := z.T) (by simp [TShape.fields, hz])
       (fun cn₂ ls₂ ps₂ d₂ t₂ T₂ c₂ hh hc₂ => ?_) hmz

@@ -457,8 +457,8 @@ theorem iotaArgs_getElem_field {d : VInductDecl} {c : VConstructor} {ls : List V
     List.getElem?_append_right (by simp [bvars])]
   simp only [length_bvars, Nat.add_sub_cancel_left, List.getElem?_map, h, Option.map_some]
   simp only [VExpr.instL, VExpr.reseat, VExpr.liftN, liftVar, Nat.sub_self, Nat.zero_add,
-    Nat.add_zero, Nat.not_lt_zero, if_false]
-  rw [if_pos (by omega)]
+    Nat.add_zero, Nat.not_lt_zero, ite_false]
+  rw [ite_eq_left (by omega)]
 
 /-- The iota rule's index arguments are its constructor's indices at its parameter and field
 arguments. -/
@@ -482,15 +482,15 @@ theorem iotaArgs_getElem_idx {d : VInductDecl} {c : VConstructor} {ls : List VLe
   rw [iotaCtorArgs, Subst.consList_append]
   simp only [Subst.ofLift, Lift.liftVar_consN, Lift.liftVar_skipN, Nat.sub_zero, Lift.liftVar]
   rcases Nat.lt_or_ge v c.fields.length with h | h
-  · rw [if_neg (Nat.not_lt_zero _), if_pos h, Subst.consList_lt _ _ _ (by simpa using h)]
+  · rw [ite_eq_right (Nat.not_lt_zero _), ite_eq_left h, Subst.consList_lt _ _ _ (by simpa using h)]
     simp [bvars]
   · obtain ⟨w, rfl⟩ : ∃ w, v = w + c.fields.length := ⟨v - c.fields.length, by omega⟩
-    rw [if_neg (Nat.not_lt_zero _), if_neg (by omega)]
+    rw [ite_eq_right (Nat.not_lt_zero _), ite_eq_right (by omega)]
     have := Subst.consList_ge (Subst.dflt.consList (bvars d.params.length
       (d.allTypes.length + d.allCtors.length + c.fields.length))) (bvars c.fields.length 0) w
     rw [length_bvars] at this
     rw [this, Subst.consList_bvars]
-    simp only [show w < d.params.length by omega, if_true]
+    simp only [show w < d.params.length by omega, ite_true]
     congr 1; omega
 
 /-- The iota rule's index arguments are its constructor's indices at its parameter and field

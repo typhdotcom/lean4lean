@@ -494,47 +494,47 @@ theorem reduceNat.SS {S : Supp} {c₁ c₂ : Context} {s : State} (hA : Agree S 
       (fun _ _ _ => .pure trivial) (fun _ _ => .pure trivial)
     have hpred {g s} := reduceBinNatPred.SS (f := g) (s := s) hA hS ha hb hs.1.2 hs.2
     by_cases hX : (f == ``Nat.add) = true
-    · rw [if_pos hX]; exact hop (fun _ _ _ => .pure trivial) (fun _ _ => checkNatResult.SS hA)
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop (fun _ _ _ => .pure trivial) (fun _ _ => checkNatResult.SS hA)
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.sub) = true
-    · rw [if_pos hX]; exact hop₀
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop₀
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.mul) = true
-    · rw [if_pos hX]; exact hop (fun _ _ _ => .pure trivial) (fun _ _ => checkNatResult.SS hA)
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop (fun _ _ _ => .pure trivial) (fun _ _ => checkNatResult.SS hA)
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.pow) = true
-    · rw [if_pos hX]; exact hop (fun _ _ _ => checkNatPow.SS hA) (fun _ _ => .pure trivial)
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop (fun _ _ _ => checkNatPow.SS hA) (fun _ _ => .pure trivial)
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.gcd) = true
-    · rw [if_pos hX]; exact hop₀
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop₀
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.mod) = true
-    · rw [if_pos hX]; exact hop₀
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop₀
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.div) = true
-    · rw [if_pos hX]; exact hop₀
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop₀
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.beq) = true
-    · rw [if_pos hX]; exact hpred
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hpred
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.ble) = true
-    · rw [if_pos hX]; exact hpred
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hpred
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.land) = true
-    · rw [if_pos hX]; exact hop₀
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop₀
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.lor) = true
-    · rw [if_pos hX]; exact hop₀
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop₀
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.xor) = true
-    · rw [if_pos hX]; exact hop₀
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop₀
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.shiftLeft) = true
-    · rw [if_pos hX]; exact hop (fun _ _ _ => checkNatShiftLeft.SS hA) (fun _ _ => .pure trivial)
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop (fun _ _ _ => checkNatShiftLeft.SS hA) (fun _ _ => .pure trivial)
+    rw [ite_eq_right hX]
     by_cases hX : (f == ``Nat.shiftRight) = true
-    · rw [if_pos hX]; exact hop₀
-    rw [if_neg hX]
+    · rw [ite_eq_left hX]; exact hop₀
+    rw [ite_eq_right hX]
     exact .pure trivial
   · split <;> [skip; exact .pure trivial]
     have hd : Dom c₁ e.appArg! := dom_iff.2 (Expr.SuppIn.appArg! trivial (dom_iff.1 he))

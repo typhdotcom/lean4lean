@@ -28,7 +28,7 @@ theorem VEnv.addBlock_inducts_self {env env' : VEnv} {d : VInductDecl}
   rw [List.findIdx?_eq_some_iff_getElem]
   refine ⟨ht.1, by simp [ht.2], fun j hj => ?_⟩
   simp only [beq_iff_eq]; intro he
-  have := (List.getElem?_inj (i := j) (j := t) (by simp; exact Nat.lt_trans hj ht.1) hnd).1 (by
+  have := (List.Nodup.getElem?_inj (i := j) (j := t) (by simp; exact Nat.lt_trans hj ht.1) hnd).1 (by
     simp [List.getElem?_map, List.getElem?_eq_getElem (Nat.lt_trans hj ht.1), he,
       List.getElem?_eq_getElem ht.1, ht.2])
   omega
@@ -269,7 +269,7 @@ theorem TrEnv'.recInfo {safety C Q venv} (H : TrEnv' safety C Q venv) {n v}
 
 theorem _root_.Lean.ConstMap.WF.find?_insert_of_some {C : ConstMap} (hC : C.WF) {n x ci ci'}
     (hn : C.find? n = none) (h : C.find? x = some ci) : (C.insert n ci').find? x = some ci := by
-  rw [hC.find?_insert, if_neg]; · exact h
+  rw [hC.find?_insert, ite_eq_right]; · exact h
   simp only [beq_iff_eq]; rintro rfl; cases hn ▸ h
 
 theorem insertDefs_eq (C : ConstMap) (cis : List DefinitionVal) :
