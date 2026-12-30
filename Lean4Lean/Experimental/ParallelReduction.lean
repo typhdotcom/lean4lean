@@ -853,7 +853,8 @@ theorem Typing.CRDefEq.trans : TY.CRDefEq Γ e₁ e₂ → TY.CRDefEq Γ e₂ e�
 theorem VEnv.IsDefEq.toTyping (H : TY.env.IsDefEq TY.univs Γ e₁ e₂ A) :
     TY.IsDefEqU Γ e₁ e₂ ∧ TY.HasType Γ e₁ A := by
   induction H with
-  | projDF h1 h2 h3 | projIota h1 h2 h3 | projEta h1 h2 h3 => exact absurd h3 (TY.noProj h1 h2)
+  | projDF h1 h2 h3 | projIota h1 h2 h3 | projEta h1 h2 h3 =>
+    exact absurd h3 (TY.noProj h1 (List.getOpt_eq_getElem? .. ▸ h2))
   | bvar h => exact ⟨TY.refl (TY.bvar h), TY.bvar h⟩
   | symm _ ih => exact ⟨TY.symm ih.1, TY.defeq_l ih.1 ih.2⟩
   | trans _ _ ih1 ih2 => exact ⟨TY.trans ih1.1 ih2.1, ih1.2⟩
@@ -877,7 +878,8 @@ theorem VEnv.IsDefEqU.church_rosser
       TY.CRDefEq Γ e₁ e₂ :=
     ⟨⟨_, H.toTyping.2⟩, ⟨_, H.symm.toTyping.2⟩, _, _, h1, h2, h3⟩
   induction H with
-  | projDF h1 h2 h3 | projIota h1 h2 h3 | projEta h1 h2 h3 => exact absurd h3 (TY.noProj h1 h2)
+  | projDF h1 h2 h3 | projIota h1 h2 h3 | projEta h1 h2 h3 =>
+    exact absurd h3 (TY.noProj h1 (List.getOpt_eq_getElem? .. ▸ h2))
   | bvar h => exact .refl (TY.bvar h)
   | symm _ ih => exact ih.symm
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
